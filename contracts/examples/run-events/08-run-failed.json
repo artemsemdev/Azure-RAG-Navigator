@@ -1,0 +1,13 @@
+{
+  "type": "run.failed",
+  "runId": "7f3c2a10-5b1e-4c8e-9a3d-2f1b6c4d8e90",
+  "seq": 7,
+  "ts": "2027-01-15T10:00:07Z",
+  "data": {
+    "type": "urn:rag-navigator:problem:input-blocked",
+    "title": "Input blocked",
+    "status": 400,
+    "code": "input_blocked",
+    "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+  }
+}

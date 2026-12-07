@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RunEvent",
+  "description": "One Server-Sent Event from POST /v1/threads/{threadId}/runs/stream. The SSE 'event' field equals 'type', the SSE 'id' field equals 'seq', and the SSE 'data' field is this object as JSON. A stream ends with exactly one run.completed or run.failed.",
+  "type": "object",
+  "required": ["type", "runId", "seq", "ts", "data"],
+  "properties": {
+    "type": { "type": "string" },
+    "runId": { "type": "string", "format": "uuid" },
+    "seq": { "description": "Monotonic per run, starting at 0. Clients resume with Last-Event-ID.", "type": "integer", "minimum": 0 },
+    "ts": { "type": "string", "format": "date-time" },
+    "data": { "type": "object" }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/runStarted" },
+    { "$ref": "#/$defs/nodeStarted" },
+    { "$ref": "#/$defs/nodeCompleted" },
+    { "$ref": "#/$defs/retrievalResults" },
+    { "$ref": "#/$defs/token" },
+    { "$ref": "#/$defs/citations" },
+    { "$ref": "#/$defs/runCompleted" },
+    { "$ref": "#/$defs/runFailed" }
+  ],
+  "$defs": {
+    "nodeName": {
+      "description": "Graph node. v1 nodes: route, contextualize, retrieve, grade, rewrite, generate, verify, baseline. New nodes may appear; clients must not reject unknown names.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+    },
+    "runStarted": {
+      "properties": {
+        "type": { "const": "run.started" },
+        "data": {
+          "type": "object",
+          "required": ["threadId"],
+          "properties": {
+            "threadId": { "type": "string", "format": "uuid" },
+            "graphVersion": { "type": "string", "maxLength": 40 }
+          }
+        }
+      }
+    },
+    "nodeStarted": {
+      "description": "Debug streams only.",
+      "properties": {
+        "type": { "const": "node.started" },
+        "data": {
+          "type": "object",
+          "required": ["node", "step"],
+          "properties": {
+            "node": { "$ref": "#/$defs/nodeName" },
+            "step": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "nodeCompleted": {
+      "description": "Debug streams only.",
+      "properties": {
+        "type": { "const": "node.completed" },
+        "data": {
+          "type": "object",
+          "required": ["node", "step", "durationMs"],
+          "properties": {
+            "node": { "$ref": "#/$defs/nodeName" },
+            "step": { "type": "integer", "minimum": 0 },
+            "durationMs": { "type": "integer", "minimum": 0 },
+            "summary": { "description": "One human-readable line, e.g. 'graded 8 chunks, kept 5'.", "type": "string", "maxLength": 300 }
+          }
+        }
+      }
+    },
+    "retrievalResults": {
+      "description": "Emitted after each retrieval. Content is included only in debug streams.",
+      "properties": {
+        "type": { "const": "retrieval.results" },
+        "data": {
+          "type": "object",
+          "required": ["query", "results"],
+          "properties": {
+            "query": { "description": "The query actually sent to search, after rewriting.", "type": "string", "maxLength": 2000 },
+            "attempt": { "type": "integer", "minimum": 1 },
+            "results": { "type": "array", "items": { "$ref": "schemas/chunk-hit.schema.json" }, "maxItems": 50 }
+          }
+        }
+      }
+    },
+    "token": {
+      "properties": {
+        "type": { "const": "token" },
+        "data": {
+          "type": "object",
+          "required": ["delta"],
+          "properties": { "delta": { "type": "string" } }
+        }
+      }
+    },
+    "citations": {
+      "properties": {
+        "type": { "const": "citations" },
+        "data": {
+          "type": "object",
+          "required": ["citations"],
+          "properties": { "citations": { "type": "array", "items": { "$ref": "schemas/citation.schema.json" }, "maxItems": 50 } }
+        }
+      }
+    },
+    "runCompleted": {
+      "properties": {
+        "type": { "const": "run.completed" },
+        "data": { "$ref": "schemas/run-result.schema.json" }
+      }
+    },
+    "runFailed": {
+      "properties": {
+        "type": { "const": "run.failed" },
+        "data": { "$ref": "schemas/problem.schema.json" }
+      }
+    }
+  }
+}

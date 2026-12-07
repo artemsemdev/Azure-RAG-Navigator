@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RunResult",
+  "description": "Final outcome of a run. Returned by the sync endpoint and carried by the run.completed event.",
+  "type": "object",
+  "required": ["runId", "threadId", "status", "answer", "citations", "usage", "traceId"],
+  "properties": {
+    "runId": { "type": "string", "format": "uuid" },
+    "threadId": { "type": "string", "format": "uuid" },
+    "status": { "type": "string", "enum": ["answered", "abstained"] },
+    "answer": { "type": "string" },
+    "citations": { "type": "array", "items": { "$ref": "citation.schema.json" }, "maxItems": 50 },
+    "route": { "type": "string", "enum": ["baseline", "agentic", "chitchat", "out_of_scope"] },
+    "groundedness": { "description": "Verifier score, 0 to 1, when the verify node ran.", "type": "number", "minimum": 0, "maximum": 1 },
+    "usage": { "$ref": "usage.schema.json" },
+    "durationMs": { "type": "integer", "minimum": 0 },
+    "langsmithRunId": { "description": "Absent when tracing is disabled or the run was not sampled.", "type": "string", "format": "uuid" },
+    "traceId": { "type": "string", "pattern": "^[0-9a-f]{32}$" }
+  }
+}

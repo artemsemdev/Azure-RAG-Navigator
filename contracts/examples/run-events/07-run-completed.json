@@ -1,0 +1,38 @@
+{
+  "type": "run.completed",
+  "runId": "7f3c2a10-5b1e-4c8e-9a3d-2f1b6c4d8e90",
+  "seq": 6,
+  "ts": "2027-01-15T10:00:06Z",
+  "data": {
+    "runId": "7f3c2a10-5b1e-4c8e-9a3d-2f1b6c4d8e90",
+    "threadId": "0b9e6f2c-3d4a-4e5b-8c7d-1a2b3c4d5e6f",
+    "status": "answered",
+    "answer": "Promote the standby replica with `az postgres flexible-server replica promote`, then update the connection string in Key Vault [1].",
+    "citations": [
+      {
+        "marker": 1,
+        "chunkId": "a1b2c3d4e5f6_chunk_3",
+        "sourceId": "a1b2c3d4e5f6",
+        "fileName": "runbook-database-failover.md",
+        "sectionPath": [
+          "Runbook: Database Failover",
+          "Promote the replica"
+        ],
+        "quote": "Run `az postgres flexible-server replica promote` against the standby"
+      }
+    ],
+    "route": "agentic",
+    "groundedness": 0.94,
+    "usage": {
+      "inputTokens": 4210,
+      "outputTokens": 312,
+      "cachedInputTokens": 2048,
+      "modelCalls": 4,
+      "toolCalls": 2,
+      "estimatedCostUsd": 0.0091
+    },
+    "durationMs": 3870,
+    "langsmithRunId": "1d2e3f40-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+    "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+  }
+}

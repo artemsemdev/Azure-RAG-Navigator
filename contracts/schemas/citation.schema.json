@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Citation",
+  "description": "A source backing a claim in the answer. Marker n matches [n] in the answer text.",
+  "type": "object",
+  "required": ["marker", "chunkId", "sourceId", "fileName", "sectionPath", "quote"],
+  "properties": {
+    "marker": { "type": "integer", "minimum": 1, "maximum": 50 },
+    "chunkId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" },
+    "sourceId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+    "fileName": { "type": "string", "minLength": 1, "maxLength": 260 },
+    "title": { "type": "string", "maxLength": 300 },
+    "sectionPath": { "type": "array", "items": { "type": "string", "maxLength": 300 }, "maxItems": 8 },
+    "quote": { "description": "Verbatim span from the chunk that supports the claim.", "type": "string", "minLength": 1, "maxLength": 1000 }
+  }
+}

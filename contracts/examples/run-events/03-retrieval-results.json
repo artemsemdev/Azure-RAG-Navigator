@@ -1,0 +1,27 @@
+{
+  "type": "retrieval.results",
+  "runId": "7f3c2a10-5b1e-4c8e-9a3d-2f1b6c4d8e90",
+  "seq": 2,
+  "ts": "2027-01-15T10:00:02Z",
+  "data": {
+    "query": "database failover procedure promote replica",
+    "attempt": 1,
+    "results": [
+      {
+        "chunkId": "a1b2c3d4e5f6_chunk_3",
+        "sourceId": "a1b2c3d4e5f6",
+        "fileName": "runbook-database-failover.md",
+        "title": "Runbook: Database Failover",
+        "sectionPath": [
+          "Runbook: Database Failover",
+          "Promote the replica"
+        ],
+        "docType": "runbook",
+        "content": "Run `az postgres flexible-server replica promote` against the standby, then update the connection string secret in Key Vault.",
+        "caption": "Promote the standby replica, then rotate the connection string.",
+        "score": 0.0331,
+        "rerankerScore": 3.12
+      }
+    ]
+  }
+}

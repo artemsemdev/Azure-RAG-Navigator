@@ -4,11 +4,25 @@ The single source of truth for the interfaces between the .NET services and the 
 
 | File | Interface | Producer → Consumer |
 |------|-----------|--------------------|
+| [`agent-api.openapi.yaml`](agent-api.openapi.yaml) | Agent HTTP API (OpenAPI 3.1): threads, runs, streaming, cancel | Agent → Api/BFF |
+| [`run-events.schema.json`](run-events.schema.json) | Server-Sent Events emitted by `POST /v1/threads/{threadId}/runs/stream` | Agent → Api/BFF → Web |
 | [`mcp-tools/`](mcp-tools/) | Input and output schema of each MCP tool ([ADR-006](../docs/architecture/28-adr-006-mcp-knowledge-contract.md)) | Knowledge → Agent |
-| [`schemas/`](schemas/) | Shared types: chunk hit, document type | Knowledge → Agent |
+| [`schemas/`](schemas/) | Shared types: chunk hit, citation, run request and result, usage, problem details | All of the above |
 | [`examples/`](examples/) | Example payloads, used by contract tests on both sides | — |
 
-All schemas are JSON Schema 2020-12. The agent HTTP API and its streamed run events are added next (#19).
+All schemas are JSON Schema 2020-12. The OpenAPI document references them instead of redefining them.
+
+## Run events
+
+```
+event: token
+id: 4
+data: {"type":"token","runId":"…","seq":4,"ts":"…","data":{"delta":"Promote the standby"}}
+```
+
+A stream is `run.started`, then any mix of `node.started`, `node.completed`, `retrieval.results`, `token` and `citations`, and ends with exactly one `run.completed` or `run.failed`. `node.*` events and chunk content in `retrieval.results` are sent only when the run was started with `debug: true`, which the Api/BFF allows only for the Debug role. See [`examples/run-events/`](examples/run-events/) for one example of every event.
+
+The schema is strict about what a producer may emit in this version, so an unknown `type` fails validation. Consumers are lenient: they skip event types they do not know, so a new event type can be added in a minor version without breaking older clients.
 
 ## Rules
 
@@ -16,6 +30,7 @@ All schemas are JSON Schema 2020-12. The agent HTTP API and its streamed run eve
 2. **Additive changes only** within a major version: new optional input fields, new output fields, new event types, new enum values in outputs. Consumers must tolerate unknown event types and node names.
 3. **Breaking changes** need a new version: `/v2/...` for HTTP, a `v2_` prefix for MCP tools ([ADR-006](../docs/architecture/28-adr-006-mcp-knowledge-contract.md)). The previous version stays for at least one milestone.
 4. **Security limits are part of the contract.** Lengths, ranges and item counts are enforced by the schemas, not only by code. Access control is never a request or tool argument: the user's identity travels in the signed `X-Caller-Context` header. [`examples/invalid/`](examples/invalid/) proves that an injected `groups` filter is rejected.
+5. Problem `type` values use `urn:rag-navigator:problem:<code>`, and `code` is one of the enumerated values in [`schemas/problem.schema.json`](schemas/problem.schema.json).
 
 ## Code generation
 

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Problem",
+  "description": "RFC 9457 problem details. Never contains stack traces, prompts or provider error bodies.",
+  "type": "object",
+  "required": ["type", "title", "status"],
+  "properties": {
+    "type": { "type": "string", "format": "uri-reference" },
+    "title": { "type": "string", "maxLength": 200 },
+    "status": { "type": "integer", "minimum": 400, "maximum": 599 },
+    "detail": { "type": "string", "maxLength": 1000 },
+    "code": {
+      "type": "string",
+      "enum": ["validation_failed", "input_blocked", "rate_limited", "budget_exceeded", "upstream_unavailable", "run_cancelled", "not_found", "internal_error"]
+    },
+    "traceId": { "type": "string", "pattern": "^[0-9a-f]{32}$" }
+  }
+}
