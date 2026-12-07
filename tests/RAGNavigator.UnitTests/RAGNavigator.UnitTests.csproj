@@ -13,4 +13,9 @@
     <ProjectReference Include="../../src/Application/RAGNavigator.Application.csproj" />
     <ProjectReference Include="../../src/Infrastructure/RAGNavigator.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../../contracts/examples/**/*.json"
+          Link="ContractExamples/%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
