@@ -39,7 +39,8 @@ public sealed class KnowledgeIngestionTests
             .Returns([new IndexedChunk("example_0", 0, "Architecture", "Example chunk.")]);
 
         var adminKey = Guid.NewGuid().ToString("N");
-        await using var factory = new WebApplicationFactory<KnowledgeServiceMarker>().WithWebHostBuilder(builder =>
+        await using var root = new WebApplicationFactory<KnowledgeServiceMarker>();
+        await using var factory = root.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Security:AdminApiKey", adminKey);
             builder.ConfigureServices(services =>
@@ -80,8 +81,9 @@ public sealed class KnowledgeIngestionTests
 
             Assert.NotNull(job);
             Assert.Equal("completed", job.State);
-            Assert.True(job.Summary?.ChunksIndexed > 10);
-            Assert.Equal(0, job.Summary?.FilesFailed);
+            var summary = Assert.IsType<IngestionSummary>(job.Summary);
+            Assert.True(summary.ChunksIndexed > 10);
+            Assert.Equal(0, summary.FilesFailed);
             await index.Received(1).UploadChunksAsync(
                 Arg.Is<IReadOnlyList<DocumentChunk>>(chunks =>
                     chunks.Any(chunk => chunk.FileName == "06-query-sequence.md") &&

@@ -50,7 +50,8 @@ internal sealed partial class IngestionQueue(DocumentProcessor processor, ILogge
                 _statuses[job.Id] = _statuses[job.Id] with { State = "cancelled" };
                 return;
             }
-            catch (Exception exception)
+            // This is the boundary between jobs. Ordinary errors must leave the worker available.
+            catch (Exception exception) when (exception is not (OutOfMemoryException or AccessViolationException))
             {
                 IngestionFailed(logger, exception, job.Id);
                 _statuses[job.Id] = _statuses[job.Id] with { State = "failed", Error = "Ingestion failed. See the service logs." };
