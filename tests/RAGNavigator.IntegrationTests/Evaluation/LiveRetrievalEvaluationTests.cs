@@ -23,6 +23,7 @@ public class LiveRetrievalEvaluationTests
 
     [Fact]
     [Trait("Category", "Integration")]
+    [Trait("Category", "LiveAzure")]
     public async Task GoldenQuestions_MeetSourceRecallThreshold_WhenLiveEvalEnabled()
     {
         if (!LiveEvalEnabled())

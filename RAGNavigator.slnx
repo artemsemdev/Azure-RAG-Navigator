@@ -12,6 +12,10 @@
     <Project Path="src/Application/RAGNavigator.Application.csproj" />
     <Project Path="src/Infrastructure/RAGNavigator.Infrastructure.csproj" />
     <Project Path="src/Web/RAGNavigator.Web.csproj" />
-    <Project Path="tests/RAGNavigator.Tests/RAGNavigator.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RAGNavigator.UnitTests/RAGNavigator.UnitTests.csproj" />
+    <Project Path="tests/RAGNavigator.IntegrationTests/RAGNavigator.IntegrationTests.csproj" />
+    <Project Path="tests/RAGNavigator.SmokeFixtures/RAGNavigator.SmokeFixtures.csproj" />
   </Folder>
 </Solution>

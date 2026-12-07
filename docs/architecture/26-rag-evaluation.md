@@ -13,7 +13,7 @@ The evaluation harness provides a lightweight CI-friendly baseline for retrieval
 
 ## Current Implementation
 
-The initial harness lives in `tests/RAGNavigator.Tests/Evaluation`:
+The initial harness lives in `tests/RAGNavigator.IntegrationTests/Evaluation`:
 
 | Component | Responsibility |
 |-----------|----------------|
@@ -68,7 +68,7 @@ The current CI test run validates:
 ### Default CI
 
 ```bash
-dotnet test RAGNavigator.slnx --configuration Release
+dotnet test --solution RAGNavigator.slnx --configuration Release
 ```
 
 The live Azure-backed evaluation is skipped unless `RAG_NAVIGATOR_RUN_LIVE_RETRIEVAL_EVAL=1`.
@@ -100,7 +100,7 @@ Example:
 ```bash
 export RAG_NAVIGATOR_RUN_LIVE_RETRIEVAL_EVAL=1
 export RAG_EVAL_SEARCH_INDEX_NAME="rag-navigator-eval-dev"
-dotnet test RAGNavigator.slnx --configuration Release --filter "Category=Integration"
+dotnet test --project tests/RAGNavigator.IntegrationTests --configuration Release -- --filter-trait Category=LiveAzure
 ```
 
 The eval index name guard prevents accidentally deleting a non-evaluation search index during reindex.
