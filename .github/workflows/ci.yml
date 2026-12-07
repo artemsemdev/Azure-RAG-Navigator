@@ -19,11 +19,11 @@ jobs:
           global-json-file: global.json
 
       - name: Restore dependencies
-        run: dotnet restore RAGNavigator.sln
+        run: dotnet restore RAGNavigator.slnx
 
       - name: Check vulnerable packages
         run: |
-          dotnet list RAGNavigator.sln package --vulnerable --include-transitive > vulnerable-packages.txt
+          dotnet list RAGNavigator.slnx package --vulnerable --include-transitive > vulnerable-packages.txt
           cat vulnerable-packages.txt
           if grep -q "has the following vulnerable packages" vulnerable-packages.txt; then
             echo "Vulnerable NuGet packages detected."
@@ -32,7 +32,7 @@ jobs:
 
       - name: Check deprecated packages
         run: |
-          dotnet list RAGNavigator.sln package --deprecated > deprecated-packages.txt
+          dotnet list RAGNavigator.slnx package --deprecated > deprecated-packages.txt
           cat deprecated-packages.txt
           if grep -q "has the following deprecated packages" deprecated-packages.txt; then
             echo "Deprecated NuGet packages detected."
@@ -40,13 +40,13 @@ jobs:
           fi
 
       - name: Check formatting
-        run: dotnet format RAGNavigator.sln --verify-no-changes --verbosity diagnostic
+        run: dotnet format RAGNavigator.slnx --verify-no-changes --verbosity diagnostic
 
       - name: Build
-        run: dotnet build RAGNavigator.sln --no-restore --configuration Release
+        run: dotnet build RAGNavigator.slnx --no-restore --configuration Release
 
       - name: Test
-        run: dotnet test RAGNavigator.sln --no-build --configuration Release --verbosity normal
+        run: dotnet test RAGNavigator.slnx --no-build --configuration Release --verbosity normal
 
   terraform-validate:
     runs-on: ubuntu-latest

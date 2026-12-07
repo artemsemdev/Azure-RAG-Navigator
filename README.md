@@ -142,7 +142,7 @@ RAGNavigator/
 │   └── environments/         # Per-environment tfvars (dev, staging, prod)
 ├── sample-data/              # Engineering documents (ADRs, runbooks, postmortems)
 ├── docs/architecture/        # 27 architecture documents (also indexed as corpus)
-└── RAGNavigator.sln
+└── RAGNavigator.slnx
 ```
 
 ## Architecture Documentation

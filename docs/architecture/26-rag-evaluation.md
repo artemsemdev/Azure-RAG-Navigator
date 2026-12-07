@@ -68,7 +68,7 @@ The current CI test run validates:
 ### Default CI
 
 ```bash
-dotnet test RAGNavigator.sln --configuration Release
+dotnet test RAGNavigator.slnx --configuration Release
 ```
 
 The live Azure-backed evaluation is skipped unless `RAG_NAVIGATOR_RUN_LIVE_RETRIEVAL_EVAL=1`.
@@ -100,7 +100,7 @@ Example:
 ```bash
 export RAG_NAVIGATOR_RUN_LIVE_RETRIEVAL_EVAL=1
 export RAG_EVAL_SEARCH_INDEX_NAME="rag-navigator-eval-dev"
-dotnet test RAGNavigator.sln --configuration Release --filter "Category=Integration"
+dotnet test RAGNavigator.slnx --configuration Release --filter "Category=Integration"
 ```
 
 The eval index name guard prevents accidentally deleting a non-evaluation search index during reindex.

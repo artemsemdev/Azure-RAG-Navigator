@@ -155,7 +155,7 @@ public class LiveRetrievalEvaluationTests
         var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
         while (dir is not null)
         {
-            if (File.Exists(Path.Join(dir.FullName, "RAGNavigator.sln")))
+            if (File.Exists(Path.Join(dir.FullName, "RAGNavigator.slnx")))
                 return dir.FullName;
 
             dir = dir.Parent;

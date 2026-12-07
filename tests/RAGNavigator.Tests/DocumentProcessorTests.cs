@@ -29,6 +29,8 @@ public class DocumentProcessorTests : IDisposable
     {
         if (Directory.Exists(_tempDir))
             Directory.Delete(_tempDir, recursive: true);
+
+        GC.SuppressFinalize(this);
     }
 
     [Fact]

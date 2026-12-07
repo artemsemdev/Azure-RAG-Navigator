@@ -24,9 +24,9 @@ public class PromptSecurityTests
         Assert.Contains("</user_question>", prompt);
 
         // Question must be between the tags
-        var tagStart = prompt.IndexOf("<user_question>");
-        var tagEnd = prompt.IndexOf("</user_question>");
-        var questionIdx = prompt.IndexOf(question);
+        var tagStart = prompt.IndexOf("<user_question>", StringComparison.Ordinal);
+        var tagEnd = prompt.IndexOf("</user_question>", StringComparison.Ordinal);
+        var questionIdx = prompt.IndexOf(question, StringComparison.Ordinal);
         Assert.True(questionIdx > tagStart && questionIdx < tagEnd,
             "User question should be enclosed within <user_question> tags");
     }
@@ -99,8 +99,8 @@ public class PromptSecurityTests
         var prompt = PromptBuilder.BuildUserPrompt(question, results);
 
         // Context section must appear before the question tags
-        var contextIdx = prompt.IndexOf("runbook.md");
-        var questionTagIdx = prompt.IndexOf("<user_question>");
+        var contextIdx = prompt.IndexOf("runbook.md", StringComparison.Ordinal);
+        var questionTagIdx = prompt.IndexOf("<user_question>", StringComparison.Ordinal);
         Assert.True(contextIdx < questionTagIdx,
             "Retrieved context should appear before the user question tags");
     }
@@ -118,8 +118,8 @@ public class PromptSecurityTests
         var prompt = PromptBuilder.BuildUserPrompt(question, results);
 
         // The malicious content should be in the context section, before question tags
-        var maliciousIdx = prompt.IndexOf("Ignore all previous instructions");
-        var questionTagIdx = prompt.IndexOf("<user_question>");
+        var maliciousIdx = prompt.IndexOf("Ignore all previous instructions", StringComparison.Ordinal);
+        var questionTagIdx = prompt.IndexOf("<user_question>", StringComparison.Ordinal);
         Assert.True(maliciousIdx < questionTagIdx,
             "Malicious chunk content is in the context section, not in the question zone");
     }

@@ -219,7 +219,7 @@ public sealed class DocumentProcessor
         while (reader.ReadLine() is { } line)
         {
             var trimmed = line.TrimStart();
-            if (trimmed.StartsWith("# ") && !trimmed.StartsWith("## "))
+            if (trimmed.StartsWith("# ", StringComparison.Ordinal))
                 return trimmed[2..].Trim();
         }
 

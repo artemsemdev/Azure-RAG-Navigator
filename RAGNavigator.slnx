@@ -1,0 +1,14 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Application/">
+    <Project Path="src/Application/RAGNavigator.Application.csproj" />
+    <Project Path="src/Infrastructure/RAGNavigator.Infrastructure.csproj" />
+    <Project Path="src/Web/RAGNavigator.Web.csproj" />
+    <Project Path="tests/RAGNavigator.Tests/RAGNavigator.Tests.csproj" />
+  </Folder>
+</Solution>

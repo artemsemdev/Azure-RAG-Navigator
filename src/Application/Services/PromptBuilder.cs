@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using RAGNavigator.Application.Models;
@@ -47,7 +48,7 @@ public static partial class PromptBuilder
         for (var i = 0; i < retrievalResults.Count; i++)
         {
             var result = retrievalResults[i];
-            sb.AppendLine($"--- [S{i + 1}] {result.Chunk.FileName} | Section: {result.Chunk.Section} ---");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"--- [S{i + 1}] {result.Chunk.FileName} | Section: {result.Chunk.Section} ---");
             sb.AppendLine(result.Chunk.Content);
             sb.AppendLine();
         }
