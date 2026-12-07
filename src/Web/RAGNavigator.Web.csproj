@@ -3,9 +3,18 @@
   <PropertyGroup>
     <RootNamespace>RAGNavigator.Web</RootNamespace>
     <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled</ContainerBaseImage>
+    <ContainerRepository>ragnavigator-web</ContainerRepository>
+    <ContainerUser>1654</ContainerUser>
+    <ContainerImageFormat>OCI</ContainerImageFormat>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/bin/$(Configuration)/$(TargetFramework)/openapi</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name v1 --openapi-version OpenApi3_1</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ContainerEnvironmentVariable Include="DOTNET_SYSTEM_GLOBALIZATION_INVARIANT" Value="1" />
+    <ContainerLabel Include="org.opencontainers.image.source" Value="https://github.com/artemsemdev/Azure-RAG-Navigator" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Application\RAGNavigator.Application.csproj" />

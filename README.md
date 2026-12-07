@@ -231,6 +231,19 @@ document with `openapi/v1.json`. To refresh the checked-in document, run
 `dotnet build -c Release` and copy `src/Web/bin/Release/net11.0/openapi/v1.json`
 to `openapi/v1.json`.
 
+### Run the Web container
+
+The .NET SDK publishes the Web image to the local Docker daemon. The image
+uses the .NET 11 Ubuntu 26.04 Resolute chiseled base and runs as UID 1654.
+
+```bash
+dotnet publish src/Web -c Release --os linux /t:PublishContainer
+docker run --rm --publish 127.0.0.1:5183:8080 ragnavigator-web:latest
+```
+
+From another terminal, run `curl --fail http://127.0.0.1:5183/health`. The image
+binds to port 8080 in the container. Docker exposes it only on local loopback.
+
 ## Authentication
 
 | Mode | When | How |
