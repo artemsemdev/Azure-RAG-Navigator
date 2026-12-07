@@ -1,0 +1,2 @@
+# Generated Archify SVG previews: collapsed in diffs and excluded from language stats
+docs/diagrams/svg/*.svg linguist-generated=true -diff

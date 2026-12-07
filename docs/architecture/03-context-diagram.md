@@ -22,24 +22,11 @@ The context diagram shows RAG Navigator and its external dependencies from the p
 
 ## Context Diagram
 
-```mermaid
-C4Context
-    title System Context — RAG Navigator
+[![System context of RAG Navigator v1: an engineer uses the RAG Navigator web app, which reads source documents from the file system and calls Azure OpenAI and Azure AI Search inside the customer Azure tenant](../diagrams/svg/system-context-v1.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/system-context-v1.html)
 
-    Person(engineer, "Engineer", "Asks questions about<br/>engineering documents")
+*Click the diagram for the interactive version. Source: [`system-context-v1.architecture.json`](../diagrams/src/system-context-v1.architecture.json).*
 
-    System(ragnavigator, "RAG Navigator", "ASP.NET Core web app<br/>Ingests docs, retrieves context,<br/>generates grounded answers")
-
-    System_Ext(aoai, "Azure OpenAI", "Embedding generation<br/>Chat completion (GPT-4o)")
-    System_Ext(aisearch, "Azure AI Search", "Hybrid search index<br/>Keyword + Vector retrieval")
-    SystemDb_Ext(filesystem, "File System", "Source documents<br/>(.md, .txt files)")
-
-    Rel(engineer, ragnavigator, "Asks questions,<br/>triggers reindex", "HTTPS")
-    Rel(ragnavigator, aoai, "Generates embeddings,<br/>chat completions", "HTTPS / REST")
-    Rel(ragnavigator, aisearch, "Creates index,<br/>uploads chunks,<br/>hybrid search", "HTTPS / REST")
-    Rel(ragnavigator, filesystem, "Reads documents", "File I/O")
-    Rel(ragnavigator, engineer, "Returns answers,<br/>citations, debug info", "HTTPS")
-```
+The engineer sends questions over HTTPS and receives answers with citations. RAG Navigator (an ASP.NET Core web app) reads source documents from operator-configured folders. It calls Azure OpenAI to embed documents and queries and to complete chat answers. It uses Azure AI Search to create the index, upload chunks and run hybrid (keyword + vector) search. Both Azure services run in the customer's Azure tenant.
 
 ## Trust Boundaries
 

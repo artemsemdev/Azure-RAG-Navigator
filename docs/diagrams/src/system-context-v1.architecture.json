@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Navigator v1 — System Context",
+    "output": "docs/diagrams/html/system-context-v1.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "engineer",
+      "type": "external",
+      "label": "Engineer",
+      "sublabel": "asks about engineering docs",
+      "explanation": "Asks questions, triggers re-indexing, views documents and debug information. User input is untrusted."
+    },
+    {
+      "id": "app",
+      "type": "backend",
+      "label": "RAG Navigator",
+      "sublabel": "ASP.NET Core web app",
+      "tag": ".NET 9 monolith",
+      "explanation": "Ingests documents, retrieves context with hybrid search and generates grounded answers with citations."
+    },
+    {
+      "id": "aoai",
+      "type": "cloud",
+      "label": "Azure OpenAI",
+      "sublabel": "embeddings · chat (GPT-4o)",
+      "explanation": "Customer-tenant endpoint. Receives document text for embedding and user questions plus retrieved context for chat completion."
+    },
+    {
+      "id": "search",
+      "type": "database",
+      "label": "Azure AI Search",
+      "sublabel": "hybrid index · keyword + vector",
+      "explanation": "Stores chunks, embeddings and metadata. Serves hybrid (BM25 + vector) queries with semantic re-ranking."
+    },
+    {
+      "id": "files",
+      "type": "database",
+      "label": "File System",
+      "sublabel": "source docs (.md, .txt)",
+      "explanation": "Operator-configured folders only (sample-data, docs/architecture). No user-supplied paths."
+    }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Customer Azure tenant", "wraps": ["aoai", "search"] }
+  ],
+  "connections": [
+    { "id": "engineer-app", "from": "engineer", "to": "app", "label": "questions · answers (HTTPS)", "variant": "emphasis" },
+    { "id": "app-aoai", "from": "app", "to": "aoai", "label": "embed · complete" },
+    { "id": "app-search", "from": "app", "to": "search", "label": "index · hybrid search" },
+    { "id": "app-files", "from": "app", "to": "files", "label": "read docs", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "rose", "title": "Trust boundaries", "items": ["User → App: untrusted input, structured prompt", "App → Azure: HTTPS, API key or managed identity", "App → File System: operator-configured paths only"] }
+  ]
+}

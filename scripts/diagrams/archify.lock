@@ -1,0 +1,5 @@
+# Pinned Archify release used to validate and render diagrams.
+# Update both values together; install-archify.sh verifies the commit after checkout.
+ARCHIFY_REPO=https://github.com/tt-a1i/archify.git
+ARCHIFY_REF=v3.3.5
+ARCHIFY_COMMIT=9045d28304f325409b5170198633bb653fc203b9
