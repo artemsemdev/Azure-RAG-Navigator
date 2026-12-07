@@ -82,7 +82,7 @@ public sealed class ContractExamplesTests
 
     private static JsonDocument LoadExample(string path)
     {
-        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "ContractExamples", path));
+        using var stream = File.OpenRead(Path.Join(AppContext.BaseDirectory, "ContractExamples", path));
         return JsonDocument.Parse(stream);
     }
 }
