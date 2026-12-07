@@ -45,6 +45,9 @@ jobs:
       - name: Build
         run: dotnet build RAGNavigator.slnx --no-restore --configuration Release
 
+      - name: Verify generated OpenAPI document
+        run: diff -u openapi/v1.json src/Web/bin/Release/net11.0/openapi/v1.json
+
       - name: Test
         run: dotnet test RAGNavigator.slnx --no-build --configuration Release --verbosity normal
 

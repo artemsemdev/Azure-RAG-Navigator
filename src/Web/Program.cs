@@ -1,4 +1,5 @@
 using Azure.Monitor.OpenTelemetry.AspNetCore;
+using Microsoft.OpenApi;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using RAGNavigator.Application.Observability;
@@ -8,6 +9,7 @@ using RAGNavigator.Web.Configuration;
 using RAGNavigator.Web.Endpoints;
 using RAGNavigator.Web.Middleware;
 using RAGNavigator.Web.Services;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +17,9 @@ builder.Configuration.AddMappedEnvironmentVariables();
 var endpointAuth = builder.Configuration.BindEndpointAuthOptions();
 
 builder.Services.AddRazorPages();
+builder.Services.AddOpenApi(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
+builder.Services.AddProblemDetails();
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 var useAzure = builder.Configuration["Runtime:Profile"] switch
 {
     null or "local" => false,
@@ -39,21 +44,16 @@ builder.Services.AddEndpointRateLimiting();
 
 var app = builder.Build();
 
+app.UseSecurityHeaders();
+app.UseExceptionHandler();
+app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"),
+    api => api.UseStatusCodePages());
+
 if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler(error => error.Run(async context =>
-    {
-        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        context.Response.ContentType = "application/json";
-        await context.Response.WriteAsJsonAsync(new { error = "An internal error occurred." });
-    }));
-
     app.UseHsts();
-}
-
 if (useAzure)
     app.UseHttpsRedirection();
-app.UseSecurityHeaders();
+
 app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();
@@ -66,23 +66,19 @@ if (endpointAuth.UseBearer)
 
 app.MapDefaultEndpoints();
 app.MapRazorPages();
-if (useAzure)
+app.MapOpenApi();
+if (app.Environment.IsDevelopment())
 {
-    app.MapChatEndpoints(endpointAuth);
-    app.MapIndexEndpoints(endpointAuth);
-}
-else
-{
-    app.MapPost("/api/chat", LocalBackendUnavailable);
-    app.MapPost("/api/index/reindex", LocalBackendUnavailable);
-    app.MapGet("/api/index/documents", LocalBackendUnavailable);
+    app.MapScalarApiReference(options =>
+    {
+        options.WithTitle("RAG Navigator API").WithNonce().DisableAgent();
+        options.ShowDeveloperTools = DeveloperToolsVisibility.Never;
+    });
 }
 
+app.MapChatEndpoints(endpointAuth);
+app.MapIndexEndpoints(endpointAuth);
 app.Run();
-
-static IResult LocalBackendUnavailable() =>
-    Results.Json(new { error = "Local chat and search are unavailable." },
-        statusCode: StatusCodes.Status503ServiceUnavailable);
 
 // Required for WebApplicationFactory<Program> in integration tests
 public partial class Program { }

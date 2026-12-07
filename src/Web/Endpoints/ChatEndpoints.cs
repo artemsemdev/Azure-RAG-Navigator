@@ -1,5 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using RAGNavigator.Application.Models;
 using RAGNavigator.Application.Services;
 using RAGNavigator.Web.Configuration;
 
@@ -13,25 +16,26 @@ public static class ChatEndpoints
         var chatApiKey = app.Configuration.GetValue<string>("Security:ChatApiKey") ?? "";
         var requireChatApiKey = app.Configuration.GetValue("Security:RequireChatApiKey", false);
 
-        var chatEndpoint = app.MapPost("/api/chat", async (
+        var chatEndpoint = app.MapPost("/api/chat", async Task<Results<Ok<ChatResponse>, ProblemHttpResult>> (
             HttpContext httpContext,
             ChatRequest request,
-            RagOrchestrator orchestrator,
+            [FromServices] RagOrchestrator? orchestrator,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
         {
-            if (!HasJsonContentType(httpContext))
-                return Results.BadRequest(new { error = "Content-Type must be application/json." });
+            if (orchestrator is null)
+                return TypedResults.Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
+                    detail: "Local chat is unavailable until retrieval is configured.");
 
             var chatAuthResult = AuthorizeChatRequest(httpContext, logger, chatApiKey, requireChatApiKey);
             if (chatAuthResult is not null)
                 return chatAuthResult;
 
             if (string.IsNullOrWhiteSpace(request.Question))
-                return Results.BadRequest(new { error = "Question is required." });
+                return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, detail: "Question is required.");
 
             if (request.Question.Length > 2000)
-                return Results.BadRequest(new { error = "Question must be 2000 characters or fewer." });
+                return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, detail: "Question must be 2000 characters or fewer.");
 
             var sanitized = InputSanitizer.Sanitize(request.Question);
 
@@ -61,22 +65,25 @@ public static class ChatEndpoints
                 };
             }
 
-            return Results.Ok(response);
+            return TypedResults.Ok(response);
         })
-        .RequireRateLimiting("chat");
+        .RequireRateLimiting("chat")
+        .WithTags("Chat")
+        .WithSummary("Ask a question")
+        .WithDescription("Generates a grounded answer with citations from indexed documents.")
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .ProducesProblem(StatusCodes.Status401Unauthorized)
+        .ProducesProblem(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
+        .ProducesProblem(StatusCodes.Status429TooManyRequests)
+        .ProducesProblem(StatusCodes.Status500InternalServerError)
+        .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         if (endpointAuth.UseBearer)
             chatEndpoint.RequireAuthorization("chat-user");
     }
 
-    private static bool HasJsonContentType(HttpContext context)
-    {
-        var contentType = context.Request.ContentType;
-        return contentType is not null &&
-               contentType.Contains("application/json", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static IResult? AuthorizeChatRequest(
+    private static ProblemHttpResult? AuthorizeChatRequest(
         HttpContext context,
         ILogger logger,
         string configuredKey,
@@ -88,8 +95,8 @@ public static class ChatEndpoints
                 return null;
 
             logger.LogError("Chat endpoint disabled because Security:ChatApiKey is required but not configured.");
-            return Results.Json(
-                new { error = "Chat authentication is not configured." },
+            return TypedResults.Problem(
+                detail: "Chat authentication is not configured.",
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
@@ -101,7 +108,7 @@ public static class ChatEndpoints
             "Unauthorized chat attempt from {IP}",
             context.Connection.RemoteIpAddress);
 
-        return Results.Json(new { error = "Unauthorized." }, statusCode: StatusCodes.Status401Unauthorized);
+        return TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
     }
 
     private static bool IsFixedTimeSecretValid(string? providedKey, string configuredKey)
