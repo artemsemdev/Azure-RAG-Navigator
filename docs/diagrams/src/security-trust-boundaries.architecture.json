@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Navigator v2 — Trust Boundaries and Attack Entry Points",
+    "output": "docs/diagrams/html/security-trust-boundaries.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User / attacker",
+      "sublabel": "untrusted prompts",
+      "tag": "E1"
+    },
+    {
+      "id": "author",
+      "type": "external",
+      "label": "Document authors",
+      "sublabel": "Git repo · uploads",
+      "tag": "E2",
+      "explanation": "Anyone who can change a corpus document can plant indirect prompt injection that the agent later retrieves."
+    },
+    {
+      "id": "entra",
+      "type": "security",
+      "label": "Microsoft Entra ID",
+      "sublabel": "users · managed identities"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web UI",
+      "sublabel": "Blazor · CSP · safe markdown",
+      "tag": "E4"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Api / BFF",
+      "sublabel": "authn · guards · quotas",
+      "explanation": "Gateway layer: authentication, input guards, Prompt Shields on user input, per-user quotas, caller-context signing."
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent",
+      "sublabel": "LangGraph · budgets",
+      "tag": "E3",
+      "explanation": "Treats every retrieved chunk and tool result as untrusted data: delimited, datamarked, never in the system role. Bounded steps, tool calls and tokens."
+    },
+    {
+      "id": "knowledge",
+      "type": "backend",
+      "label": "Knowledge MCP",
+      "sublabel": "read-only tools · ACL",
+      "explanation": "Builds the ACL filter from the signed caller context, never from tool arguments. Ingestion sanitizes and scans documents before indexing."
+    },
+    {
+      "id": "search",
+      "type": "database",
+      "label": "Azure AI Search",
+      "sublabel": "chunks · vectors · ACL fields"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "threads · checkpoints"
+    },
+    {
+      "id": "aoai",
+      "type": "cloud",
+      "label": "Azure OpenAI",
+      "sublabel": "content filters · Prompt Shields"
+    },
+    {
+      "id": "langsmith",
+      "type": "external",
+      "label": "LangSmith (SaaS)",
+      "sublabel": "redacted traces",
+      "tag": "E5"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "TB1 · Azure tenant",
+      "wraps": [
+        "web",
+        "api",
+        "agent",
+        "knowledge",
+        "search",
+        "pg",
+        "aoai"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "TB2 · internal ingress only",
+      "wraps": [
+        "agent",
+        "knowledge"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-web",
+      "from": "user",
+      "to": "web",
+      "label": "E1 prompts",
+      "variant": "security"
+    },
+    {
+      "id": "entra-api",
+      "from": "entra",
+      "to": "api",
+      "label": "OIDC tokens",
+      "variant": "dashed"
+    },
+    {
+      "id": "web-api",
+      "from": "web",
+      "to": "api",
+      "label": "SSE"
+    },
+    {
+      "id": "api-agent",
+      "from": "api",
+      "to": "agent",
+      "label": "MI token + caller context",
+      "variant": "emphasis"
+    },
+    {
+      "id": "agent-knowledge",
+      "from": "agent",
+      "to": "knowledge",
+      "label": "MCP · MI token",
+      "variant": "emphasis"
+    },
+    {
+      "id": "author-knowledge",
+      "from": "author",
+      "to": "knowledge",
+      "label": "E2 documents",
+      "variant": "security"
+    },
+    {
+      "id": "knowledge-search",
+      "from": "knowledge",
+      "to": "search",
+      "label": "ACL-filtered query"
+    },
+    {
+      "id": "agent-aoai",
+      "from": "agent",
+      "to": "aoai",
+      "label": "E3 prompt + chunks",
+      "variant": "security"
+    },
+    {
+      "id": "agent-pg",
+      "from": "agent",
+      "to": "pg",
+      "label": "history"
+    },
+    {
+      "id": "agent-langsmith",
+      "from": "agent",
+      "to": "langsmith",
+      "label": "E5 trace egress",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Entry points",
+      "items": [
+        "E1 direct prompt injection",
+        "E2 poisoned documents",
+        "E3 retrieved content in prompt",
+        "E4 model output in browser",
+        "E5 data leaving the tenant",
+        "E6 dependencies, prompts, CI"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Boundaries",
+      "items": [
+        "TB1 only Web is public",
+        "TB2 agent and data plane are internal",
+        "Identity travels as signed caller context"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Principle",
+      "items": [
+        "No single control is trusted alone (ADR-008)"
+      ]
+    }
+  ]
+}
