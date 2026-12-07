@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "get_chunk input",
+  "description": "Fetch one chunk by id, optionally with its parent section or its neighboring chunks for more context. Use after search_knowledge_base when a hit is relevant but cut off.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["chunkId"],
+  "properties": {
+    "chunkId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" },
+    "expand": { "type": "string", "enum": ["none", "parent", "neighbors"], "default": "none" }
+  }
+}

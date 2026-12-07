@@ -1,0 +1,13 @@
+{
+  "documents": [
+    {
+      "sourceId": "9c8b7a6f5e4d",
+      "fileName": "adr-002-aks-multitenancy.md",
+      "title": "ADR-002: AKS Multi-Tenancy",
+      "docType": "adr",
+      "status": "accepted",
+      "chunkCount": 7,
+      "lastIndexedAt": "2027-01-14T22:10:00Z"
+    }
+  ]
+}

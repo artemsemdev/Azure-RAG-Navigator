@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DocType",
+  "description": "Document category assigned at ingestion. Used for routing and filtering.",
+  "type": "string",
+  "enum": ["adr", "architecture", "runbook", "postmortem", "standard", "guide", "other"]
+}

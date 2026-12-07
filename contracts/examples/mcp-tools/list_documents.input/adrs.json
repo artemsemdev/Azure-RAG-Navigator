@@ -1,0 +1,6 @@
+{
+  "docTypes": [
+    "adr"
+  ],
+  "limit": 10
+}

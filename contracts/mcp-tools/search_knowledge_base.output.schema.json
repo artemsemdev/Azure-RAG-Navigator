@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "search_knowledge_base output",
+  "type": "object",
+  "required": ["results", "indexVersion", "candidateCount"],
+  "properties": {
+    "results": { "type": "array", "items": { "$ref": "../schemas/chunk-hit.schema.json" }, "maxItems": 20 },
+    "indexVersion": { "description": "Embedding model + chunking config the index was built with, e.g. 'te3l-1024.tok512-v2'.", "type": "string", "maxLength": 80 },
+    "candidateCount": { "description": "Size of the hybrid candidate pool before reranking.", "type": "integer", "minimum": 0 }
+  }
+}

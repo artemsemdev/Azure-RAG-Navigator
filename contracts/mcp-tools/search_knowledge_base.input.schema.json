@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "search_knowledge_base input",
+  "description": "Search the engineering knowledge base (ADRs, runbooks, standards, architecture docs) with hybrid keyword + vector retrieval and semantic reranking. Returns the most relevant chunks with their source metadata.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["query"],
+  "properties": {
+    "query": { "description": "A self-contained search query. Resolve pronouns from the conversation before calling.", "type": "string", "minLength": 1, "maxLength": 1000 },
+    "top": { "description": "Number of chunks to return after reranking.", "type": "integer", "minimum": 1, "maximum": 20, "default": 8 },
+    "filters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "docTypes": { "type": "array", "items": { "$ref": "../schemas/doc-type.schema.json" }, "maxItems": 7, "uniqueItems": true },
+        "sourceIds": { "description": "Restrict to these documents, e.g. from list_documents.", "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }, "maxItems": 20, "uniqueItems": true },
+        "includeSuperseded": { "description": "Include superseded ADRs. Use only when the user asks about history.", "type": "boolean", "default": false }
+      }
+    }
+  }
+}

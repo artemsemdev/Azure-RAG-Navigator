@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "get_chunk output",
+  "type": "object",
+  "required": ["chunk", "expanded"],
+  "properties": {
+    "chunk": { "$ref": "../schemas/chunk-hit.schema.json" },
+    "expanded": { "description": "Parent or neighbor chunks in document order. Empty when expand is 'none'.", "type": "array", "items": { "$ref": "../schemas/chunk-hit.schema.json" }, "maxItems": 10 }
+  }
+}
