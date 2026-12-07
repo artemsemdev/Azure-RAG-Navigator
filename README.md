@@ -216,8 +216,11 @@ Linux, Aspire starts Ollama and caches the models in a Docker volume.
 
 `MODEL_CHAT_REASONING` and `MODEL_CHAT_FAST` both default to `qwen3:4b`
 (2.5 GB, temporary until #42). Chat uses an 8192-token context to fit the demo laptop. `MODEL_EMBEDDINGS` defaults to
-`qwen3-embedding:0.6b` (639 MB, 1024 dimensions). Chat and indexing still
-return HTTP 503 in the local Web app until pgvector retrieval lands in #147.
+`qwen3-embedding:0.6b` (639 MB, 1024 dimensions). Aspire starts PostgreSQL 17 with
+pgvector for local indexing and chat. Web applies schema migrations at startup.
+The database persists in a Docker volume, and Aspire stores its generated password
+in the AppHost user secrets. For a standalone Web process, supply a local
+`ConnectionStrings__knowledge` connection string.
 Run the model smoke in isolation with `RAG_NAVIGATOR_RUN_OLLAMA_SMOKE=1 dotnet test --project tests/RAGNavigator.IntegrationTests -- --filter-trait Category=LocalModel`.
 The `azure` runtime profile is the documented target and is exercised only
 with mocks, per [ADR-010](docs/architecture/36-adr-010-local-first-runtime.md).

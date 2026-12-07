@@ -1,3 +1,4 @@
+using System.Globalization;
 using Azure.Search.Documents;
 using Azure.Search.Documents.Models;
 using Microsoft.Extensions.Logging;
@@ -17,7 +18,7 @@ namespace RAGNavigator.Knowledge.Search;
 /// retrieval methods. Semantic ranking (L2) then re-scores the top results using
 /// a deep learning model for improved relevance.
 /// </summary>
-public sealed class AzureSearchRetrievalService : IRetrievalService
+public sealed class AzureSearchRetrievalService : IRetrievalService, IRetrievalBackend
 {
     private readonly SearchClient _searchClient;
     private readonly ILogger<AzureSearchRetrievalService> _logger;
@@ -30,21 +31,46 @@ public sealed class AzureSearchRetrievalService : IRetrievalService
         _logger = logger;
     }
 
+    public async Task<RetrievalPage> RetrieveAsync(RetrievalQuery query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var groups = query.CallerGroups.Select(group => SearchFilter.Create($"g eq {group}", CultureInfo.InvariantCulture));
+        var acl = query.CallerGroups.Count == 0
+            ? "not AclGroups/any()"
+            : $"(not AclGroups/any() or AclGroups/any(g: {string.Join(" or ", groups)}))";
+        var filters = new List<string> { acl };
+        if (query.DocTypes.Count != 0)
+            filters.Add($"({string.Join(" or ", query.DocTypes.Select(type => SearchFilter.Create($"DocType eq {type}", CultureInfo.InvariantCulture)))})");
+        if (query.SourceIds.Count != 0)
+            filters.Add($"({string.Join(" or ", query.SourceIds.Select(id => SearchFilter.Create($"DocumentId eq {id}", CultureInfo.InvariantCulture)))})");
+        if (!query.IncludeSuperseded)
+            filters.Add("Status ne 'superseded'");
+
+        var results = await SearchAsync(query.Text, query.Embedding, query.Limit, string.Join(" and ", filters), cancellationToken);
+        return new RetrievalPage(results, results.Count);
+    }
+
     public async Task<IReadOnlyList<RetrievalResult>> SearchAsync(
         string query,
         ReadOnlyMemory<float> queryEmbedding,
         int topK = 5,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        (await RetrieveAsync(new RetrievalQuery(query, queryEmbedding, topK), cancellationToken)).Results;
+
+    private async Task<IReadOnlyList<RetrievalResult>> SearchAsync(
+        string query, ReadOnlyMemory<float> queryEmbedding, int topK, string filter, CancellationToken cancellationToken)
     {
         _logger.LogDebug("Running hybrid search for: {Query}", query);
 
         var searchOptions = new SearchOptions
         {
             Size = topK,
+            Filter = filter,
             Select =
             {
                 "ChunkId", "DocumentId", "DocumentTitle",
-                "FileName", "Section", "ChunkIndex", "Content"
+                "FileName", "Section", "ChunkIndex", "Content", "DocType", "Status"
             },
             QueryType = SearchQueryType.Semantic,
             SemanticSearch = new SemanticSearchOptions
@@ -97,7 +123,9 @@ public sealed class AzureSearchRetrievalService : IRetrievalService
             FileName = doc.FileName,
             Section = doc.Section,
             ChunkIndex = doc.ChunkIndex,
-            Content = doc.Content
+            Content = doc.Content,
+            DocType = doc.DocType,
+            Status = doc.Status,
         };
     }
 }

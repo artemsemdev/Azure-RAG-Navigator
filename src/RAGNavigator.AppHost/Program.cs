@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.Configuration;
+using RAGNavigator.Knowledge.Search.Postgres;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -16,6 +17,20 @@ var web = builder.AddProject<Projects.RAGNavigator_Web>("web")
     .WithHttpEndpoint(name: "http")
     .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
     .WithHttpHealthCheck("/health");
+
+var postgresPassword = builder.AddParameter(
+    "local-postgres-password",
+    new GenerateParameterDefault { MinLength = 32 },
+    secret: true,
+    persist: true);
+var postgres = builder.AddPostgres("postgres", password: postgresPassword)
+    .WithImage(PostgresRuntime.Image, PostgresRuntime.Tag)
+    .WithImageSHA256(PostgresRuntime.Digest);
+if (builder.Configuration.GetValue("Postgres:Persist", true))
+    postgres.WithVolume("rag-navigator-local-pg17", "/var/lib/postgresql/data");
+postgres.WithEndpoint("tcp", endpoint => endpoint.TargetHost = "127.0.0.1");
+var knowledge = postgres.AddDatabase("knowledge");
+web.WithReference(knowledge).WaitFor(knowledge);
 
 var reasoning = builder.Configuration["MODEL_CHAT_REASONING"] ?? "qwen3:4b";
 var fast = builder.Configuration["MODEL_CHAT_FAST"] ?? "qwen3:4b";

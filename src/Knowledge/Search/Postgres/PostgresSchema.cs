@@ -1,0 +1,61 @@
+using Npgsql;
+
+namespace RAGNavigator.Knowledge.Search.Postgres;
+
+internal static class PostgresSchema
+{
+    public const int Dimensions = 1024;
+    private const int Version = 1;
+
+    private const string InitialMigration = """
+        CREATE EXTENSION IF NOT EXISTS vector;
+        CREATE TABLE chunk (
+            chunk_id text PRIMARY KEY,
+            source_id text NOT NULL,
+            file_name text NOT NULL,
+            title text NOT NULL,
+            section text NOT NULL,
+            chunk_index integer NOT NULL,
+            content text NOT NULL,
+            doc_type text NOT NULL,
+            status text NOT NULL,
+            acl_groups text[] NOT NULL,
+            embedding halfvec(1024) NOT NULL,
+            search_terms tsvector GENERATED ALWAYS AS (
+                setweight(to_tsvector('english', title), 'A') ||
+                setweight(to_tsvector('english', section), 'A') ||
+                setweight(to_tsvector('english', content), 'B')
+            ) STORED
+        );
+        CREATE INDEX chunk_embedding_hnsw ON chunk USING hnsw (embedding halfvec_cosine_ops);
+        CREATE INDEX chunk_search_terms_gin ON chunk USING gin (search_terms);
+        CREATE INDEX chunk_acl_groups_gin ON chunk USING gin (acl_groups);
+        """;
+
+    public static async Task ApplyAsync(NpgsqlDataSource dataSource, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT pg_advisory_xact_lock(468239453);
+            CREATE TABLE IF NOT EXISTS knowledge_schema (version integer PRIMARY KEY);
+            """;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        command.CommandText = "SELECT COALESCE(max(version), 0) FROM knowledge_schema";
+        var current = (int)(await command.ExecuteScalarAsync(cancellationToken))!;
+        if (current > Version)
+            throw new InvalidOperationException("The Knowledge database schema is newer than this application.");
+
+        if (current < Version)
+        {
+            command.CommandText = InitialMigration;
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            command.CommandText = "INSERT INTO knowledge_schema (version) VALUES (@version)";
+            command.Parameters.AddWithValue("version", Version);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+}

@@ -7,13 +7,21 @@ using RAGNavigator.Infrastructure.AI;
 using RAGNavigator.Infrastructure.Configuration;
 using RAGNavigator.Knowledge;
 using RAGNavigator.Knowledge.Search;
+using RAGNavigator.Knowledge.Search.Postgres;
 
 namespace RAGNavigator.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static void AddLocalModelServices(this IServiceCollection services, IConfiguration configuration) =>
+    public static void AddLocalModelServices(this IServiceCollection services, IConfiguration configuration)
+    {
         services.AddOllamaModels(configuration);
+        if (configuration.GetConnectionString("knowledge") is { Length: > 0 } connectionString)
+        {
+            services.AddPostgresKnowledge(connectionString);
+            services.AddBaseline(configuration);
+        }
+    }
 
     public static IServiceCollection AddRAGNavigatorServices(
         this IServiceCollection services,
@@ -29,17 +37,20 @@ public static class DependencyInjection
                 "to match the Azure AI Search ContentVector field.")
             .ValidateOnStart();
 
+        services.AddBaseline(configuration);
+        services.AddAzureModels();
+        services.AddAzureSearchKnowledge(configuration);
+
+        return services;
+    }
+
+    private static void AddBaseline(this IServiceCollection services, IConfiguration configuration)
+    {
         services.AddOptions<RagOptions>()
             .Bind(configuration.GetSection(RagOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<RagOptions>>().Value);
-
-        services.AddAzureModels();
-
-        services.AddAzureSearchKnowledge(configuration);
         services.AddSingleton<BaselineRagPipeline>();
-
-        return services;
     }
 }

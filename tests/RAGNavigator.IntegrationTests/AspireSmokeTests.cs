@@ -21,7 +21,7 @@ public class AspireSmokeTests
         var cancellationToken = timeout.Token;
 
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<AspireAppHost::Program>(
-            ["--Ollama:UseContainer=false"], (options, _) => options.DisableDashboard = true, cancellationToken);
+            ["--Ollama:UseContainer=false", "--Postgres:Persist=false"], (options, _) => options.DisableDashboard = true, cancellationToken);
         var web = builder.Resources.OfType<ProjectResource>().Single(resource => resource.Name == "web");
         var fixtures = typeof(SmokeHostingStartup).Assembly;
         builder.CreateResourceBuilder(web)

@@ -32,6 +32,15 @@ public sealed class SearchIndexDocument
     [SearchableField(AnalyzerName = LexicalAnalyzerName.Values.EnLucene)]
     public string Content { get; set; } = string.Empty;
 
+    [SimpleField(IsFilterable = true)]
+    public string DocType { get; set; } = "other";
+
+    [SimpleField(IsFilterable = true)]
+    public string Status { get; set; } = "current";
+
+    [SimpleField(IsFilterable = true)]
+    public IReadOnlyList<string> AclGroups { get; set; } = [];
+
     /// <summary>
     /// 1536 dimensions for text-embedding-ada-002 / text-embedding-3-small.
     /// The vector field enables semantic similarity search alongside keyword search.
