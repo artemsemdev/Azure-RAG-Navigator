@@ -196,46 +196,21 @@ All architecture documents are indexed as part of the RAG corpus — the assista
 
 ### Prerequisites
 
-- [.NET 9 SDK](https://dot.net/download)
-- Azure subscription with the resources above provisioned
-- Azure CLI (for `DefaultAzureCredential` login)
-
-### 1. Clone and build
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (see `global.json`)
 
 ```bash
-git clone https://github.com/artemsemdev/RAG-Navigator.git
-cd RAG-Navigator
+git clone https://github.com/artemsemdev/Azure-RAG-Navigator.git
+cd Azure-RAG-Navigator
 dotnet build
 dotnet test
+dotnet run --project src/Web -- --urls http://127.0.0.1:5181
 ```
 
-### 2. Configure
-
-```bash
-export AZURE_OPENAI_ENDPOINT="https://your-openai.openai.azure.com/"
-export AZURE_OPENAI_CHAT_DEPLOYMENT="gpt-4o"
-export AZURE_OPENAI_EMBEDDING_DEPLOYMENT="text-embedding-ada-002"
-export AZURE_OPENAI_EMBEDDING_DIMENSIONS="1536"
-export AZURE_OPENAI_API_KEY="your-key"          # or use az login
-
-export AZURE_SEARCH_ENDPOINT="https://your-search.search.windows.net"
-export AZURE_SEARCH_INDEX_NAME="rag-navigator-index"
-export AZURE_SEARCH_API_KEY="your-key"           # or use az login
-
-export RAG_TOP_K="5"                             # optional retrieval tuning
-export RAG_MINIMUM_RELEVANCE_SCORE="0.01"        # optional retrieval tuning
-```
-
-### 3. Run
-
-```bash
-cd src/Web
-dotnet run
-```
-
-### 4. Index and ask
-
-Click **Reindex** in the sidebar to index all documents, then ask questions.
+Open <http://127.0.0.1:5181>. This uses the default `local` runtime profile
+and serves the Razor Pages without cloud accounts or credentials. Chat and
+index endpoints return HTTP 503 until the local capabilities are wired up.
+The `azure` runtime profile is the documented target and is exercised only
+with mocks, per [ADR-010](docs/architecture/36-adr-010-local-first-runtime.md).
 
 ## Authentication
 
@@ -340,7 +315,7 @@ Plus 27 architecture documents in `docs/architecture/` covering solution design,
 
 ## Tech Stack
 
-- **.NET 9** / ASP.NET Core Razor Pages
+- **.NET 11** / ASP.NET Core Razor Pages
 - **Azure.AI.OpenAI** SDK (chat + embeddings)
 - **Azure.Search.Documents** SDK (index management + hybrid search)
 - **Azure.Identity** (DefaultAzureCredential)
