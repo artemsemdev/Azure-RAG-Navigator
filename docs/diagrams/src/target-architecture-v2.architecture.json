@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Navigator v2 — Target Architecture (ADR-005)",
+    "output": "docs/diagrams/html/target-architecture-v2.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "users",
+      "type": "external",
+      "label": "Engineers & Leads",
+      "sublabel": "browser"
+    },
+    {
+      "id": "entra",
+      "type": "security",
+      "label": "Microsoft Entra ID",
+      "sublabel": "OIDC · app roles"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web UI",
+      "sublabel": "Blazor · .NET 11"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Api / BFF",
+      "sublabel": "ASP.NET Core 11",
+      "tag": "guards · quotas"
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent Service",
+      "sublabel": "Python · LangGraph 1.x",
+      "explanation": "LangGraph state machine: route, contextualize, retrieve, grade, rewrite, generate, verify. Uses LangChain model and tool abstractions."
+    },
+    {
+      "id": "knowledge",
+      "type": "backend",
+      "label": "Knowledge Service",
+      "sublabel": ".NET 11 · MCP server",
+      "explanation": "Owns ingestion, index lifecycle and permission-aware hybrid retrieval. Exposes read-only tools to the agent over MCP Streamable HTTP."
+    },
+    {
+      "id": "search",
+      "type": "database",
+      "label": "Azure AI Search",
+      "sublabel": "hybrid + semantic ranker"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "threads · checkpoints"
+    },
+    {
+      "id": "aoai",
+      "type": "cloud",
+      "label": "Azure OpenAI",
+      "sublabel": "reasoning · fast · embeddings"
+    },
+    {
+      "id": "langsmith",
+      "type": "external",
+      "label": "LangSmith",
+      "sublabel": "traces · evals · prompts"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Azure Container Apps environment",
+      "wraps": [
+        "web",
+        "api",
+        "agent",
+        "knowledge"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "internal ingress only",
+      "wraps": [
+        "agent",
+        "knowledge"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "users-web",
+      "from": "users",
+      "to": "web",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "web-api",
+      "from": "web",
+      "to": "api",
+      "label": "SSE",
+      "variant": "emphasis"
+    },
+    {
+      "id": "entra-api",
+      "from": "entra",
+      "to": "api",
+      "label": "OIDC tokens",
+      "variant": "security"
+    },
+    {
+      "id": "api-agent",
+      "from": "api",
+      "to": "agent",
+      "label": "runs · SSE",
+      "variant": "emphasis"
+    },
+    {
+      "id": "agent-knowledge",
+      "from": "agent",
+      "to": "knowledge",
+      "label": "MCP tools",
+      "variant": "emphasis"
+    },
+    {
+      "id": "knowledge-search",
+      "from": "knowledge",
+      "to": "search",
+      "label": "filtered query"
+    },
+    {
+      "id": "agent-aoai",
+      "from": "agent",
+      "to": "aoai",
+      "label": "chat"
+    },
+    {
+      "id": "knowledge-aoai",
+      "from": "knowledge",
+      "to": "aoai",
+      "label": "embeddings",
+      "variant": "dashed"
+    },
+    {
+      "id": "agent-pg",
+      "from": "agent",
+      "to": "pg",
+      "label": "checkpoints"
+    },
+    {
+      "id": "agent-langsmith",
+      "from": "agent",
+      "to": "langsmith",
+      "label": "redacted traces",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Platform (.NET 11)",
+      "items": [
+        "Aspire orchestrates all services locally",
+        "OpenTelemetry → Azure Monitor"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Reasoning (Python)",
+      "items": [
+        "LangGraph agentic RAG",
+        "LangSmith evals gate every change"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Trust",
+      "items": [
+        "Only the Web UI is public",
+        "ACL enforced in the search query"
+      ]
+    }
+  ]
+}
