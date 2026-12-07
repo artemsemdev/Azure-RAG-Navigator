@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 using ModelContextProtocol.AspNetCore;
 using ModelContextProtocol.Server;
+using RAGNavigator.Application.Services;
 using RAGNavigator.Contracts;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
@@ -14,24 +15,31 @@ internal static class KnowledgeTools
     {
         services.AddMcpServer().WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless);
         services.AddSingleton<McpServerTool>(provider =>
-            new ContractTool<SearchKnowledgeBaseInput, SearchKnowledgeBaseOutput>("search_knowledge_base", (input, token) =>
+            new ContractTool<SearchKnowledgeBaseInput, SearchKnowledgeBaseOutput>(provider, "search_knowledge_base", (input, token) =>
                 SearchAsync(input, provider, token)));
         services.AddSingleton<McpServerTool>(provider =>
-            new ContractTool<GetChunkInput, GetChunkOutput>("get_chunk", (input, token) =>
+            new ContractTool<GetChunkInput, GetChunkOutput>(provider, "get_chunk", (input, token) =>
                 provider.GetRequiredService<IMcpKnowledgeReader>().FetchPublicChunkAsync(input, token)));
         services.AddSingleton<McpServerTool>(provider =>
-            new ContractTool<ListDocumentsInput, ListDocumentsOutput>("list_documents", (input, token) =>
+            new ContractTool<ListDocumentsInput, ListDocumentsOutput>(provider, "list_documents", (input, token) =>
                 ListAsync(input, provider.GetRequiredService<IMcpKnowledgeReader>(), token)));
     }
 
     private static async Task<SearchKnowledgeBaseOutput?> SearchAsync(
         SearchKnowledgeBaseInput input, IServiceProvider services, CancellationToken token)
     {
+        var query = InputSanitizer.Sanitize(input.Query).SanitizedInput;
+        if (query.Length == 0 || input.Query.Any(char.IsControl) ||
+            !string.Equals(input.Query.Trim(), query, StringComparison.Ordinal))
+        {
+            throw new McpToolInputException();
+        }
+
         var embeddings = services.GetRequiredService<IEmbeddingService>();
         var backend = services.GetRequiredService<IRetrievalBackend>();
 
-        var embedding = await embeddings.GenerateEmbeddingAsync(input.Query, token);
-        var page = await backend.RetrieveAsync(new RetrievalQuery(input.Query, embedding, input.Top ?? 8)
+        var embedding = await embeddings.GenerateEmbeddingAsync(query, token);
+        var page = await backend.RetrieveAsync(new RetrievalQuery(query, embedding, input.Top ?? 8)
         {
             DocTypes = input.Filters?.DocTypes ?? [],
             SourceIds = input.Filters?.SourceIds ?? [],

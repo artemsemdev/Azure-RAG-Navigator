@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Interfaces;
@@ -14,6 +15,11 @@ public static class Program
         builder.AddServiceDefaults();
         builder.Services.AddProblemDetails();
         builder.Services.AddKnowledgeTools();
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddAuthentication()
+            .AddScheme<AuthenticationSchemeOptions, LocalMcpAuthentication>(LocalMcpAuthentication.SchemeName, _ => { });
+        builder.Services.AddAuthorizationBuilder().AddPolicy("mcp", policy =>
+            policy.AddAuthenticationSchemes(LocalMcpAuthentication.SchemeName).RequireAuthenticatedUser());
         builder.Services.AddLocalModelServices(builder.Configuration);
         builder.Services.AddSingleton<DocumentFolderResolver>();
         builder.Services.AddSingleton<IngestionQueue>();
@@ -22,7 +28,11 @@ public static class Program
         var app = builder.Build();
         app.UseExceptionHandler();
         app.MapDefaultEndpoints();
-        app.MapMcp("/mcp");
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp"), branch =>
+            branch.Use(LocalMcpAuthentication.LimitRequestAsync));
+        app.MapMcp("/mcp").RequireAuthorization("mcp");
 
         var admin = app.MapGroup("/admin/ingestions").AddEndpointFilter<AdminKeyFilter>();
         admin.MapPost("", ([FromServices] IngestionQueue queue, DocumentFolderResolver folders) =>

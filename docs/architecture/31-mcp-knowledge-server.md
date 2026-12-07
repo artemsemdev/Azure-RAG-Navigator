@@ -43,3 +43,16 @@ example with the port shown by Aspire.
 With Claude Code, run
 `claude mcp add --transport http rag-navigator http://127.0.0.1:5185/mcp`
 using the same address.
+
+## Local authentication and limits
+
+Aspire generates the `local-mcp-token` secret in AppHost user secrets.
+Send it as an `Authorization: Bearer …` header on every MCP request. MCP
+Inspector’s connection form accepts this header. In VS Code, use a password
+input variable for the header value. Configure the token in the client’s
+local secret store.
+
+The HTTP body limit is 16 KiB. Tool calls reject control characters in
+queries, return stable error codes, and cap content at 2,000 UTF-16 code
+units per chunk and 64 KiB of serialized tool result. The Aspire trace
+contains an `mcp.tool` span with the tool, local caller, outcome and count.

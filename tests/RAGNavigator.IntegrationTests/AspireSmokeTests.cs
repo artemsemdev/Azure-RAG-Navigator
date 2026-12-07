@@ -1,6 +1,7 @@
 extern alias AspireAppHost;
 
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
@@ -24,8 +25,9 @@ public class AspireSmokeTests
         var cancellationToken = timeout.Token;
 
         var adminKey = Guid.NewGuid().ToString("N");
+        var mcpToken = Guid.NewGuid().ToString("N");
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<AspireAppHost::Program>(
-            ["--Ollama:UseContainer=false", "--Postgres:Persist=false", $"--Parameters:local-admin-key={adminKey}"], (options, _) => options.DisableDashboard = true, cancellationToken);
+            ["--Ollama:UseContainer=false", "--Postgres:Persist=false", $"--Parameters:local-admin-key={adminKey}", $"--Parameters:local-mcp-token={mcpToken}"], (options, _) => options.DisableDashboard = true, cancellationToken);
         var fixtures = typeof(SmokeHostingStartup).Assembly;
         foreach (var resource in builder.Resources.OfType<ProjectResource>())
         {
@@ -71,6 +73,16 @@ public class AspireSmokeTests
         Assert.NotNull(documents);
         Assert.Contains(documents, document => document.FileName == "06-query-sequence.md");
         using var knowledge = application.CreateHttpClient("knowledge-service");
+        using var denied = await knowledge.PostAsJsonAsync("/mcp", new { }, cancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        Assert.Equal("Bearer", Assert.Single(denied.Headers.WwwAuthenticate).Scheme);
+
+        knowledge.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", mcpToken);
+        using var payload = new StringContent(System.Text.Json.JsonSerializer.Serialize(new { data = new string('a', 16 * 1024) }),
+            System.Text.Encoding.UTF8, "application/json");
+        using var oversized = await knowledge.PostAsync("/mcp", payload, cancellationToken);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, oversized.StatusCode);
+
         await VerifyMcpAsync(knowledge, cancellationToken);
     }
 
@@ -121,6 +133,12 @@ public class AspireSmokeTests
             ["top"] = 21,
         }, cancellationToken: token);
         Assert.True(tooMany.IsError);
+        var controls = await mcp.CallToolAsync("search_knowledge_base", new Dictionary<string, object?>
+        {
+            ["query"] = "database\nfailover",
+        }, cancellationToken: token);
+        Assert.True(controls.IsError);
+        Assert.Equal("invalid_arguments", controls.StructuredContent?.GetProperty("code").GetString());
 
         async Task<System.Text.Json.JsonElement> CallAsync(string name, Dictionary<string, object?> arguments)
         {

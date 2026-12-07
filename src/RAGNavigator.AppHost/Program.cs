@@ -30,8 +30,14 @@ if (builder.Configuration.GetValue("Postgres:Persist", true))
     postgres.WithVolume("rag-navigator-local-pg17", "/var/lib/postgresql/data");
 postgres.WithEndpoint("tcp", endpoint => endpoint.TargetHost = "127.0.0.1");
 var knowledge = postgres.AddDatabase("knowledge");
+var mcpToken = builder.AddParameter(
+    "local-mcp-token",
+    new GenerateParameterDefault { MinLength = 32 },
+    secret: true,
+    persist: true);
 var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Service>("knowledge-service")
     .WithEnvironment("Security__AdminApiKey", adminKey)
+    .WithEnvironment("Security__McpBearerToken", mcpToken)
     .WithReference(knowledge)
     .WaitFor(knowledge)
     .WithHttpEndpoint(name: "http")
