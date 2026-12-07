@@ -39,8 +39,8 @@ Tool descriptions are written for the model: one sentence on *when* to use the t
 
 | Control | Rule |
 |---------|------|
-| Network | Knowledge has **internal ingress only** in Azure Container Apps. `/mcp` is never exposed publicly. |
-| Service identity | The agent calls `/mcp` with an Entra ID token for its managed identity. Knowledge accepts only the agent's and the Api's identities. |
+| Network | Knowledge is internal only: in the local profile its port binds to `127.0.0.1` (SR-36); in the Azure target it has internal ingress in Container Apps. `/mcp` is never exposed publicly. |
+| Service identity | The agent calls `/mcp` with a service token: Keycloak client credentials locally, its managed identity's Entra ID token in the target. Knowledge accepts only the agent's and the Api's identities. |
 | User context and ACL | The Api forwards a signed, short-lived **caller context** (user id, groups, roles) with each run. The agent passes it through on every MCP call. Knowledge builds the ACL filter from that context. **ACL is never a tool argument**, so a prompt-injected model cannot widen its own access. |
 | Read-only | No tool writes, deletes or reindexes. Admin operations use a separate endpoint with a separate role. |
 | Input limits | Schema-enforced lengths and ranges, `additionalProperties: false`, at most 20 `sourceIds` per call, request body at most 16 KB. Invalid input returns an MCP tool error, never a partial result. |
