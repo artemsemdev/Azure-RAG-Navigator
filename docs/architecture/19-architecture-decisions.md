@@ -6,9 +6,15 @@
 |----|----------|--------|-----------|
 | ADR-001 | [Modular monolith over microservices](20-adr-001-modular-monolith.md) | Accepted | Right-sized for demo scope; clean internal boundaries without distributed system complexity |
 | ADR-002 | [Code-first classic RAG over orchestration frameworks](21-adr-002-classic-rag.md) | Superseded by ADR-005 | Makes the RAG pipeline fully visible and explainable; kept as the v2 evaluation baseline |
-| ADR-003 | [Hybrid retrieval (keyword + vector)](22-adr-003-hybrid-retrieval.md) | Accepted | Combines exact term matching with semantic understanding; RRF fusion requires no tuning |
+| ADR-003 | [Hybrid retrieval (keyword + vector)](22-adr-003-hybrid-retrieval.md) | Accepted, refined by ADR-009 | Combines exact term matching with semantic understanding; RRF fusion requires no tuning |
 | ADR-004 | [Architecture docs as part of the RAG corpus](23-adr-004-docs-as-corpus.md) | Accepted | Demonstrates the system's value on its own design artifacts; enables architecture Q&A |
 | ADR-005 | [Polyglot agentic architecture: .NET 11 platform + Python LangGraph agent](27-adr-005-polyglot-agentic-architecture.md) | Accepted | Uses the official LangChain stack for reasoning and evaluation while .NET owns the platform and data plane |
+| ADR-006 | [MCP as the contract between the agent and the knowledge service](28-adr-006-mcp-knowledge-contract.md) | Accepted | One owner for retrieval and ACL; read-only typed tools reusable by any MCP client |
+| ADR-007 | [LangSmith for LLM tracing, evaluation, prompt management and feedback](29-adr-007-langsmith.md) | Accepted | Native LangGraph observability and pre-merge evaluation; OpenTelemetry keeps infrastructure telemetry |
+| ADR-008 | [Defense in depth for agentic RAG](35-adr-008-defense-in-depth.md) | Accepted | Contain the blast radius of a hijacked model; no single control is trusted alone |
+| ADR-009 | [RAG reference design v2 and evidence-based experiment plan](34-adr-009-rag-reference-design.md) | Accepted | Fix retrieval defects now; adopt each new technique only with measured gains on a held-out test set |
+
+Related v2 documents: [environments and secrets](30-environments-and-secrets.md), [AI threat model](../security/threat-model.md), [threat register](../security/threat-register.md), [security requirements](../security/security-requirements.md) and [cross-service contracts](../../contracts/README.md).
 
 ## Decision Principles
 
