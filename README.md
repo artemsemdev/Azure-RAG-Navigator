@@ -203,7 +203,7 @@ All architecture documents are indexed as part of the RAG corpus — the assista
 git clone https://github.com/artemsemdev/Azure-RAG-Navigator.git
 cd Azure-RAG-Navigator
 dotnet build
-dotnet test
+dotnet test --solution RAGNavigator.slnx
 ASPIRE_CLI_TELEMETRY_OPTOUT=1 aspire run
 ```
 
@@ -221,7 +221,7 @@ Linux, Aspire starts Ollama and caches the models in a Docker volume.
 (2.5 GB, temporary until #42). Chat uses an 8192-token context to fit the demo laptop. `MODEL_EMBEDDINGS` defaults to
 `qwen3-embedding:0.6b` (639 MB, 1024 dimensions). Chat and indexing still
 return HTTP 503 in the local Web app until pgvector retrieval lands in #147.
-Run the model smoke in isolation with `RAG_NAVIGATOR_RUN_OLLAMA_SMOKE=1 dotnet test --filter Category=LocalModel`.
+Run the model smoke in isolation with `RAG_NAVIGATOR_RUN_OLLAMA_SMOKE=1 dotnet test --project tests/RAGNavigator.IntegrationTests -- --filter-trait Category=LocalModel`.
 The `azure` runtime profile is the documented target and is exercised only
 with mocks, per [ADR-010](docs/architecture/36-adr-010-local-first-runtime.md).
 
@@ -230,6 +230,26 @@ the Scalar reference at `/scalar/v1` in Development. CI compares the built
 document with `openapi/v1.json`. To refresh the checked-in document, run
 `dotnet build -c Release` and copy `src/Web/bin/Release/net11.0/openapi/v1.json`
 to `openapi/v1.json`.
+
+### Test and coverage
+
+The unit and integration suites use Microsoft.Testing.Platform. The integration
+suite starts Aspire with test-only model and retrieval fixtures. To reproduce
+the CI coverage run:
+
+```bash
+dotnet test --solution RAGNavigator.slnx -c Release \
+  --results-directory TestResults --results-directory-layout per-module -- \
+  --filter-not-trait Category=LiveAzure --filter-not-trait Category=LocalModel \
+  --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
+dotnet tool restore
+dotnet tool run reportgenerator '-reports:TestResults/**/coverage.cobertura.xml' \
+  '-targetdir:coverage' '-reporttypes:Cobertura;MarkdownSummaryGithub' \
+  '-assemblyfilters:+RAGNavigator.*;-RAGNavigator.SmokeFixtures;-RAGNavigator.*Tests' \
+  '-filefilters:-**/obj/**'
+```
+
+CI attaches `Cobertura.xml` and shows coverage in the check summary.
 
 ### Run the Web container
 

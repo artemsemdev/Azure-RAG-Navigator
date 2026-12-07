@@ -38,7 +38,7 @@ graph LR
 1. **Restore:** `dotnet restore`
 2. **Dependency security:** fail on vulnerable or deprecated NuGet packages.
 3. **Build:** `dotnet build --configuration Release --no-restore`
-4. **Test:** `dotnet test --no-build --configuration Release`
+4. **Test:** `dotnet test --solution RAGNavigator.slnx --no-build --configuration Release`
 5. **Analyze:** Run `dotnet format --verify-no-changes` for style enforcement.
 6. **Containerize:** Build Docker image from `src/Web`.
 7. **Push:** Push image to Azure Container Registry (ACR).
@@ -98,7 +98,7 @@ Default CI runs the deterministic evaluation tests with the rest of the unit sui
 ```bash
 export RAG_NAVIGATOR_RUN_LIVE_RETRIEVAL_EVAL=1
 export RAG_EVAL_SEARCH_INDEX_NAME="rag-navigator-eval-staging"
-dotnet test RAGNavigator.slnx --configuration Release --filter "Category=Integration"
+dotnet test --project tests/RAGNavigator.IntegrationTests --configuration Release -- --filter-trait Category=LiveAzure
 ```
 
 The live eval uses a dedicated search index whose name must start with `rag-navigator-eval` so the reindex step cannot accidentally delete a production or shared index.

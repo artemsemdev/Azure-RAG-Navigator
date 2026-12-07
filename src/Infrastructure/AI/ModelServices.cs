@@ -84,8 +84,8 @@ internal static class ModelServices
         services.AddKeyedChatClient(Reasoning, reasoning).UseOpenTelemetry(sourceName: RagTelemetry.ModelSourceName).UseLogging();
         services.AddKeyedChatClient(Fast, fast).UseOpenTelemetry(sourceName: RagTelemetry.ModelSourceName).UseLogging();
         services.AddKeyedEmbeddingGenerator(Embeddings, embeddings).UseOpenTelemetry(sourceName: RagTelemetry.ModelSourceName).UseLogging();
-        services.AddSingleton<IChatCompletionService, ModelChatService>();
-        services.AddSingleton<IEmbeddingService>(sp => new ModelEmbeddingService(
+        services.TryAddSingleton<IChatCompletionService, ModelChatService>();
+        services.TryAddSingleton<IEmbeddingService>(sp => new ModelEmbeddingService(
             sp.GetRequiredKeyedService<IEmbeddingGenerator<string, Embedding<float>>>(Embeddings), dimensions(sp)));
     }
 
