@@ -69,7 +69,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         await services.GetRequiredService<ISearchIndexService>().CreateOrUpdateIndexAsync(cancellationToken);
         var corpus = FindRepoRoot();
         var summary = await services.GetRequiredService<DocumentProcessor>().IngestDocumentsAsync(
-            [Path.Combine(corpus, "sample-data"), Path.Combine(corpus, "docs", "architecture")], cancellationToken);
+            [Path.Join(corpus, "sample-data"), Path.Join(corpus, "docs", "architecture")], cancellationToken);
         Assert.True(summary.ChunksIndexed > 0);
         Assert.Equal(0, summary.FilesFailed);
 
@@ -155,7 +155,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "RAGNavigator.slnx")))
+            if (File.Exists(Path.Join(directory.FullName, "RAGNavigator.slnx")))
                 return directory.FullName;
         }
 
