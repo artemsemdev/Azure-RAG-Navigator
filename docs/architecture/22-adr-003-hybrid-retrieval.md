@@ -4,7 +4,7 @@
 **Date:** 2024-03-01
 **Context:** RAG Navigator — choosing the retrieval strategy
 
-> **Refined by [ADR-009](34-adr-009-rag-reference-design.md).** v2 keeps hybrid retrieval with semantic ranking. It also fixes two v1 defects: the semantic ranker now reranks a 50-candidate pool instead of 5, and relevance thresholds apply to the reranker score instead of the fused RRF score. Further changes are adopted only through the experiment plan in ADR-009.
+> **Refined by [ADR-009](34-adr-009-rag-reference-design.md).** v2 keeps hybrid retrieval with semantic ranking. It also fixes two v1 defects: the semantic ranker now reranks a 50-candidate pool instead of 5, and relevance thresholds apply to the reranker score instead of the fused RRF score. Further changes are adopted only through the experiment plan in ADR-009. Under [ADR-010](36-adr-010-local-first-runtime.md), v2 runs hybrid retrieval on PostgreSQL + pgvector with a cross-encoder reranker in place of the semantic ranker. Azure AI Search, described below, is the documented target.
 
 ## Context
 
