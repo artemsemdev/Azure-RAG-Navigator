@@ -1,8 +1,10 @@
 # ADR-003: Hybrid Retrieval with Semantic Ranking
 
-**Status:** Accepted (updated with semantic ranking)
+**Status:** Accepted (updated with semantic ranking; refined by [ADR-009](34-adr-009-rag-reference-design.md))
 **Date:** 2024-03-01
 **Context:** RAG Navigator — choosing the retrieval strategy
+
+> **Refined by [ADR-009](34-adr-009-rag-reference-design.md).** v2 keeps hybrid retrieval with semantic ranking. It also fixes two v1 defects: the semantic ranker now reranks a 50-candidate pool instead of 5, and relevance thresholds apply to the reranker score instead of the fused RRF score. Further changes are adopted only through the experiment plan in ADR-009.
 
 ## Context
 
