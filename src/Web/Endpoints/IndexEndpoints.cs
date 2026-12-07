@@ -1,6 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using RAGNavigator.Application.Interfaces;
+using RAGNavigator.Application.Models;
 using RAGNavigator.Application.Services;
 using RAGNavigator.Web.Configuration;
 using RAGNavigator.Web.Services;
@@ -13,13 +16,16 @@ public static class IndexEndpoints
     {
         var adminKey = app.Configuration.GetValue<string>("Security:AdminApiKey") ?? "";
 
-        var reindexEndpoint = app.MapPost("/api/index/reindex", async (
+        var reindexEndpoint = app.MapPost("/api/index/reindex", async Task<Results<Ok<ReindexResponse>, ProblemHttpResult>> (
             HttpContext httpContext,
-            DocumentProcessor processor,
+            [FromServices] DocumentProcessor? processor,
             DocumentFolderResolver folderResolver,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
         {
+            if (processor is null)
+                return SearchUnavailable();
+
             if (!endpointAuth.UseBearer)
             {
                 var authResult = AuthorizeReindexRequest(httpContext, logger, adminKey, app.Environment);
@@ -29,34 +35,50 @@ public static class IndexEndpoints
 
             var resolution = folderResolver.ResolveFolders();
             if (resolution.Error is not null)
-                return Results.BadRequest(new { error = resolution.Error });
+                return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, detail: resolution.Error);
 
             var summary = await processor.IngestDocumentsAsync(resolution.Folders, cancellationToken);
 
-            return Results.Ok(new
-            {
-                message = "Indexing complete.",
-                chunksIndexed = summary.ChunksIndexed,
-                filesFound = summary.FilesFound,
-                filesProcessed = summary.FilesProcessed,
-                filesFailed = summary.FilesFailed
-            });
+            return TypedResults.Ok(new ReindexResponse(
+                "Indexing complete.", summary.ChunksIndexed, summary.FilesFound,
+                summary.FilesProcessed, summary.FilesFailed));
         })
-        .RequireRateLimiting("reindex");
+        .RequireRateLimiting("reindex")
+        .WithTags("Index")
+        .WithSummary("Reindex the document corpus")
+        .WithDescription("Indexes the configured document folders and returns processing counts.")
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .ProducesProblem(StatusCodes.Status401Unauthorized)
+        .ProducesProblem(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status429TooManyRequests)
+        .ProducesProblem(StatusCodes.Status500InternalServerError)
+        .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         if (endpointAuth.UseBearer)
             reindexEndpoint.RequireAuthorization("reindex-admin");
 
-        app.MapGet("/api/index/documents", async (
-            ISearchIndexService indexService,
+        app.MapGet("/api/index/documents", async Task<Results<Ok<IReadOnlyList<SourceDocument>>, ProblemHttpResult>> (
+            [FromServices] ISearchIndexService? indexService,
             CancellationToken cancellationToken) =>
         {
+            if (indexService is null)
+                return SearchUnavailable();
+
             var documents = await indexService.GetIndexedDocumentsAsync(cancellationToken);
-            return Results.Ok(documents);
-        });
+            return TypedResults.Ok(documents);
+        })
+        .WithTags("Index")
+        .WithSummary("List indexed documents")
+        .WithDescription("Returns document metadata for the active search index.")
+        .ProducesProblem(StatusCodes.Status500InternalServerError)
+        .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
-    private static IResult? AuthorizeReindexRequest(
+    private static ProblemHttpResult SearchUnavailable() =>
+        TypedResults.Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
+            detail: "Local indexing is unavailable until retrieval is configured.");
+
+    private static ProblemHttpResult? AuthorizeReindexRequest(
         HttpContext context,
         ILogger logger,
         string configuredKey,
@@ -68,8 +90,8 @@ public static class IndexEndpoints
                 return null;
 
             logger.LogError("Reindex endpoint disabled because Security:AdminApiKey is not configured.");
-            return Results.Json(
-                new { error = "Reindex is not configured." },
+            return TypedResults.Problem(
+                detail: "Reindex is not configured.",
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
@@ -80,7 +102,7 @@ public static class IndexEndpoints
         logger.LogWarning(
             "Unauthorized reindex attempt from {IP}",
             context.Connection.RemoteIpAddress);
-        return Results.Json(new { error = "Unauthorized." }, statusCode: StatusCodes.Status401Unauthorized);
+        return TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
     }
 
     private static bool IsFixedTimeSecretValid(string? providedKey, string configuredKey)
@@ -94,3 +116,5 @@ public static class IndexEndpoints
         return CryptographicOperations.FixedTimeEquals(providedHash, configuredHash);
     }
 }
+
+public sealed record ReindexResponse(string Message, int ChunksIndexed, int FilesFound, int FilesProcessed, int FilesFailed);

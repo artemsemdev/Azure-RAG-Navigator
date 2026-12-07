@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -112,7 +113,7 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
     {
         var response = await _client.PostAsJsonAsync("/api/chat", new { question = "" });
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "Question is required.");
     }
 
     [Fact]
@@ -246,7 +247,7 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
     {
         var response = await _client.PostAsync("/api/index/reindex", null);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        await AssertProblemAsync(response, HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -283,7 +284,7 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
 
         var response = await client.PostAsync("/api/index/reindex", null);
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        await AssertProblemAsync(response, HttpStatusCode.ServiceUnavailable, "Reindex is not configured.");
     }
 
     [Fact]
@@ -297,7 +298,7 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
 
         var response = await client.PostAsync("/api/index/reindex", null);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        await AssertProblemAsync(response, HttpStatusCode.Unauthorized);
     }
 
     // --- Debug Mode Gating ---
@@ -368,6 +369,33 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
     {
         public string? Answer { get; set; }
         public object? Debug { get; set; }
+    }
+
+    [Fact]
+    public async Task ChatApi_HidesExceptionDetailsInProblemResponse()
+    {
+        await using var application = _factory.WithWebHostBuilder(_ => { });
+        using var client = application.CreateClient();
+        var chat = application.Services.GetRequiredService<IChatCompletionService>();
+        chat.GenerateAnswerAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException<string>(new InvalidOperationException("private exception message")));
+
+        using var response = await client.PostAsJsonAsync("/api/chat", new { question = "What is the SLA?" });
+
+        await AssertProblemAsync(response, HttpStatusCode.InternalServerError);
+        Assert.DoesNotContain("private exception message", await response.Content.ReadAsStringAsync());
+    }
+
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string? detail = null)
+    {
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal((int)status, problem.Status);
+        Assert.NotNull(problem.Type);
+        Assert.NotNull(problem.Title);
+        Assert.Equal(detail, problem.Detail);
     }
 
     // --- Test WebApplicationFactory ---

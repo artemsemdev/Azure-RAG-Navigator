@@ -225,6 +225,12 @@ Run the model smoke in isolation with `RAG_NAVIGATOR_RUN_OLLAMA_SMOKE=1 dotnet t
 The `azure` runtime profile is the documented target and is exercised only
 with mocks, per [ADR-010](docs/architecture/36-adr-010-local-first-runtime.md).
 
+The Web resource serves its OpenAPI 3.1 document at `/openapi/v1.json` and
+the Scalar reference at `/scalar/v1` in Development. CI compares the built
+document with `openapi/v1.json`. To refresh the checked-in document, run
+`dotnet build -c Release` and copy `src/Web/bin/Release/net11.0/openapi/v1.json`
+to `openapi/v1.json`.
+
 ## Authentication
 
 | Mode | When | How |

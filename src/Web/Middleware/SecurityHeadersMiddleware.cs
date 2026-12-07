@@ -1,3 +1,5 @@
+using Scalar.AspNetCore;
+
 namespace RAGNavigator.Web.Middleware;
 
 /// <summary>
@@ -26,8 +28,14 @@ public sealed class SecurityHeadersMiddleware
         headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
 
         // Restrict content sources — allows only same-origin scripts, styles, and connections
-        headers["Content-Security-Policy"] =
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
+        context.Response.OnStarting(() =>
+        {
+            var scriptSource = context.Items.TryGetValue(ScalarOptions.NonceHttpContextItemKey, out var value)
+                && value is string nonce ? $"'self' 'nonce-{nonce}'" : "'self'";
+            headers["Content-Security-Policy"] =
+                $"default-src 'self'; script-src {scriptSource}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
+            return Task.CompletedTask;
+        });
 
         // Opt out of FLoC / Topics tracking
         headers["Permissions-Policy"] = "interest-cohort=()";

@@ -61,8 +61,8 @@
             });
 
             if (!response.ok) {
-                const err = await response.json().catch(() => ({ error: 'Request failed' }));
-                throw new Error(err.error || `HTTP ${response.status}`);
+                const err = await response.json().catch(() => ({ title: 'Request failed' }));
+                throw new Error(err.detail || err.title || `HTTP ${response.status}`);
             }
 
             const data = await response.json();
@@ -205,8 +205,8 @@
         try {
             const response = await fetch('/api/index/reindex', { method: 'POST' });
             if (!response.ok) {
-                const err = await response.json().catch(() => ({ error: 'Indexing failed' }));
-                throw new Error(err.error || `HTTP ${response.status}`);
+                const err = await response.json().catch(() => ({ title: 'Indexing failed' }));
+                throw new Error(err.detail || err.title || `HTTP ${response.status}`);
             }
 
             const data = await response.json();
