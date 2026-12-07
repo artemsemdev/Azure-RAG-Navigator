@@ -1,0 +1,54 @@
+name: Diagrams
+
+# Validates every Archify diagram source (schema, layout, HTML/SVG and a real-browser check)
+# and verifies each source has a committed SVG preview.
+
+on:
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'docs/diagrams/**'
+      - 'scripts/diagrams/**'
+      - '.github/workflows/diagrams.yml'
+  push:
+    branches: [ master ]
+    paths:
+      - 'docs/diagrams/**'
+      - 'scripts/diagrams/**'
+      - '.github/workflows/diagrams.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate diagrams
+    runs-on: ubuntu-latest
+    env:
+      # Ubuntu 24.04 runners restrict the user namespaces Chrome's sandbox needs.
+      ARCHIFY_CHROME_NO_SANDBOX: '1'
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Cache Archify
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/archify
+          key: archify-${{ hashFiles('scripts/diagrams/archify.lock') }}
+
+      - name: Validate and render
+        run: scripts/diagrams/render.sh
+
+      - name: Upload rendered diagrams
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagrams-html
+          path: docs/diagrams/html/
+          if-no-files-found: ignore
+          retention-days: 14
