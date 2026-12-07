@@ -10,7 +10,15 @@ builder.Configuration.AddMappedEnvironmentVariables();
 var endpointAuth = builder.Configuration.BindEndpointAuthOptions();
 
 builder.Services.AddRazorPages();
-builder.Services.AddRAGNavigatorServices(builder.Configuration);
+var useAzure = builder.Configuration["Runtime:Profile"] switch
+{
+    null or "local" => false,
+    "azure" => true,
+    _ => throw new InvalidOperationException("Runtime:Profile must be local or azure.")
+};
+
+if (useAzure)
+    builder.Services.AddRAGNavigatorServices(builder.Configuration);
 builder.Services.AddSingleton<DocumentFolderResolver>();
 builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment);
 builder.Services.AddTelemetryExport(builder.Configuration);
@@ -43,10 +51,23 @@ if (endpointAuth.UseBearer)
 }
 
 app.MapRazorPages();
-app.MapChatEndpoints(endpointAuth);
-app.MapIndexEndpoints(endpointAuth);
+if (useAzure)
+{
+    app.MapChatEndpoints(endpointAuth);
+    app.MapIndexEndpoints(endpointAuth);
+}
+else
+{
+    app.MapPost("/api/chat", LocalBackendUnavailable);
+    app.MapPost("/api/index/reindex", LocalBackendUnavailable);
+    app.MapGet("/api/index/documents", LocalBackendUnavailable);
+}
 
 app.Run();
+
+static IResult LocalBackendUnavailable() =>
+    Results.Json(new { error = "Local chat and search are unavailable." },
+        statusCode: StatusCodes.Status503ServiceUnavailable);
 
 // Required for WebApplicationFactory<Program> in integration tests
 public partial class Program { }

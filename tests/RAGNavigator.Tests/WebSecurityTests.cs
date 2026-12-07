@@ -380,6 +380,7 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
             builder.UseSetting("Security:DebugModeEnabled", "false");
 
             // Fake Azure config so validation passes
+            builder.UseSetting("Runtime:Profile", "azure");
             builder.UseSetting("AzureOpenAI:Endpoint", "https://fake.openai.azure.com/");
             builder.UseSetting("AzureOpenAI:ChatDeployment", "gpt-4o");
             builder.UseSetting("AzureOpenAI:EmbeddingDeployment", "text-embedding-3-small");
