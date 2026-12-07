@@ -5,7 +5,7 @@ namespace RAGNavigator.Knowledge.Search.Postgres;
 internal static class PostgresSchema
 {
     public const int Dimensions = 1024;
-    private const int Version = 1;
+    private const int Version = 2;
 
     private const string InitialMigration = """
         CREATE EXTENSION IF NOT EXISTS vector;
@@ -47,12 +47,21 @@ internal static class PostgresSchema
         if (current > Version)
             throw new InvalidOperationException("The Knowledge database schema is newer than this application.");
 
-        if (current < Version)
+        if (current < 1)
         {
             command.CommandText = InitialMigration;
             await command.ExecuteNonQueryAsync(cancellationToken);
-            command.CommandText = "INSERT INTO knowledge_schema (version) VALUES (@version)";
-            command.Parameters.AddWithValue("version", Version);
+            command.CommandText = "INSERT INTO knowledge_schema (version) VALUES (1)";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (current < 2)
+        {
+            command.CommandText = """
+                ALTER TABLE chunk ADD COLUMN last_indexed_at timestamptz NOT NULL DEFAULT now();
+                INSERT INTO knowledge_schema (version) VALUES (2);
+                """;
+
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 

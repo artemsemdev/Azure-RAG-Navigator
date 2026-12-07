@@ -1,0 +1,80 @@
+using Npgsql;
+using RAGNavigator.Contracts;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
+
+namespace RAGNavigator.Knowledge.Search.Postgres;
+
+public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IMcpKnowledgeReader
+{
+    public async Task<GetChunkOutput?> FetchPublicChunkAsync(GetChunkInput request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var command = dataSource.CreateCommand("""
+            WITH target AS (
+                SELECT chunk_id, source_id, section, chunk_index FROM chunk
+                WHERE chunk_id = @id AND acl_groups = '{}'
+            )
+            SELECT c.chunk_id, c.source_id, c.file_name, c.title, c.section, c.doc_type, c.content,
+                   c.chunk_id = t.chunk_id AS is_target
+            FROM chunk AS c JOIN target AS t USING (source_id)
+            WHERE c.acl_groups = '{}' AND
+                (c.chunk_id = t.chunk_id OR
+                 (@expand = 'parent' AND c.section = t.section) OR
+                 (@expand = 'neighbors' AND c.chunk_index BETWEEN t.chunk_index - 1 AND t.chunk_index + 1))
+            ORDER BY is_target DESC, c.chunk_index, c.chunk_id LIMIT 11
+            """);
+        command.Parameters.AddWithValue("id", request.ChunkId);
+        command.Parameters.AddWithValue("expand", request.Expand ?? "none");
+
+        ChunkHit? primary = null;
+        var expanded = new List<ChunkHit>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var title = reader.GetString(3);
+            var section = reader.GetString(4);
+            var hit = new ChunkHit(
+                reader.GetString(0), reader.GetString(1), reader.GetString(2),
+                RetrievalContractMapping.GetSectionPath(title, section), reader.GetString(5), reader.GetString(6),
+                Score: 0, Title: title);
+            if (reader.GetBoolean(7))
+                primary = hit;
+            else
+                expanded.Add(hit);
+        }
+
+        return primary is null ? null : new GetChunkOutput(primary, expanded);
+    }
+
+    public async Task<ListDocumentsOutput> ListPublicDocumentsAsync(
+        IReadOnlyList<string> docTypes, int limit, string afterSourceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(docTypes);
+        await using var command = dataSource.CreateCommand("""
+            SELECT source_id, min(file_name), min(title), min(doc_type), min(status),
+                   count(*)::integer, max(last_indexed_at)
+            FROM chunk
+            WHERE acl_groups = '{}' AND source_id > @after
+              AND (cardinality(@doc_types) = 0 OR doc_type = ANY(@doc_types))
+            GROUP BY source_id ORDER BY source_id LIMIT @limit
+            """);
+        command.Parameters.AddWithValue("doc_types", docTypes.ToArray());
+        command.Parameters.AddWithValue("after", afterSourceId);
+        command.Parameters.AddWithValue("limit", limit + 1);
+        var documents = new List<KnowledgeDocument>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            documents.Add(new KnowledgeDocument(
+                reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
+                reader.GetString(4), reader.GetInt32(5), reader.GetDateTime(6)));
+        }
+
+        var cursor = documents.Count <= limit ? null : documents[limit - 1].SourceId;
+        if (cursor is not null)
+            documents.RemoveAt(limit);
+
+        return new ListDocumentsOutput(documents, cursor);
+    }
+}
