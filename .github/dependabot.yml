@@ -1,0 +1,48 @@
+version: 2
+
+# Weekly grouped updates keep dependency PRs small and reviewable.
+# New ecosystems are added together with the code that introduces them:
+#   - uv (agent/)            with the Python agent scaffold (M3)
+#   - docker (agent/)        with the agent container image (M3)
+#   - npm (scripts/diagrams) only if the diagram toolchain gains a package.json
+
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+    groups:
+      microsoft-extensions:
+        patterns: ["Microsoft.Extensions.*", "Microsoft.AspNetCore.*"]
+      azure-sdk:
+        patterns: ["Azure.*"]
+      opentelemetry:
+        patterns: ["OpenTelemetry*", "Azure.Monitor.OpenTelemetry*"]
+      test-tooling:
+        patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "NSubstitute*", "Microsoft.Testing.*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: terraform
+    directory: /infra
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build
+    groups:
+      terraform-providers:
+        patterns: ["*"]

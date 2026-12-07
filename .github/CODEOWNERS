@@ -1,0 +1,31 @@
+# Code owners for RAG Navigator.
+#
+# Each area lists the owners who must review changes to it. While the project is
+# maintained by a single owner every area maps to the same account; replace the
+# handle per section as team members join (see CONTRIBUTING.md › Ownership).
+# Later rules take precedence over earlier ones.
+
+# Default owner for anything not matched below
+*                         @artemsemdev
+
+# .NET platform, knowledge service, web UI
+/src/                     @artemsemdev
+/tests/                   @artemsemdev
+*.csproj                  @artemsemdev
+/Directory.*.props        @artemsemdev
+
+# Python agent service (LangGraph / LangChain / LangSmith)
+/agent/                   @artemsemdev
+/evals/                   @artemsemdev
+
+# Cross-service contracts: changes need both a .NET and a Python owner
+/contracts/               @artemsemdev
+
+# Infrastructure and delivery
+/infra/                   @artemsemdev
+/.github/workflows/       @artemsemdev
+
+# Architecture, security and documentation
+/docs/                    @artemsemdev
+/docs/security/           @artemsemdev
+/README.md                @artemsemdev
