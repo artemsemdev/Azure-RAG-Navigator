@@ -1,0 +1,16 @@
+root = true
+
+[tests/**/*.cs]
+# The existing regression suite targets short, in-process operations. Longer
+# integration tests should pass an explicit test cancellation token.
+dotnet_diagnostic.xUnit1051.severity = none
+# Test names use underscores to distinguish the scenario from the expected result.
+dotnet_diagnostic.CA1707.severity = none
+# Keep small, single-use fixture arrays next to their assertions and mock setup.
+dotnet_diagnostic.CA1861.severity = none
+
+[src/{Application/Services/{DocumentProcessor,RagOrchestrator},Infrastructure/AI/{AzureOpenAIChatService,AzureOpenAIEmbeddingService},Infrastructure/Search/{AzureSearchIndexService,AzureSearchRetrievalService},Web/Endpoints/{ChatEndpoints,IndexEndpoints},Web/Services/DocumentFolderResolver}.cs]
+# These existing messages surround file, HTTP and model operations or report
+# rejected requests. The logging allocation rules have little impact there.
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none

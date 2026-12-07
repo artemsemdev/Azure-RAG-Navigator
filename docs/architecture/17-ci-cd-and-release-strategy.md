@@ -98,7 +98,7 @@ Default CI runs the deterministic evaluation tests with the rest of the unit sui
 ```bash
 export RAG_NAVIGATOR_RUN_LIVE_RETRIEVAL_EVAL=1
 export RAG_EVAL_SEARCH_INDEX_NAME="rag-navigator-eval-staging"
-dotnet test RAGNavigator.sln --configuration Release --filter "Category=Integration"
+dotnet test RAGNavigator.slnx --configuration Release --filter "Category=Integration"
 ```
 
 The live eval uses a dedicated search index whose name must start with `rag-navigator-eval` so the reindex step cannot accidentally delete a production or shared index.

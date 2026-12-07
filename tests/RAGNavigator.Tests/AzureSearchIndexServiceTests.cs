@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -39,6 +40,6 @@ public class AzureSearchIndexServiceTests
             () => service.UploadChunksAsync([chunk]));
 
         Assert.Contains("embedding dimension 3", ex.Message);
-        Assert.Contains(SearchIndexDocument.ContentVectorDimensions.ToString(), ex.Message);
+        Assert.Contains(SearchIndexDocument.ContentVectorDimensions.ToString(CultureInfo.CurrentCulture), ex.Message);
     }
 }
