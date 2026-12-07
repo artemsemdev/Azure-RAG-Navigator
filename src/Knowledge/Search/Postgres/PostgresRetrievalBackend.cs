@@ -41,7 +41,7 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource) : IRet
             FROM ranks GROUP BY chunk_id
         )
         SELECT c.chunk_id, c.source_id, c.title, c.file_name, c.section, c.chunk_index, c.content,
-               c.doc_type, c.status, f.score, count(*) OVER ()::integer AS candidate_count
+               c.doc_type, c.status, c.document_date, c.document_owner, f.score, count(*) OVER ()::integer AS candidate_count
         FROM fused AS f JOIN chunk AS c USING (chunk_id)
         ORDER BY f.score DESC, c.chunk_id
         LIMIT @limit;
@@ -81,10 +81,12 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource) : IRet
                     Content = reader.GetString(6),
                     DocType = reader.GetString(7),
                     Status = reader.GetString(8),
+                    DocumentDate = reader.IsDBNull(9) ? null : reader.GetFieldValue<DateOnly>(9),
+                    DocumentOwner = reader.IsDBNull(10) ? null : reader.GetString(10),
                 },
-                Score = reader.GetDouble(9),
+                Score = reader.GetDouble(11),
             });
-            candidates = reader.GetInt32(10);
+            candidates = reader.GetInt32(12);
         }
 
         return new RetrievalPage(results, candidates);

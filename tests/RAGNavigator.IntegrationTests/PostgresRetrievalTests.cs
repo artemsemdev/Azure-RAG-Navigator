@@ -38,6 +38,11 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         var top = Assert.Single(publicResults.Results);
         Assert.Equal("runbook", top.Chunk.DocumentId);
         Assert.Equal(2, publicResults.CandidateCount);
+        Assert.Equal(new DateOnly(2026, 1, 25), top.Chunk.DocumentDate);
+        Assert.Equal("Operations", top.Chunk.DocumentOwner);
+
+        var byType = await backend.RetrieveAsync(question with { DocTypes = ["guide"] }, cancellationToken);
+        Assert.Equal("guide", Assert.Single(byType.Results).Chunk.DocType);
         Assert.Equal(2.0 / 61, top.Score, precision: 10);
 
         var allowed = await backend.RetrieveAsync(question with
@@ -142,6 +147,8 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             DocType = type,
             Status = status,
             AclGroups = groups ?? [],
+            DocumentDate = new DateOnly(2026, 1, 25),
+            DocumentOwner = "Operations",
         };
 
     private static float[] Vector(int position)

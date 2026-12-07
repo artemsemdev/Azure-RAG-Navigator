@@ -26,6 +26,9 @@ public sealed partial class MarkdownDocumentChunker : IDocumentChunker
         if (string.IsNullOrWhiteSpace(content))
             return [];
 
+        var metadata = MarkdownMetadata.Read(content, fileName, documentTitle);
+        content = metadata.Body;
+        documentTitle = metadata.Title;
         var documentId = GenerateDocumentId(fileName);
         var sections = SplitBySections(content);
         var chunks = new List<DocumentChunk>();
@@ -48,7 +51,11 @@ public sealed partial class MarkdownDocumentChunker : IDocumentChunker
                     FileName = fileName,
                     Section = heading,
                     ChunkIndex = chunkIndex,
-                    Content = chunkText.Trim()
+                    Content = chunkText.Trim(),
+                    DocType = metadata.DocType,
+                    Status = metadata.Status,
+                    DocumentDate = metadata.Date,
+                    DocumentOwner = metadata.Owner,
                 });
                 chunkIndex++;
             }
@@ -65,7 +72,11 @@ public sealed partial class MarkdownDocumentChunker : IDocumentChunker
                 FileName = fileName,
                 Section = documentTitle,
                 ChunkIndex = 0,
-                Content = content.Trim()
+                Content = content.Trim(),
+                DocType = metadata.DocType,
+                Status = metadata.Status,
+                DocumentDate = metadata.Date,
+                DocumentOwner = metadata.Owner,
             });
         }
 

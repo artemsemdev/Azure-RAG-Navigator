@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using NpgsqlTypes;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
 
@@ -25,13 +26,14 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
         await using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO chunk (chunk_id, source_id, file_name, title, section, chunk_index, content,
-                               doc_type, status, acl_groups, embedding)
+                               doc_type, status, document_date, document_owner, acl_groups, embedding)
             VALUES (@id, @source, @file, @title, @section, @position, @content,
-                    @type, @status, @groups, @embedding::halfvec)
+                    @type, @status, @date, @owner, @groups, @embedding::halfvec)
             ON CONFLICT (chunk_id) DO UPDATE SET
                 source_id = excluded.source_id, file_name = excluded.file_name,
                 title = excluded.title, section = excluded.section, chunk_index = excluded.chunk_index,
                 content = excluded.content, doc_type = excluded.doc_type, status = excluded.status,
+                document_date = excluded.document_date, document_owner = excluded.document_owner,
                 acl_groups = excluded.acl_groups, embedding = excluded.embedding, last_indexed_at = now();
             """;
         foreach (var chunk in chunks)
@@ -49,6 +51,8 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
             command.Parameters.AddWithValue("content", chunk.Content);
             command.Parameters.AddWithValue("type", chunk.DocType);
             command.Parameters.AddWithValue("status", chunk.Status);
+            command.Parameters.AddWithValue("date", NpgsqlDbType.Date, (object?)chunk.DocumentDate ?? DBNull.Value);
+            command.Parameters.AddWithValue("owner", NpgsqlDbType.Text, (object?)chunk.DocumentOwner ?? DBNull.Value);
             command.Parameters.AddWithValue("groups", chunk.AclGroups.ToArray());
             command.Parameters.AddWithValue("embedding", embedding.ToArray());
             await command.ExecuteNonQueryAsync(cancellationToken);

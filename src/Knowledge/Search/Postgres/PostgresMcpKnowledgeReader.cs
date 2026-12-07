@@ -36,7 +36,8 @@ public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IM
             var section = reader.GetString(4);
             var hit = new ChunkHit(
                 reader.GetString(0), reader.GetString(1), reader.GetString(2),
-                RetrievalContractMapping.GetSectionPath(title, section), reader.GetString(5), reader.GetString(6),
+                RetrievalContractMapping.GetSectionPath(title, section),
+                RetrievalContractMapping.DocTypeForContract(reader.GetString(5)), reader.GetString(6),
                 Score: 0, Title: title);
             if (reader.GetBoolean(7))
                 primary = hit;
@@ -67,7 +68,8 @@ public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IM
         while (await reader.ReadAsync(cancellationToken))
         {
             documents.Add(new KnowledgeDocument(
-                reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
+                reader.GetString(0), reader.GetString(1), reader.GetString(2),
+                RetrievalContractMapping.DocTypeForContract(reader.GetString(3)),
                 reader.GetString(4), reader.GetInt32(5), reader.GetDateTime(6)));
         }
 

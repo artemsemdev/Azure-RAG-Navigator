@@ -28,6 +28,26 @@ The Azure AI Search index schema is defined programmatically using the `Azure.Se
 | `Content` | `Edm.String` | No | Yes (en.lucene) | No | No | No | No |
 | `ContentVector` | `Collection(Edm.Single)` | No | No | No | No | No | Yes |
 
+| `DocType` | `Edm.String` | No | No | Yes | No | Yes | No |
+| `Status` | `Edm.String` | No | No | Yes | No | Yes | No |
+| `DocumentDate` | `Edm.DateTimeOffset` | No | No | Yes | Yes | No | No |
+| `DocumentOwner` | `Edm.String` | No | No | Yes | No | Yes | No |
+
+## Document metadata and local schema
+
+Ingestion reads YAML frontmatter at the beginning of a Markdown file.
+`docType`, `title`, `status`, `date` (`YYYY-MM-DD`) and `owner` apply to
+every chunk. The parser removes frontmatter before chunking. Filename prefixes
+provide a type when metadata is missing, while existing Markdown headings
+and labeled metadata supply the fallback title, status, date and owner.
+The stored `onboarding` type is returned as `guide` by the v1 MCP contract.
+A `guide` filter matches both stored categories.
+
+The local PostgreSQL adapter stores the same metadata on `chunk` and adds
+an index on `doc_type`. Startup migrates the schema on existing local
+databases. Reindex when you want the new metadata populated on existing
+chunks. The Azure field definitions describe the target index.
+
 ## Field Design Rationale
 
 ### ChunkId (Key)
