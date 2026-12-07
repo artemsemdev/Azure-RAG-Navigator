@@ -1,100 +1,98 @@
 # Environments and Secrets
 
-**Status:** v2 baseline (M0, #23)
-**Related:** [ADR-005](27-adr-005-polyglot-agentic-architecture.md), [ADR-007](29-adr-007-langsmith.md), [security requirements](../security/security-requirements.md) SR-02, SR-03, SR-25
+**Status:** v2 baseline (M0, #23), rewritten for the local-first runtime ([ADR-010](36-adr-010-local-first-runtime.md))
+**Related:** [ADR-005](27-adr-005-polyglot-agentic-architecture.md), [ADR-011](37-adr-011-langfuse.md), [security requirements](../security/security-requirements.md) SR-02, SR-03, SR-25
 
-This document lists every environment, every setting and every secret v2 needs: where each value lives, who owns it and how it is rotated. **It contains no values.**
+This document lists every environment v2 has, every setting it reads and every secret-shaped value it uses: where each comes from and who owns it. **RAG Navigator is a demonstration project. It is never deployed, and it uses no real keys or accounts.** The Azure column describes the documented target only.
 
 ## Principles
 
-1. **Identity over secrets.** Services authenticate to Azure with managed identity and to each other with Entra ID tokens (SR-02). A v2 deployment needs exactly one third-party secret per environment: the LangSmith service key.
-2. **Configuration is not secret.** Endpoints, deployment names and project names are plain configuration, kept in app settings or GitHub environment variables, never in secret stores.
-3. **One source per environment.** Local: `dotnet user-secrets` and a git-ignored `.env`. CI: GitHub environment secrets and variables. Azure: Key Vault references and Container Apps settings from Terraform.
-4. **Deployment aliases, not model names.** Code refers to `chat-reasoning`, `chat-fast` and `embeddings`. Which model backs each alias is decided per environment in infrastructure code (SR-29).
+1. **Nothing to provision.** Cloning the repository and running `aspire run` is enough. No cloud account, API key or SaaS workspace is needed for any feature or any CI check.
+2. **Generated, not shared.** Values that look like secrets (database passwords, Langfuse project keys, the Keycloak admin password, the caller-context signing key) are generated on the first run and stored in git-ignored user secrets. They protect local containers only and are never reused anywhere.
+3. **Configuration is not secret.** Endpoints, model aliases and project names are plain configuration with defaults in `appsettings.json` and `.env.example`.
+4. **Aliases, not model names.** Code refers to `chat-reasoning`, `chat-fast` and `embeddings`. Each profile maps the alias to a model (SR-29).
 
 ## Environments
 
-| Environment | Purpose | Azure | LangSmith project | GitHub environment | Deployed from |
-|-------------|---------|-------|-------------------|--------------------|---------------|
-| **local** | Developer machines through Aspire (`aspire run`) | Shared dev resources via `az login`, or offline mode (#38) | `rag-navigator-dev` | — | Working tree |
-| **ci** | PR checks and evaluation experiments | Shared dev resources via OIDC (data-plane access only) | `rag-navigator-ci` | `ci` | Pull requests from branches in this repository |
-| **dev** | Integration environment, always on `master` | Dev subscription, resource group `rg-ragnav-dev` | `rag-navigator-dev` | `dev` | `master`, automatic |
-| **prod** | Public demo | Prod resource group `rg-ragnav-prod` | `rag-navigator-prod` | `prod` (required reviewer) | Release tags, manual approval |
+| Environment | Runs? | Purpose | Started by | Models | Secrets |
+|-------------|-------|---------|------------|--------|---------|
+| **local** | Yes | Development and the demo | `aspire run` | Host Ollama | Generated on first run |
+| **ci** | Yes | PR checks, nightly integration and evaluation jobs | GitHub Actions on hosted runners | Fakes (tier 1), small models in the Ollama container (tier 2) | Generated per job; no repository or environment secrets |
+| **azure** | **No** | Documented target architecture | Terraform, checked but never applied | Azure OpenAI (target) | Key Vault and managed identity (target) |
+
+There are no shared, dev or prod environments, and no GitHub deployment environments. The test tiers that run in `ci` are defined in ADR-010.
 
 ## Settings Inventory
 
-### Shared configuration (not secret)
+### Local profile
 
-| Name | Used by | Description | Local | CI / Azure | Owner |
-|------|---------|-------------|-------|------------|-------|
-| `AZURE_TENANT_ID` | CI, all services | Entra tenant | `az login` | GitHub env variable; Container Apps setting | DevOps |
-| `AZURE_SUBSCRIPTION_ID` | CI | Target subscription for OIDC | — | GitHub env variable | DevOps |
-| `AZURE_CLIENT_ID` | CI; each service | OIDC app registration (CI) or user-assigned managed identity (services) | — | GitHub env variable; Terraform output | DevOps |
-| `AZURE_OPENAI_ENDPOINT` | Agent, Knowledge | Azure OpenAI / Foundry endpoint | user-secrets / `.env` | Terraform output | DevOps |
-| `AZURE_OPENAI_CHAT_REASONING_DEPLOYMENT` | Agent | Alias `chat-reasoning`: generation and verification | default `chat-reasoning` | Terraform | AI Engineer |
-| `AZURE_OPENAI_CHAT_FAST_DEPLOYMENT` | Agent | Alias `chat-fast`: routing, grading, rewriting | default `chat-fast` | Terraform | AI Engineer |
-| `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` | Knowledge | Alias `embeddings` (`text-embedding-3-large`, ADR-009) | default `embeddings` | Terraform | AI Engineer |
-| `AZURE_SEARCH_ENDPOINT` | Knowledge | Azure AI Search endpoint | user-secrets | Terraform output | DevOps |
-| `AZURE_SEARCH_INDEX_ALIAS` | Knowledge | Index alias swapped on reindex (#37) | `rag-navigator` | Terraform | Knowledge Engineer |
-| `CONTENT_SAFETY_ENDPOINT` | Api, Knowledge | Prompt Shields (SR-08, SR-09) | user-secrets | Terraform output | Security |
-| `POSTGRES_HOST`, `POSTGRES_DATABASE` | Agent | Checkpointer database; Entra authentication, no password | Aspire container | Terraform output | DevOps |
-| `APPLICATIONINSIGHTS_CONNECTION_STRING` | All services | Telemetry sink (an ingestion key, not an access secret) | empty (Aspire dashboard) | Terraform output | DevOps |
-| `LANGSMITH_TRACING` | Agent | Kill switch (`true` / `false`) | `true` | Container Apps setting | LLMOps |
-| `LANGSMITH_PROJECT` | Agent | Project for the environment (see above) | `rag-navigator-dev` | GitHub env variable; Container Apps setting | LLMOps |
-| `LANGSMITH_ENDPOINT` | Agent | Data region endpoint (ADR-007) | default | Container Apps setting | LLMOps |
-| `LANGSMITH_TRACING_SAMPLING_RATE` | Agent | `1.0` in dev and CI, `0.1` in prod | `1.0` | Container Apps setting | LLMOps |
-| `ENTRA_WEB_CLIENT_ID` | Web | App registration for user sign-in | user-secrets | Terraform output | Security |
-| `ENTRA_AGENT_AUDIENCE`, `ENTRA_KNOWLEDGE_AUDIENCE` | Api, Agent, Knowledge | Token audiences for service-to-service calls (SR-02) | Aspire parameters | Terraform output | Security |
+Aspire passes these to each service. A developer only changes them to try other models or turn on optional resources.
 
-### Secrets and keys
+| Name | Used by | Default | Description |
+|------|---------|---------|-------------|
+| `Features:LlmOps` | AppHost | `false` | Starts Langfuse and enables tracing to it (about 2.8 GB of memory) |
+| `Features:Reranker` | AppHost | `false` | Starts the TEI cross-encoder reranker |
+| `OLLAMA_ENDPOINT` | Agent, Knowledge | `http://localhost:11434` | Host Ollama. In CI, Aspire starts the `ollama/ollama` container and sets this value |
+| `MODEL_CHAT_REASONING` | Agent | chosen in #42 | Model behind the `chat-reasoning` alias (generation, verification) |
+| `MODEL_CHAT_FAST` | Agent | chosen in #42 | Model behind the `chat-fast` alias (routing, grading, rewriting) |
+| `MODEL_EMBEDDINGS` | Knowledge | `qwen3-embedding:0.6b` | Model behind the `embeddings` alias; changing it requires a reindex (#37) |
+| `RERANKER_MODEL` | AppHost | chosen in #109 | Cross-encoder served by TEI |
+| `ConnectionStrings:knowledge` | Knowledge | set by Aspire | PostgreSQL database with pgvector for chunks and embeddings |
+| `ConnectionStrings:checkpoints` | Agent | set by Aspire | PostgreSQL database for LangGraph checkpoints and threads |
+| `OIDC_AUTHORITY` | Web, Api | set by Aspire | Keycloak realm `ragnav` with demo users and groups |
+| `LANGFUSE_HOST` | Agent, evaluation jobs | set by Aspire | Local Langfuse web endpoint |
+| `LANGFUSE_TRACING_ENABLED` | Agent | `true` when `Features:LlmOps` is on | Kill switch (ADR-011) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | All services | set by Aspire | Aspire dashboard |
 
-| Name | Used by | Kind | Local | CI | Azure | Owner | Rotation |
-|------|---------|------|-------|----|-------|-------|----------|
-| `LANGSMITH_API_KEY` | Agent, evaluation jobs | LangSmith **service key**, one per environment; personal keys are never used in CI or Azure | `.env` (personal dev key) | `ci` environment secret | Key Vault → Container Apps secret reference | LLMOps | 90 days, and immediately on staff change or leak |
-| Caller-context signing key | Api (sign), Agent and Knowledge (verify) | Key Vault **key** (non-exportable, sign operation only); verifiers read the public JWKS | Development key generated by Aspire | — | Key Vault key | Security | 90 days, by key version; old version kept until tokens expire (5 min) |
-| Web sign-in credential | Web | **None.** The app registration trusts the Web managed identity as a federated credential, so there is no client secret | Developer's `az login` | — | Federated credential | Security | — |
-| PostgreSQL credentials | Agent | **None.** Entra authentication with the Agent's managed identity | Aspire container password (local only) | — | — | DevOps | — |
-| Azure OpenAI and Search keys | — | **None in v2.** Local auth is disabled on both resources; managed identity only | — | — | Disabled | DevOps | — |
+### Generated values
 
-### Retired at cutover (v1 only)
+| Value | Used by | Generated by | Stored in |
+|-------|---------|--------------|-----------|
+| PostgreSQL password | Agent, Knowledge, Langfuse | Aspire parameter | User secrets of the AppHost |
+| Langfuse project public and secret keys (`pk-lf-…`, `sk-lf-…`) | Agent, evaluation jobs | Aspire parameter, applied through `LANGFUSE_INIT_*` | User secrets of the AppHost |
+| Langfuse `NEXTAUTH_SECRET`, `SALT`, `ENCRYPTION_KEY`, ClickHouse, Redis and MinIO passwords | Langfuse containers | Aspire parameters | User secrets of the AppHost |
+| Keycloak admin password and demo user passwords | Keycloak | Aspire parameter; demo users documented in the realm file | User secrets of the AppHost |
+| Caller-context signing key | Api (sign), Agent and Knowledge (verify) | Generated by the Api at startup | Memory only; verifiers read the public JWKS (SR-03) |
 
-`AZURE_OPENAI_API_KEY`, `AZURE_SEARCH_API_KEY`, `ADMIN_API_KEY` and `CHAT_API_KEY` are used only by the v1 application. They are removed from configuration and code at cutover (#67), then revoked. Until then they stay in the existing v1 Key Vault references.
+In CI, the same parameters are generated per job and discarded when the job ends.
 
-## Access (RBAC)
+None of these values protects anything outside the developer's machine. Gitleaks still blocks them from being committed (SR-25), because the habit matters more than the value.
+
+## Azure Target (documented, not deployed)
+
+The target design keeps the identity-over-secrets principle of SR-02. It is reviewed through Terraform (`infra/`) and [ADR-010](36-adr-010-local-first-runtime.md), and is not provisioned.
+
+| Concern | Target design |
+|---------|---------------|
+| Service-to-Azure authentication | User-assigned managed identity per service; local auth disabled on Azure OpenAI and AI Search |
+| Service-to-service authentication | Entra ID tokens with per-service audiences (SR-02) |
+| Third-party secrets | None: Langfuse is self-hosted inside the environment |
+| Caller-context signing key | Key Vault key (non-exportable, sign only), rotated every 90 days |
+| CI/CD to Azure | GitHub OIDC federated credentials, one per environment |
+
+### Target RBAC
 
 | Principal | Role | Scope |
 |-----------|------|-------|
-| Developers (Entra group `ragnav-developers`) | Cognitive Services OpenAI User, Search Index Data Reader, Key Vault Secrets User | Dev resource group |
-| CI (OIDC, `ci` environment) | Same as developers, plus Search Index Data Contributor for evaluation indexes | Dev resource group |
-| CD (OIDC, `dev` environment) | Contributor for deployment only, no data-plane roles | Dev resource group |
-| CD (OIDC, `prod` environment) | Contributor for deployment only, no data-plane roles | Prod resource group |
 | Knowledge query identity | Search Index Data Reader, Cognitive Services OpenAI User | Its environment |
 | Knowledge ingestion identity | Search Index Data Contributor, Cognitive Services OpenAI User | Its environment |
 | Agent identity | Cognitive Services OpenAI User; **no Search role** (SR-06) | Its environment |
+| CD identity | Contributor for deployment only, no data-plane roles | Its resource group |
 
-OIDC federated credentials use the subjects `repo:artemsemdev/Azure-RAG-Navigator:environment:ci`, `…:environment:dev` and `…:environment:prod`. A credential scoped to an environment can only be used by jobs that target it, and `prod` requires a reviewer's approval.
+These assignments are asserted by `terraform test` with mocked providers (#80, #81).
 
-## Provisioning Checklist
+### Retired at cutover (v1 only)
 
-Done once by the repository owner. Items marked ✅ are in place.
-
-- [x] ✅ GitHub environment `ci` (PR checks and evaluation experiments; secrets are not available to fork PRs).
-- [x] ✅ GitHub environment `dev` (deployments from `master` only).
-- [x] ✅ GitHub environment `prod` (required reviewer, deployments from `master` only, admins cannot bypass the approval).
-- [ ] LangSmith: create the workspace and the projects `rag-navigator-dev`, `rag-navigator-ci` and `rag-navigator-prod`. Create one service key per environment and store the CI key as the `LANGSMITH_API_KEY` secret of the GitHub `ci` environment.
-- [ ] Azure: dev subscription and resource group `rg-ragnav-dev`. Create Azure OpenAI / Foundry deployments `chat-reasoning`, `chat-fast` and `embeddings`, and assign the developer RBAC roles above.
-- [ ] Entra: app registration for CI/CD with federated credentials for the `ci`, `dev` and `prod` environments. Set `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` as environment variables.
-- [ ] Verify: a developer runs the v1 app against dev Azure with `az login`, and a test run appears in the `rag-navigator-dev` LangSmith project.
-
-Prod resources are created by Terraform in M7 (#80, #81), not by hand.
+`AZURE_OPENAI_API_KEY`, `AZURE_SEARCH_API_KEY`, `ADMIN_API_KEY` and `CHAT_API_KEY` are read only by the v1 application. They are removed from configuration and code at cutover (#67).
 
 ## Local Developer Setup
 
 ```bash
-az login                                   # DefaultAzureCredential picks this up
-dotnet user-secrets set AzureOpenAI:Endpoint "<endpoint>" --project src/Web   # v1 app
-cp agent/.env.example agent/.env           # from M3; fill LANGSMITH_API_KEY with a personal dev key
-aspire run                                 # from M1; starts every service with its configuration
+brew install ollama && ollama serve        # or the Ollama app; Linux and CI use the container
+ollama pull qwen3-embedding:0.6b           # plus the chat models listed in .env.example (from #42)
+aspire run                                 # from M1; generates local values on first run
 ```
 
-`.env` and `appsettings.*.local.json` are git-ignored, and Gitleaks blocks committed secrets in CI (SR-25).
+Requirements: Docker with at least 8 GB of memory and a 16 GB machine. Turning on `Features:LlmOps` adds about 2.8 GB.
+
+`.env`, `appsettings.*.local.json` and user secrets are git-ignored, and Gitleaks blocks committed secrets in CI (SR-25).

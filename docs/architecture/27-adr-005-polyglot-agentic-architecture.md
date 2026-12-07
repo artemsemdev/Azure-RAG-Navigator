@@ -4,6 +4,7 @@
 **Date:** 2026-12-07
 **Context:** RAG Navigator v2: choosing the target architecture for the rewrite
 **Supersedes:** [ADR-002](21-adr-002-classic-rag.md)
+**Amended by:** [ADR-010](36-adr-010-local-first-runtime.md): only the local Docker profile runs; the Azure topology below is the documented target
 
 ## Context
 
