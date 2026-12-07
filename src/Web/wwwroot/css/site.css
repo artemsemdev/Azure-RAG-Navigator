@@ -1050,3 +1050,26 @@ body {
     .decision-grid { grid-template-columns: 1fr; }
     .nfr-grid { grid-template-columns: 1fr; }
 }
+
+#ingestion-key-dialog {
+    background: var(--bg-secondary, #202632);
+    color: var(--text-primary, #fff);
+    border: 1px solid var(--border, #384152);
+    border-radius: 12px;
+    max-width: min(420px, 90vw);
+    padding: 1.5rem;
+}
+
+#ingestion-key-dialog::backdrop {
+    background: rgb(0 0 0 / 60%);
+}
+
+#ingestion-key-dialog h2,
+#ingestion-key-dialog input {
+    margin-bottom: 0.75rem;
+}
+
+#ingestion-key-dialog input {
+    display: block;
+    width: 100%;
+}

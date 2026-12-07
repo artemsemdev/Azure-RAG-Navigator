@@ -1,7 +1,21 @@
 @page
 @model IndexModel
+@inject IConfiguration Configuration
 @{
     Layout = "_Layout";
+}
+
+@if (!string.Equals(Configuration["Security:AuthMode"], "Bearer", StringComparison.OrdinalIgnoreCase))
+{
+    <dialog id="ingestion-key-dialog" aria-labelledby="ingestion-key-title">
+        <form method="dialog">
+            <h2 id="ingestion-key-title">Reindex documents</h2>
+            <label for="ingestion-key">Admin key</label>
+            <input id="ingestion-key" type="password" class="chat-input" autocomplete="off" required autofocus />
+            <button type="submit" class="btn" value="cancel" formnovalidate>Cancel</button>
+            <button type="submit" class="btn btn-primary" value="start">Start indexing</button>
+        </form>
+    </dialog>
 }
 
 <div class="app-container">

@@ -1,4 +1,4 @@
-namespace RAGNavigator.Web.Services;
+namespace RAGNavigator.Knowledge.Service;
 
 public sealed class DocumentFolderResolver
 {

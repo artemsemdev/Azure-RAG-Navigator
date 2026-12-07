@@ -20,7 +20,7 @@ public class LocalRuntimeTests
         using var alive = await client.GetAsync("/alive");
         using var chat = await client.PostAsJsonAsync("/api/chat", new { question = "Hello" });
         using var documents = await client.GetAsync("/api/index/documents");
-        using var reindex = await client.PostAsync("/api/index/reindex", null);
+        using var reindex = await client.PostAsync("/api/admin/ingestions", null);
 
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
         Assert.Equal(HttpStatusCode.OK, health.StatusCode);
@@ -41,7 +41,7 @@ public class LocalRuntimeTests
         Assert.StartsWith("3.1.", document.RootElement.GetProperty("openapi").GetString());
         var paths = document.RootElement.GetProperty("paths");
         Assert.True(paths.GetProperty("/api/chat").TryGetProperty("post", out _));
-        Assert.True(paths.GetProperty("/api/index/reindex").TryGetProperty("post", out _));
+        Assert.True(paths.GetProperty("/api/admin/ingestions").TryGetProperty("post", out _));
         Assert.True(paths.GetProperty("/api/index/documents").TryGetProperty("get", out _));
     }
 

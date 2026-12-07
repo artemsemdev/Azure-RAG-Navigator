@@ -245,7 +245,7 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
     [Fact]
     public async Task ReindexApi_RejectsWithoutAdminKey()
     {
-        var response = await _client.PostAsync("/api/index/reindex", null);
+        var response = await _client.PostAsync("/api/admin/ingestions", null);
 
         await AssertProblemAsync(response, HttpStatusCode.Unauthorized);
     }
@@ -253,7 +253,7 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
     [Fact]
     public async Task ReindexApi_RejectsWrongAdminKey()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/index/reindex");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/admin/ingestions");
         request.Headers.Add("X-Admin-Key", "wrong-key");
 
         var response = await _client.SendAsync(request);
@@ -264,7 +264,7 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
     [Fact]
     public async Task ReindexApi_AcceptsCorrectAdminKey()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/index/reindex");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/admin/ingestions");
         request.Headers.Add("X-Admin-Key", "test-admin-key");
 
         var response = await _client.SendAsync(request);
@@ -282,7 +282,7 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
             builder.UseSetting("Security:AdminApiKey", "");
         }).CreateClient();
 
-        var response = await client.PostAsync("/api/index/reindex", null);
+        var response = await client.PostAsync("/api/admin/ingestions", null);
 
         await AssertProblemAsync(response, HttpStatusCode.ServiceUnavailable, "Reindex is not configured.");
     }
@@ -296,7 +296,7 @@ public class WebSecurityTests : IClassFixture<WebSecurityTests.TestWebFactory>
             builder.UseSetting("Security:AdminApiKey", "");
         }).CreateClient();
 
-        var response = await client.PostAsync("/api/index/reindex", null);
+        var response = await client.PostAsync("/api/admin/ingestions", null);
 
         await AssertProblemAsync(response, HttpStatusCode.Unauthorized);
     }
