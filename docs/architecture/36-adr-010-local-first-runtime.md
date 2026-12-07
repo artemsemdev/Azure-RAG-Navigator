@@ -39,6 +39,10 @@ The decisions made before this one assumed shared Azure dev resources, Entra ID,
 
 The ports are what the services depend on. Domain code never references Ollama, pgvector, Keycloak or Azure SDK types directly.
 
+[![RAG Navigator v2 local runtime: a browser on the developer machine reaches the Web UI on localhost; Web, Api, Agent, Knowledge, PostgreSQL with pgvector, Keycloak and the optional Langfuse and reranker run in Docker under Aspire; Ollama runs on the host for chat and embeddings; every service sends OpenTelemetry to the Aspire dashboard; published ports bind to 127.0.0.1](../diagrams/svg/local-runtime-v2.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/local-runtime-v2.html)
+
+*Click the diagram for the interactive version. Source: [`local-runtime-v2.architecture.json`](../diagrams/src/local-runtime-v2.architecture.json). The Azure target is [`target-architecture-v2`](../diagrams/src/target-architecture-v2.architecture.json) in ADR-005.*
+
 ### Laptop budget
 
 The default `aspire run` must work on a 16 GB laptop with Docker limited to 8 GB of memory. The spike below showed that Langfuse alone needs about 2.8 GB, that large cross-encoders do not fit at all, and that loading one next to Langfuse made the 8 GB Docker VM unresponsive. Therefore:
