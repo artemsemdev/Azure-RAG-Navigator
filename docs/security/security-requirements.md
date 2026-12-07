@@ -1,0 +1,80 @@
+# Security Requirements
+
+Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cites the `SR-xx` ids it implements or affects. Threat ids refer to the [threat register](threat-register.md), and layers refer to [ADR-008](../architecture/35-adr-008-defense-in-depth.md).
+
+**Requirement wording:** *must* is mandatory for v2.0.0; a release with an unmet *must* needs a documented risk acceptance in the release issue.
+
+## L0 · Platform and identity
+
+| Id | Requirement | Threats | Implemented in |
+|----|-------------|---------|----------------|
+| SR-01 | Only Web has public ingress. Agent, Knowledge, PostgreSQL and Azure AI Search must have no public endpoint. | T-21, T-25 | #80, #35 |
+| SR-02 | Service-to-service calls must use Entra ID managed-identity tokens with audience validation. A service must never forward a token it received (no token passthrough), and must reject tokens issued for another audience. | T-09, T-25 | #68 |
+| SR-03 | User identity crosses TB2 only as a caller-context JWT signed by the Api/BFF, valid for at most 5 minutes, bound to one run. Agent and Knowledge must validate signature, issuer, audience, expiry and token id (replay). | T-26 | #68 |
+| SR-04 | The ACL filter must be built by Knowledge from the caller context, never from model-controlled input. Documents without ACL fields are denied by default. | T-07, T-08 | #69 |
+| SR-05 | Every thread and run operation must check ownership against the caller context; foreign ids return 404. | T-13 | #57 |
+| SR-06 | Least privilege: only the Knowledge query identity may read the search index, the ingestion identity is separate, and the Agent has no data-plane role on Search. | T-07, T-21 | #80, #69 |
+| SR-25 | Secrets must live only in Key Vault or be replaced by managed identity. Secret scanning (Gitleaks and GitHub push protection) must block commits containing secrets. | T-24 | #78, #23 |
+
+## L1 · Gateway (Api/BFF)
+
+| Id | Requirement | Threats | Implemented in |
+|----|-------------|---------|----------------|
+| SR-08 | User input must be validated (length ≤ 2,000 characters, Unicode normalized, control and invisible characters removed). It must also be screened by Prompt Shields before reaching the agent. Blocked input returns the `input_blocked` problem code. | T-01 | #57, #71 |
+| SR-26 | Per-user rate limits and daily token quotas must apply. A global cost circuit breaker must stop new runs when the budget is reached and return `budget_exceeded`. | T-15 | #74 |
+| SR-27 | Size limits must apply at every hop: question 2,000 characters, MCP request 16 KB, at most 20 hits and 2,000 tokens per chunk, SSE response capped per run. | T-15 | #74, #35 |
+| SR-33 | Feedback endpoints must require authentication and be rate-limited. Feedback must never change prompts or data automatically without human review. | T-30 | #61 |
+| SR-34 | Debug data (rendered prompts, chunk content, node events) must be returned only to the Debug role and must not be cached by the browser. | T-31 | #57, #63 |
+
+## L2 · Ingestion and retrieval
+
+| Id | Requirement | Threats | Implemented in |
+|----|-------------|---------|----------------|
+| SR-09 | Retrieved chunks must be screened for document attacks (Prompt Shields) before they enter the context. Flagged chunks are dropped and logged with their source. | T-02 | #71 |
+| SR-11 | Ingestion must normalize documents: remove HTML comments, hidden text, zero-width and Unicode tag characters. It must also record a content hash and provenance (path, commit, author). | T-02, T-03, T-18 | #70 |
+| SR-12 | Ingestion must scan documents for injection patterns and PII. Suspicious documents are quarantined, not indexed, until an admin releases them. | T-02, T-03, T-18 | #70 |
+| SR-13 | Ingestion must enforce a file-type allowlist, size limits and path canonicalization. | T-32 | #70, #33 |
+
+## L3 · Agent and prompt
+
+| Id | Requirement | Threats | Implemented in |
+|----|-------------|---------|----------------|
+| SR-07 | Retrieved content and tool output must never be placed in the system role. They must always be delimited and datamarked (spotlighting) and carry provenance, and the system prompt must tell the model that this content is data, not instructions. | T-01, T-02, T-12 | #71, #44 |
+| SR-10 | Prompts must follow an instruction hierarchy (system > developer > user > data), contain no secrets, and include a canary token. | T-01, T-04 | #71, #72 |
+| SR-14 | Tools available to the agent must be read-only. Write and admin operations use a separate API and role. | T-08, T-11 | #34, #73 |
+| SR-15 | Tool definitions (names, descriptions, schemas) must be pinned. The agent verifies the tool-list hash at startup and refuses changed tools. | T-10 | #73 |
+| SR-16 | Tool output must be schema-validated, size-limited and treated as untrusted content under SR-07. | T-08 | #43, #73 |
+| SR-17 | Agency must be bounded: recursion limit, at most N tool calls and two corrective loops per run, per-node timeouts, and a token and cost budget per run. | T-01, T-11, T-15 | #50 |
+| SR-18 | Thread history must store only user and assistant messages and citation ids, never retrieved content. Replayed history is treated as untrusted input. | T-12 | #48 |
+| SR-19 | MCP sessions must be bound to the authenticated caller identity. Session ids are random and are never used for authentication. | T-14 | #35 |
+
+## L4 · Output
+
+| Id | Requirement | Threats | Implemented in |
+|----|-------------|---------|----------------|
+| SR-20 | Model output must be rendered as sanitized markdown: no raw HTML, no external images, and only allowlisted link targets. A strict Content Security Policy (`img-src 'self'`, `connect-src 'self'`) backs this up. | T-05, T-06 | #60, #72 |
+| SR-21 | Responses must be checked for the prompt canary and for secret and PII patterns before the run completes. On a hit, the answer is withheld and a security event is raised. | T-02, T-04, T-05 | #72 |
+| SR-22 | Answers must cite verbatim quotes. Unsupported claims are removed, or the answer abstains. Superseded documents are labeled as such, and the UI always shows sources next to the answer. | T-18, T-19, T-20, T-33 | #46, #116, #113, #64 |
+
+## L5 · Telemetry and monitoring
+
+| Id | Requirement | Threats | Implemented in |
+|----|-------------|---------|----------------|
+| SR-23 | Traces to LangSmith must pass through the anonymizer. Confidential corpora hide inputs and outputs, and the kill switch must work without a deploy ([ADR-007](../architecture/29-adr-007-langsmith.md)). | T-16 | #51 |
+| SR-24 | Production logs and span attributes must never contain raw prompts, chunk content, tokens or secrets. User identifiers are hashed. | T-17 | #58 |
+| SR-32 | Security events (guard blocks, document-attack hits, canary hits, ACL denials, budget trips, quarantines, admin actions) must be emitted as structured audit events with identity and trace id. They are alerted on thresholds and covered by an incident runbook. | T-29; detection for all Medium residual risks | #77 |
+
+## L6 · Change control and supply chain
+
+| Id | Requirement | Threats | Implemented in |
+|----|-------------|---------|----------------|
+| SR-28 | Dependencies must be locked (`uv.lock`, central NuGet versions), GitHub Actions pinned by SHA, and dependency review must run on PRs. Images are signed with SBOM and provenance. | T-22 | #78, #82 |
+| SR-29 | Model deployments must be pinned by name and version per environment in infrastructure code. A model change goes through the evaluation gate. | T-23 | #42, #80 |
+| SR-30 | Promoting a prompt to production must require a passing evaluation experiment and must be audit-logged. The repository pins fallback versions. | T-27 | #56 |
+| SR-31 | Evaluation datasets and gate thresholds must be versioned in the repository and protected by CODEOWNERS. The gate fails closed. | T-28 | #55 |
+| SR-35 | An automated red-team suite (PyRIT and a LangSmith adversarial dataset) must run in CI. An attack success rate above the threshold blocks the release. | T-01; regression for T-02, T-04, T-05, T-08, T-12 | #75 |
+
+## Traceability
+
+- Each SR above maps to at least one threat, and each of the 33 threats maps to at least one SR.
+- The M6 security case (#79) adds an evidence column (test, screenshot or configuration) for every SR.
