@@ -1,0 +1,68 @@
+name: Pages
+
+# Publishes the interactive Archify diagrams and a landing page to GitHub Pages:
+#   https://artemsemdev.github.io/Azure-RAG-Navigator/
+#   https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/<name>.html
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'docs/diagrams/**'
+      - 'scripts/diagrams/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    env:
+      ARCHIFY_CHROME_NO_SANDBOX: '1'
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Cache Archify
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/archify
+          key: archify-${{ hashFiles('scripts/diagrams/archify.lock') }}
+
+      - name: Validate and render diagrams
+        run: scripts/diagrams/render.sh
+
+      - name: Build site
+        run: node scripts/diagrams/build-site.mjs _site
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
