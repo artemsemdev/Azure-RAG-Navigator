@@ -63,3 +63,4 @@ terraform.rc
 ## Tooling caches and generated diagrams
 .cache/
 docs/diagrams/html/
+_site/
