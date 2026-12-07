@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Navigator v2 — Local Runtime (the only profile that runs, ADR-010)",
+    "output": "docs/diagrams/html/local-runtime-v2.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "visitor",
+      "type": "external",
+      "label": "Developer / demo visitor",
+      "sublabel": "browser on the same machine"
+    },
+    {
+      "id": "keycloak",
+      "type": "security",
+      "label": "Keycloak",
+      "sublabel": "demo realm · users in groups",
+      "explanation": "Local OpenID Connect provider standing in for Entra ID. Demo users belong to different groups so the ACL demo shows trimmed results. Passwords are generated on first run (SR-36)."
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web UI",
+      "sublabel": "Blazor · .NET 11"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Api / BFF",
+      "sublabel": "auth · guards · quotas"
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent",
+      "sublabel": "Python · LangGraph"
+    },
+    {
+      "id": "knowledge",
+      "type": "backend",
+      "label": "Knowledge",
+      "sublabel": ".NET 11 · MCP server"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL 17",
+      "sublabel": "pgvector chunks · checkpoints",
+      "explanation": "One server, two databases: knowledge (chunks, halfvec HNSW and full-text indexes, ACL groups) and checkpoints (LangGraph threads). Separate roles keep the Agent out of the knowledge database (SR-06)."
+    },
+    {
+      "id": "ollama",
+      "type": "backend",
+      "label": "Ollama",
+      "sublabel": "on the host · chat + embeddings",
+      "explanation": "Runs natively on the host so models use the laptop GPU (Metal on macOS) and stay out of the 8 GB Docker budget. In CI and on Linux, Aspire starts the ollama/ollama container instead. Listens on loopback only."
+    },
+    {
+      "id": "tei",
+      "type": "backend",
+      "label": "Reranker (optional)",
+      "sublabel": "TEI · cross-encoder · Features:Reranker"
+    },
+    {
+      "id": "langfuse",
+      "type": "database",
+      "label": "Langfuse (optional)",
+      "sublabel": "traces · datasets · prompts · Features:LlmOps",
+      "explanation": "Self-hosted LLMOps (ADR-011): web, worker, PostgreSQL, ClickHouse, Redis and MinIO, about 2.8 GB at idle. Only the web UI is published, on 127.0.0.1."
+    },
+    {
+      "id": "dashboard",
+      "type": "frontend",
+      "label": "Aspire dashboard",
+      "sublabel": "OpenTelemetry traces · logs · metrics"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Developer machine · published ports bind to 127.0.0.1",
+      "wraps": [
+        "keycloak",
+        "web",
+        "api",
+        "agent",
+        "knowledge",
+        "pg",
+        "ollama",
+        "tei",
+        "langfuse",
+        "dashboard"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Docker, managed by Aspire",
+      "wraps": [
+        "keycloak",
+        "web",
+        "api",
+        "agent",
+        "knowledge",
+        "pg",
+        "tei",
+        "langfuse"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "visitor-web",
+      "from": "visitor",
+      "to": "web",
+      "label": "http://localhost",
+      "variant": "emphasis"
+    },
+    {
+      "id": "keycloak-api",
+      "from": "keycloak",
+      "to": "api",
+      "label": "OIDC tokens",
+      "variant": "security"
+    },
+    {
+      "id": "web-api",
+      "from": "web",
+      "to": "api",
+      "label": "SSE",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-agent",
+      "from": "api",
+      "to": "agent",
+      "label": "runs · SSE",
+      "variant": "emphasis"
+    },
+    {
+      "id": "agent-knowledge",
+      "from": "agent",
+      "to": "knowledge",
+      "label": "MCP tools",
+      "variant": "emphasis"
+    },
+    {
+      "id": "knowledge-pg",
+      "from": "knowledge",
+      "to": "pg",
+      "label": "hybrid SQL + RRF"
+    },
+    {
+      "id": "agent-pg",
+      "from": "agent",
+      "to": "pg",
+      "label": "checkpoints"
+    },
+    {
+      "id": "agent-ollama",
+      "from": "agent",
+      "to": "ollama",
+      "label": "chat"
+    },
+    {
+      "id": "knowledge-ollama",
+      "from": "knowledge",
+      "to": "ollama",
+      "label": "embeddings",
+      "variant": "dashed"
+    },
+    {
+      "id": "knowledge-tei",
+      "from": "knowledge",
+      "to": "tei",
+      "label": "rerank",
+      "variant": "dashed"
+    },
+    {
+      "id": "agent-langfuse",
+      "from": "agent",
+      "to": "langfuse",
+      "label": "masked traces",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-dashboard",
+      "from": "api",
+      "to": "dashboard",
+      "label": "OTLP from every service",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Runs with",
+      "items": [
+        "aspire run · no accounts, no keys",
+        "Docker with 8 GB; Langfuse adds ~2.8 GB"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "CI",
+      "items": [
+        "Fakes on every PR",
+        "Small models in containers, nightly"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Azure",
+      "items": [
+        "Documented target only: designed, not deployed"
+      ]
+    }
+  ]
+}

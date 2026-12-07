@@ -17,6 +17,22 @@ This project demonstrates two capabilities:
 
 Every pipeline step (chunking, embedding, retrieval, prompt construction, answer generation, citation extraction) is fully visible in the code — no black-box orchestration frameworks.
 
+## v2: Local-First Demo (in progress)
+
+RAG Navigator v2 rebuilds the assistant as a .NET 11 platform with a Python LangGraph agent ([ADR-005](docs/architecture/27-adr-005-polyglot-agentic-architecture.md)). It is a **demonstration project**: nothing is deployed, and no cloud account or API key is needed. Everything runs on one machine in Docker, and every claim is backed by a local run ([ADR-010](docs/architecture/36-adr-010-local-first-runtime.md)).
+
+[![RAG Navigator v2 local runtime: Web, Api, Agent, Knowledge, PostgreSQL with pgvector, Keycloak and optional Langfuse and reranker run in Docker under Aspire; Ollama runs on the host](docs/diagrams/svg/local-runtime-v2.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/local-runtime-v2.html)
+
+| Capability | Runs locally | Azure target (designed, not deployed) |
+|------------|--------------|----------------------------------------|
+| Chat and embeddings | Ollama on the host | Azure OpenAI |
+| Hybrid retrieval and reranking | PostgreSQL + pgvector, cross-encoder on TEI | Azure AI Search with the semantic ranker |
+| LLM tracing, datasets, experiments, prompts | Self-hosted Langfuse ([ADR-011](docs/architecture/37-adr-011-langfuse.md)) | Self-hosted Langfuse |
+| Sign-in and groups | Keycloak demo realm | Entra ID |
+| Telemetry | Aspire dashboard | Azure Monitor |
+
+Requirements once M1 lands: Docker with 8 GB of memory, Ollama, and `aspire run`. Progress is tracked in the [v2 roadmap](https://github.com/artemsemdev/Azure-RAG-Navigator/issues/107). The sections below describe the **v1** application, which still needs Azure OpenAI and Azure AI Search until v2 replaces it at cutover (#67).
+
 ## Architecture
 
 ```mermaid

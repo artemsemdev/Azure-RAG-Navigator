@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "RAG Navigator v2 — Target Architecture (ADR-005)",
+    "title": "RAG Navigator v2 — Azure Target Architecture (ADR-005; designed, not deployed)",
     "output": "docs/diagrams/html/target-architecture-v2.html",
     "quality_profile": "showcase",
     "locale": "en"
@@ -69,9 +69,9 @@
       "sublabel": "reasoning · fast · embeddings"
     },
     {
-      "id": "langsmith",
-      "type": "external",
-      "label": "LangSmith",
+      "id": "langfuse",
+      "type": "database",
+      "label": "Langfuse (self-hosted)",
       "sublabel": "traces · evals · prompts"
     }
   ],
@@ -83,7 +83,8 @@
         "web",
         "api",
         "agent",
-        "knowledge"
+        "knowledge",
+        "langfuse"
       ]
     },
     {
@@ -157,10 +158,10 @@
       "label": "checkpoints"
     },
     {
-      "id": "agent-langsmith",
+      "id": "agent-langfuse",
       "from": "agent",
-      "to": "langsmith",
-      "label": "redacted traces",
+      "to": "langfuse",
+      "label": "masked traces",
       "variant": "dashed"
     }
   ],
@@ -169,8 +170,8 @@
       "dot": "cyan",
       "title": "Platform (.NET 11)",
       "items": [
-        "Aspire orchestrates all services locally",
-        "OpenTelemetry → Azure Monitor"
+        "Runs locally in Docker (local-runtime-v2)",
+        "This Azure topology is designed, not deployed"
       ]
     },
     {
@@ -178,7 +179,7 @@
       "title": "Reasoning (Python)",
       "items": [
         "LangGraph agentic RAG",
-        "LangSmith evals gate every change"
+        "Langfuse experiments gate every change"
       ]
     },
     {
