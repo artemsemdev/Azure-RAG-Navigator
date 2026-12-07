@@ -27,7 +27,7 @@ The agent reaches the knowledge base **only through an MCP server hosted by the 
 
 | Tool | Purpose | Input | Output |
 |------|---------|-------|--------|
-| `search_knowledge_base` | Hybrid retrieval with the semantic ranker | `query` (1–1000 chars), `top` (1–20, default 8), optional `filters` (`docTypes`, `sourceIds`, `includeSuperseded`, default `false`) | `results[]` of chunk hits, `indexVersion`, `candidateCount` |
+| `search_knowledge_base` | Hybrid retrieval with reranking (ADR-009) | `query` (1–1000 chars), `top` (1–20, default 8), optional `filters` (`docTypes`, `sourceIds`, `includeSuperseded`, default `false`) | `results[]` of chunk hits, `indexVersion`, `candidateCount` |
 | `get_chunk` | Fetch one chunk, optionally expanded for context | `chunkId`, `expand` (`none` \| `parent` \| `neighbors`, default `none`) | `chunk`, `expanded[]` |
 | `list_documents` | Browse the corpus, used for routing and "what do you know about" questions | optional `docTypes`, `limit` (1–100, default 50), `cursor` | `documents[]` (`sourceId`, `fileName`, `title`, `docType`, `status`, `chunkCount`, `lastIndexedAt`), `nextCursor` |
 
@@ -60,11 +60,11 @@ Tool descriptions are written for the model: one sentence on *when* to use the t
 | Segment | Target (p95) |
 |---------|--------------|
 | MCP overhead per call (agent client + transport + server, excluding search) | < 150 ms |
-| `search_knowledge_base` end to end, including the semantic ranker | < 600 ms |
+| `search_knowledge_base` end to end, including reranking | < 600 ms in the Azure target; set by #109 locally, where CPU reranking dominates |
 | `get_chunk` and `list_documents` | < 200 ms |
 | Client timeout per call | 5 s, one retry on transient errors |
 
-The MCP session is long-lived per agent replica, so connection and initialization costs are not paid per call. Spans for every call (`mcp.tool.name`, duration, result count) make the budget visible in Azure Monitor and LangSmith.
+The MCP session is long-lived per agent replica, so connection and initialization costs are not paid per call. Spans for every call (`mcp.tool.name`, duration, result count) make the budget visible in the Aspire dashboard (Azure Monitor in the target) and Langfuse.
 
 ## Options Considered
 
@@ -80,7 +80,7 @@ The MCP session is long-lived per agent replica, so connection and initializatio
 ### Positive
 
 - One owner for retrieval semantics and access control.
-- Retrieval tools appear in LangSmith traces with typed inputs and outputs.
+- Retrieval tools appear in Langfuse traces with typed inputs and outputs.
 - The same server powers a portfolio demo: connect VS Code or Claude Code to the knowledge base over MCP.
 
 ### Negative
