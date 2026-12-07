@@ -41,7 +41,7 @@ internal static class KnowledgeTools
         var embedding = await embeddings.GenerateEmbeddingAsync(query, token);
         var page = await backend.RetrieveAsync(new RetrievalQuery(query, embedding, input.Top ?? 8)
         {
-            DocTypes = input.Filters?.DocTypes ?? [],
+            DocTypes = RetrievalContractMapping.ExpandContractDocTypes(input.Filters?.DocTypes),
             SourceIds = input.Filters?.SourceIds ?? [],
             IncludeSuperseded = input.Filters?.IncludeSuperseded ?? false,
         }, token);
@@ -71,7 +71,7 @@ internal static class KnowledgeTools
                 return null;
         }
 
-        var page = await reader.ListPublicDocumentsAsync(input.DocTypes ?? [], input.Limit ?? 50, after, cancellationToken);
+        var page = await reader.ListPublicDocumentsAsync(RetrievalContractMapping.ExpandContractDocTypes(input.DocTypes), input.Limit ?? 50, after, cancellationToken);
         return page.NextCursor is { } next
             ? page with { NextCursor = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(next)) }
             : page;

@@ -32,11 +32,17 @@ public sealed class SearchIndexDocument
     [SearchableField(AnalyzerName = LexicalAnalyzerName.Values.EnLucene)]
     public string Content { get; set; } = string.Empty;
 
-    [SimpleField(IsFilterable = true)]
+    [SimpleField(IsFilterable = true, IsFacetable = true)]
     public string DocType { get; set; } = "other";
 
-    [SimpleField(IsFilterable = true)]
+    [SimpleField(IsFilterable = true, IsFacetable = true)]
     public string Status { get; set; } = "current";
+
+    [SimpleField(IsFilterable = true, IsSortable = true)]
+    public DateTimeOffset? DocumentDate { get; set; }
+
+    [SimpleField(IsFilterable = true, IsFacetable = true)]
+    public string? DocumentOwner { get; set; }
 
     [SimpleField(IsFilterable = true)]
     public IReadOnlyList<string> AclGroups { get; set; } = [];

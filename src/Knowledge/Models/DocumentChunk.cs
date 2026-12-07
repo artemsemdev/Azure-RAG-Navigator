@@ -15,6 +15,8 @@ public sealed class DocumentChunk
     public required string Content { get; init; }
     public string DocType { get; init; } = "other";
     public string Status { get; init; } = "current";
+    public DateOnly? DocumentDate { get; init; }
+    public string? DocumentOwner { get; init; }
     public IReadOnlyList<string> AclGroups { get; init; } = [];
     public ReadOnlyMemory<float>? Embedding { get; set; }
 }

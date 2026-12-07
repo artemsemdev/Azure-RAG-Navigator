@@ -9,13 +9,18 @@ public static class RetrievalContractMapping
             ? [title]
             : [title, section];
 
+    public static string DocTypeForContract(string docType) => docType == "onboarding" ? "guide" : docType;
+
+    public static IReadOnlyList<string> ExpandContractDocTypes(IReadOnlyList<string>? types) =>
+        types?.Contains("guide", StringComparer.Ordinal) == true ? [.. types, "onboarding"] : types ?? [];
+
     public static ChunkHit ToChunkHit(this RetrievalResult result, string docType, IReadOnlyList<string> sectionPath)
     {
         ArgumentNullException.ThrowIfNull(result);
         var chunk = result.Chunk;
 
         return new ChunkHit(
-            chunk.ChunkId, chunk.DocumentId, chunk.FileName, sectionPath, docType, chunk.Content, result.Score,
+            chunk.ChunkId, chunk.DocumentId, chunk.FileName, sectionPath, DocTypeForContract(docType), chunk.Content, result.Score,
             chunk.DocumentTitle, result.Caption, result.RerankerScore > 0 ? result.RerankerScore : null);
     }
 }

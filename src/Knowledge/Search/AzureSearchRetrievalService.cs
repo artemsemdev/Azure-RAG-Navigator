@@ -70,7 +70,7 @@ public sealed class AzureSearchRetrievalService : IRetrievalService, IRetrievalB
             Select =
             {
                 "ChunkId", "DocumentId", "DocumentTitle",
-                "FileName", "Section", "ChunkIndex", "Content", "DocType", "Status"
+                "FileName", "Section", "ChunkIndex", "Content", "DocType", "Status", "DocumentDate", "DocumentOwner"
             },
             QueryType = SearchQueryType.Semantic,
             SemanticSearch = new SemanticSearchOptions
@@ -126,6 +126,8 @@ public sealed class AzureSearchRetrievalService : IRetrievalService, IRetrievalB
             Content = doc.Content,
             DocType = doc.DocType,
             Status = doc.Status,
+            DocumentDate = doc.DocumentDate is { } date ? DateOnly.FromDateTime(date.UtcDateTime) : null,
+            DocumentOwner = doc.DocumentOwner,
         };
     }
 }

@@ -6,5 +6,6 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
     <PackageReference Include="Npgsql" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 </Project>

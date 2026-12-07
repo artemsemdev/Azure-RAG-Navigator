@@ -174,6 +174,8 @@ public sealed class AzureSearchIndexService : ISearchIndexService
             Content = chunk.Content,
             DocType = chunk.DocType,
             Status = chunk.Status,
+            DocumentDate = chunk.DocumentDate is { } date ? new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)) : null,
+            DocumentOwner = chunk.DocumentOwner,
             AclGroups = chunk.AclGroups,
             ContentVector = embedding
         };
