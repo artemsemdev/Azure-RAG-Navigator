@@ -4,7 +4,10 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Folder Name="/src/" />
+  <Folder Name="/src/">
+    <Project Path="src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj" />
+    <Project Path="src/RAGNavigator.ServiceDefaults/RAGNavigator.ServiceDefaults.csproj" />
+  </Folder>
   <Folder Name="/src/Application/">
     <Project Path="src/Application/RAGNavigator.Application.csproj" />
     <Project Path="src/Infrastructure/RAGNavigator.Infrastructure.csproj" />

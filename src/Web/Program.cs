@@ -1,4 +1,9 @@
+using Azure.Monitor.OpenTelemetry.AspNetCore;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+using RAGNavigator.Application.Observability;
 using RAGNavigator.Infrastructure;
+using RAGNavigator.ServiceDefaults;
 using RAGNavigator.Web.Configuration;
 using RAGNavigator.Web.Endpoints;
 using RAGNavigator.Web.Middleware;
@@ -21,7 +26,13 @@ if (useAzure)
     builder.Services.AddRAGNavigatorServices(builder.Configuration);
 builder.Services.AddSingleton<DocumentFolderResolver>();
 builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment);
-builder.Services.AddTelemetryExport(builder.Configuration);
+builder.AddServiceDefaults();
+var telemetry = builder.Services.AddOpenTelemetry()
+    .WithMetrics(metrics => metrics.AddMeter(RagTelemetry.MeterName))
+    .WithTracing(tracing => tracing.AddSource(RagTelemetry.ActivitySourceName));
+var azureMonitorConnection = builder.Configuration["Observability:ApplicationInsightsConnectionString"];
+if (useAzure && !string.IsNullOrWhiteSpace(azureMonitorConnection))
+    telemetry.UseAzureMonitor(options => options.ConnectionString = azureMonitorConnection);
 builder.Services.AddEndpointRateLimiting();
 
 var app = builder.Build();
@@ -38,7 +49,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if (useAzure)
+    app.UseHttpsRedirection();
 app.UseSecurityHeaders();
 app.UseStaticFiles();
 app.UseRouting();
@@ -50,6 +62,7 @@ if (endpointAuth.UseBearer)
     app.UseAuthorization();
 }
 
+app.MapDefaultEndpoints();
 app.MapRazorPages();
 if (useAzure)
 {

@@ -192,22 +192,27 @@ All architecture documents are indexed as part of the RAG corpus — the assista
 | Chat | `gpt-4o` (or `gpt-4o-mini`) | Answer generation |
 | Embeddings | `text-embedding-ada-002` (or `text-embedding-3-small`) | Document + query embeddings |
 
-## Local Setup
+## Run locally
 
 ### Prerequisites
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (see `global.json`)
+- [Aspire CLI](https://learn.microsoft.com/dotnet/aspire/cli/install)
 
 ```bash
 git clone https://github.com/artemsemdev/Azure-RAG-Navigator.git
 cd Azure-RAG-Navigator
 dotnet build
 dotnet test
-dotnet run --project src/Web -- --urls http://127.0.0.1:5181
+ASPIRE_CLI_TELEMETRY_OPTOUT=1 aspire run
 ```
 
-Open <http://127.0.0.1:5181>. This uses the default `local` runtime profile
-and serves the Razor Pages without cloud accounts or credentials. Chat and
+Open the dashboard URL printed by Aspire and follow the Web resource's endpoint.
+The dashboard collects OpenTelemetry logs, traces and metrics. The Web resource
+reports readiness at `/health` and liveness at `/alive`. Aspire generates the
+local indexing key in the AppHost user secrets on first run.
+
+The default `local` runtime serves the Razor Pages without cloud credentials. Chat and
 index endpoints return HTTP 503 until the local capabilities are wired up.
 The `azure` runtime profile is the documented target and is exercised only
 with mocks, per [ADR-010](docs/architecture/36-adr-010-local-first-runtime.md).
