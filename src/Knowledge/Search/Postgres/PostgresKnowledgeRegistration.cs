@@ -22,6 +22,7 @@ public static class PostgresKnowledgeRegistration
         services.AddSingleton<IRetrievalBackend>(sp => sp.GetRequiredService<PostgresRetrievalBackend>());
         services.TryAddSingleton<IRetrievalService>(sp => sp.GetRequiredService<PostgresRetrievalBackend>());
         services.AddSingleton<PostgresSearchIndex>();
+        services.AddSingleton<IMcpKnowledgeReader, PostgresMcpKnowledgeReader>();
         services.AddSingleton<IDocumentChunkReader>(sp => sp.GetRequiredService<PostgresSearchIndex>());
         services.AddSingleton<ISearchIndexService>(sp => sp.GetRequiredService<PostgresSearchIndex>());
         if (ownsIngestion)

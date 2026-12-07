@@ -32,7 +32,7 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
                 source_id = excluded.source_id, file_name = excluded.file_name,
                 title = excluded.title, section = excluded.section, chunk_index = excluded.chunk_index,
                 content = excluded.content, doc_type = excluded.doc_type, status = excluded.status,
-                acl_groups = excluded.acl_groups, embedding = excluded.embedding;
+                acl_groups = excluded.acl_groups, embedding = excluded.embedding, last_indexed_at = now();
             """;
         foreach (var chunk in chunks)
         {

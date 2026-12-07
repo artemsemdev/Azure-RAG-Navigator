@@ -1,0 +1,45 @@
+# MCP Knowledge Server
+
+The Knowledge Service exposes the v1 engineering corpus over MCP Streamable
+HTTP at `/mcp`. The [MCP knowledge contract](28-adr-006-mcp-knowledge-contract.md)
+defines the three read-only tools. The server advertises the repository’s
+[input and output schemas](../../contracts/mcp-tools/) and validates tool calls
+against them.
+
+| Tool | Purpose |
+| --- | --- |
+| `search_knowledge_base` | Find relevant passages with hybrid keyword and vector retrieval. Pass a self-contained query, an optional `top` from 1 to 20, and optional source or document-type filters. |
+| `get_chunk` | Read a result by chunk ID. Use `expand: "neighbors"` or `"parent"` when you need more context. |
+| `list_documents` | Browse document metadata. Use the returned `nextCursor` for the next page. |
+
+Local tool calls have public-corpus access. The MCP request schema has no ACL
+argument. The caller-context identity work adds authenticated access to private
+documents. Ingestion uses the separate Knowledge admin endpoints.
+
+## Connect locally
+
+1. Run `aspire run` from the repository root and use the Web **Reindex** action
+   to populate the local corpus.
+2. In the Aspire dashboard, copy the loopback HTTP address of
+   `knowledge-service` and append `/mcp`.
+3. Connect MCP Inspector over **Streamable HTTP**, then open **Tools** and run
+   `search_knowledge_base` with a query such as
+   `{"query":"database failover procedure"}`.
+
+In VS Code, add the endpoint to `.vscode/mcp.json`. Replace the port in this
+example with the port shown by Aspire.
+
+```json
+{
+  "servers": {
+    "rag-navigator": {
+      "type": "http",
+      "url": "http://127.0.0.1:5185/mcp"
+    }
+  }
+}
+```
+
+With Claude Code, run
+`claude mcp add --transport http rag-navigator http://127.0.0.1:5185/mcp`
+using the same address.

@@ -5,6 +5,8 @@ using System.Net.Http.Json;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
+using Json.Schema;
+using ModelContextProtocol.Client;
 using RAGNavigator.Application.Models;
 using RAGNavigator.Knowledge.Models;
 using RAGNavigator.SmokeFixtures;
@@ -68,5 +70,67 @@ public class AspireSmokeTests
         var documents = await client.GetFromJsonAsync<SourceDocument[]>("/api/index/documents", cancellationToken);
         Assert.NotNull(documents);
         Assert.Contains(documents, document => document.FileName == "06-query-sequence.md");
+        using var knowledge = application.CreateHttpClient("knowledge-service");
+        await VerifyMcpAsync(knowledge, cancellationToken);
+    }
+
+    private static async Task VerifyMcpAsync(HttpClient client, CancellationToken token)
+    {
+        var transport = new HttpClientTransport(new HttpClientTransportOptions
+        {
+            Endpoint = new Uri(client.BaseAddress!, "mcp"),
+            TransportMode = HttpTransportMode.StreamableHttp,
+        }, client);
+        await using var mcp = await McpClient.CreateAsync(transport, cancellationToken: token);
+        var tools = await mcp.ListToolsAsync(cancellationToken: token);
+        Assert.Equal(["get_chunk", "list_documents", "search_knowledge_base"], tools.Select(tool => tool.Name).Order());
+        Assert.All(tools, tool => Assert.True(tool.ProtocolTool.Annotations?.ReadOnlyHint));
+        Assert.Null(mcp.ServerCapabilities?.Resources);
+
+        var search = await CallAsync("search_knowledge_base", new Dictionary<string, object?>
+        {
+            ["query"] = "runbook database failover procedure",
+            ["top"] = 5,
+        });
+        var chunk = search.GetProperty("results")[0];
+        var get = await CallAsync("get_chunk", new Dictionary<string, object?>
+        {
+            ["chunkId"] = chunk.GetProperty("chunkId").GetString(),
+            ["expand"] = "neighbors",
+        });
+        Assert.Equal(chunk.GetProperty("sourceId").GetString(), get.GetProperty("chunk").GetProperty("sourceId").GetString());
+
+        var firstPage = await CallAsync("list_documents", new Dictionary<string, object?> { ["limit"] = 1 });
+        var nextPage = await CallAsync("list_documents", new Dictionary<string, object?>
+        {
+            ["limit"] = 1,
+            ["cursor"] = firstPage.GetProperty("nextCursor").GetString(),
+        });
+        Assert.NotEqual(firstPage.GetProperty("documents")[0].GetProperty("sourceId").GetString(),
+            nextPage.GetProperty("documents")[0].GetProperty("sourceId").GetString());
+
+        var invalid = await mcp.CallToolAsync("search_knowledge_base", new Dictionary<string, object?>
+        {
+            ["query"] = "database",
+            ["aclGroups"] = new[] { "engineering" },
+        }, cancellationToken: token);
+        Assert.True(invalid.IsError);
+        var tooMany = await mcp.CallToolAsync("search_knowledge_base", new Dictionary<string, object?>
+        {
+            ["query"] = "database",
+            ["top"] = 21,
+        }, cancellationToken: token);
+        Assert.True(tooMany.IsError);
+
+        async Task<System.Text.Json.JsonElement> CallAsync(string name, Dictionary<string, object?> arguments)
+        {
+            var response = await mcp.CallToolAsync(name, arguments, cancellationToken: token);
+            Assert.False(response.IsError ?? false);
+            var contents = Assert.IsType<System.Text.Json.JsonElement>(response.StructuredContent);
+            var schema = tools.Single(tool => tool.Name == name).ProtocolTool.OutputSchema;
+            Assert.NotNull(schema);
+            Assert.True(JsonSchema.FromText(schema.Value.GetRawText()).Evaluate(contents).IsValid);
+            return contents;
+        }
     }
 }

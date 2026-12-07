@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Service.Mcp;
 using RAGNavigator.ServiceDefaults;
 
 namespace RAGNavigator.Knowledge.Service;
@@ -12,6 +13,7 @@ public static class Program
         var builder = WebApplication.CreateBuilder(args);
         builder.AddServiceDefaults();
         builder.Services.AddProblemDetails();
+        builder.Services.AddKnowledgeTools();
         builder.Services.AddLocalModelServices(builder.Configuration);
         builder.Services.AddSingleton<DocumentFolderResolver>();
         builder.Services.AddSingleton<IngestionQueue>();
@@ -20,6 +22,7 @@ public static class Program
         var app = builder.Build();
         app.UseExceptionHandler();
         app.MapDefaultEndpoints();
+        app.MapMcp("/mcp");
 
         var admin = app.MapGroup("/admin/ingestions").AddEndpointFilter<AdminKeyFilter>();
         admin.MapPost("", ([FromServices] IngestionQueue queue, DocumentFolderResolver folders) =>

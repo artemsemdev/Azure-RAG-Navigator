@@ -29,7 +29,14 @@ public sealed class SmokeHostingStartup : IHostingStartup
 
     private sealed class SmokeModels : IChatCompletionService, IEmbeddingService
     {
-        private static readonly ReadOnlyMemory<float> Vector = new float[1024];
+        private static readonly ReadOnlyMemory<float> Vector = CreateEmbedding();
+
+        private static float[] CreateEmbedding()
+        {
+            var vector = new float[1024];
+            vector[0] = 1;
+            return vector;
+        }
 
         public Task<string> GenerateAnswerAsync(
             string systemPrompt, string userPrompt, CancellationToken cancellationToken) =>
