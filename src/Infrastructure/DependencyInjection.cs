@@ -1,5 +1,4 @@
 using Azure;
-using Azure.AI.OpenAI;
 using Azure.Identity;
 using Azure.Search.Documents;
 using Azure.Search.Documents.Indexes;
@@ -17,6 +16,9 @@ namespace RAGNavigator.Infrastructure;
 
 public static class DependencyInjection
 {
+    public static void AddLocalModelServices(this IServiceCollection services, IConfiguration configuration) =>
+        services.AddOllamaModels(configuration);
+
     public static IServiceCollection AddRAGNavigatorServices(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -42,21 +44,7 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<RagOptions>>().Value);
 
-        // Azure OpenAI client
-        // Uses API key if provided, otherwise falls back to DefaultAzureCredential.
-        // In production on Azure, managed identity is preferred — just deploy without
-        // setting the ApiKey and ensure the app's identity has
-        // "Cognitive Services OpenAI User" role on the Azure OpenAI resource.
-        services.AddSingleton<AzureOpenAIClient>(sp =>
-        {
-            var options = sp.GetRequiredService<IOptions<AzureOpenAIOptions>>().Value;
-            var endpoint = new Uri(options.Endpoint);
-
-            if (!string.IsNullOrEmpty(options.ApiKey))
-                return new AzureOpenAIClient(endpoint, new AzureKeyCredential(options.ApiKey));
-
-            return new AzureOpenAIClient(endpoint, new DefaultAzureCredential());
-        });
+        services.AddAzureModels();
 
         // Azure AI Search clients
         // Same pattern: API key for local dev, DefaultAzureCredential for production.
@@ -85,8 +73,6 @@ public static class DependencyInjection
 
         // Application services
         services.AddSingleton<IDocumentChunker, MarkdownDocumentChunker>();
-        services.AddSingleton<IEmbeddingService, AzureOpenAIEmbeddingService>();
-        services.AddSingleton<IChatCompletionService, AzureOpenAIChatService>();
         services.AddSingleton<ISearchIndexService, AzureSearchIndexService>();
         services.AddSingleton<IRetrievalService, AzureSearchRetrievalService>();
 

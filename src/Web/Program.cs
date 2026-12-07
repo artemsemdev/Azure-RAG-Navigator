@@ -24,12 +24,14 @@ var useAzure = builder.Configuration["Runtime:Profile"] switch
 
 if (useAzure)
     builder.Services.AddRAGNavigatorServices(builder.Configuration);
+else
+    builder.Services.AddLocalModelServices(builder.Configuration);
 builder.Services.AddSingleton<DocumentFolderResolver>();
 builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment);
 builder.AddServiceDefaults();
 var telemetry = builder.Services.AddOpenTelemetry()
-    .WithMetrics(metrics => metrics.AddMeter(RagTelemetry.MeterName))
-    .WithTracing(tracing => tracing.AddSource(RagTelemetry.ActivitySourceName));
+    .WithMetrics(metrics => metrics.AddMeter(RagTelemetry.MeterName, RagTelemetry.ModelSourceName))
+    .WithTracing(tracing => tracing.AddSource(RagTelemetry.ActivitySourceName, RagTelemetry.ModelSourceName));
 var azureMonitorConnection = builder.Configuration["Observability:ApplicationInsightsConnectionString"];
 if (useAzure && !string.IsNullOrWhiteSpace(azureMonitorConnection))
     telemetry.UseAzureMonitor(options => options.ConnectionString = azureMonitorConnection);

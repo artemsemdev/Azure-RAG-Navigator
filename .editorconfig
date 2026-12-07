@@ -9,8 +9,16 @@ dotnet_diagnostic.CA1707.severity = none
 # Keep small, single-use fixture arrays next to their assertions and mock setup.
 dotnet_diagnostic.CA1861.severity = none
 
-[src/{Application/Services/{DocumentProcessor,RagOrchestrator},Infrastructure/AI/{AzureOpenAIChatService,AzureOpenAIEmbeddingService},Infrastructure/Search/{AzureSearchIndexService,AzureSearchRetrievalService},Web/Endpoints/{ChatEndpoints,IndexEndpoints},Web/Services/DocumentFolderResolver}.cs]
+[src/{Application/Services/{DocumentProcessor,RagOrchestrator},Infrastructure/Search/{AzureSearchIndexService,AzureSearchRetrievalService},Web/Endpoints/{ChatEndpoints,IndexEndpoints},Web/Services/DocumentFolderResolver}.cs]
 # These existing messages surround file, HTTP and model operations or report
 # rejected requests. The logging allocation rules have little impact there.
 dotnet_diagnostic.CA1848.severity = none
 dotnet_diagnostic.CA1873.severity = none
+
+[src/Infrastructure/AI/ModelServices.cs]
+# Model requests use caller cancellation and SDK timeouts. Avoid applying the
+# generic HTTP timeout and retry pipeline on top of the model adapters.
+dotnet_diagnostic.EXTEXP0001.severity = none
+# The documented Azure OpenAI v1 Entra integration uses this authentication
+# policy constructor. The Azure profile is exercised with a mocked transport.
+dotnet_diagnostic.OPENAI001.severity = none

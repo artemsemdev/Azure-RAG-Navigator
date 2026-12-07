@@ -8,6 +8,7 @@ public static class RagTelemetry
 {
     public const string ActivitySourceName = "RAGNavigator";
     public const string MeterName = "RAGNavigator";
+    public const string ModelSourceName = "RAGNavigator.Models";
 
     private static readonly Meter Meter = new(MeterName, "1.0.0");
 

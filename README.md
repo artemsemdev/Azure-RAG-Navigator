@@ -212,8 +212,16 @@ The dashboard collects OpenTelemetry logs, traces and metrics. The Web resource
 reports readiness at `/health` and liveness at `/alive`. Aspire generates the
 local indexing key in the AppHost user secrets on first run.
 
-The default `local` runtime serves the Razor Pages without cloud credentials. Chat and
-index endpoints return HTTP 503 until the local capabilities are wired up.
+The `local` profile uses Ollama for chat and embeddings. On macOS, start Ollama
+on the host, run `ollama pull qwen3:4b` and `ollama pull qwen3-embedding:0.6b`,
+and optionally set `OLLAMA_ENDPOINT` (default `http://127.0.0.1:11434`). On
+Linux, Aspire starts Ollama and caches the models in a Docker volume.
+
+`MODEL_CHAT_REASONING` and `MODEL_CHAT_FAST` both default to `qwen3:4b`
+(2.5 GB, temporary until #42). Chat uses an 8192-token context to fit the demo laptop. `MODEL_EMBEDDINGS` defaults to
+`qwen3-embedding:0.6b` (639 MB, 1024 dimensions). Chat and indexing still
+return HTTP 503 in the local Web app until pgvector retrieval lands in #147.
+Run the model smoke in isolation with `RAG_NAVIGATOR_RUN_OLLAMA_SMOKE=1 dotnet test --filter Category=LocalModel`.
 The `azure` runtime profile is the documented target and is exercised only
 with mocks, per [ADR-010](docs/architecture/36-adr-010-local-first-runtime.md).
 
@@ -221,7 +229,7 @@ with mocks, per [ADR-010](docs/architecture/36-adr-010-local-first-runtime.md).
 
 | Mode | When | How |
 |------|------|-----|
-| **API Key** | Local development | Set `AZURE_OPENAI_API_KEY` and `AZURE_SEARCH_API_KEY` |
+| **API Key** | Legacy Azure adapter configuration | `AZURE_OPENAI_API_KEY` and `AZURE_SEARCH_API_KEY` |
 | **DefaultAzureCredential** | Azure / `az login` | Leave API key vars empty |
 | **Managed Identity** | Production | Assign RBAC roles, no keys needed |
 
