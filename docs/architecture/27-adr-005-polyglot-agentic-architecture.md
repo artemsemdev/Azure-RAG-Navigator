@@ -30,7 +30,7 @@ Split the system into **four deployables** with explicit ownership:
 |------------|-------|------|---------|
 | **Web** | Blazor, .NET 11 | Chat UI, citations, debug panel, feedback buttons | HTTPS to users (the only public ingress) |
 | **Api / BFF** | ASP.NET Core 11 | Entra ID authentication, input guards, quotas, thread ownership, streaming to the UI | REST + Server-Sent Events (SSE) to Web |
-| **Agent** | Python 3.13, LangGraph 1.x, LangChain 1.x | The reasoning graph: route, contextualize, retrieve, grade, rewrite, generate, verify; checkpoints in PostgreSQL; LangSmith tracing | Agent API (HTTP + SSE run events), internal ingress only |
+| **Agent** | Python 3.13, LangGraph 1.x, LangChain 1.x | The reasoning graph: route, contextualize, retrieve, grade, rewrite, generate, verify; checkpoints in PostgreSQL; Langfuse tracing (ADR-011) | Agent API (HTTP + SSE run events), internal ingress only |
 | **Knowledge** | ASP.NET Core 11, MCP C# SDK | Ingestion, chunking, embeddings, index lifecycle, permission-aware hybrid retrieval | MCP server (Streamable HTTP) with read-only tools, internal ingress only |
 
 [![RAG Navigator v2 target architecture: users reach the Blazor Web UI over HTTPS; Web streams from the Api/BFF over SSE; the Api authenticates with Entra ID and starts runs on the Python LangGraph Agent; the Agent calls the .NET Knowledge service over MCP, Azure OpenAI for chat, PostgreSQL for checkpoints and LangSmith for redacted traces; Knowledge queries Azure AI Search and Azure OpenAI embeddings. Agent and Knowledge have internal ingress only](../diagrams/svg/target-architecture-v2.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/target-architecture-v2.html)
@@ -46,7 +46,7 @@ Split the system into **four deployables** with explicit ownership:
 | Agent → Knowledge | MCP over Streamable HTTP | `contracts/mcp-tools/*.schema.json` (see ADR-006) |
 | Knowledge → Azure AI Search | Azure SDK, Entra ID managed identity | Index schema (doc 10) |
 | Agent and Knowledge → Azure OpenAI | Azure SDK / LangChain, managed identity | Model deployments per environment |
-| Agent → LangSmith | HTTPS, async batch upload | Redacted traces only (see ADR-007) |
+| Agent → Langfuse (self-hosted) | OpenTelemetry-based SDK, async batch export | Masked traces (see ADR-011) |
 | All services → Azure Monitor | OpenTelemetry (OTLP) | W3C trace context propagated across every hop |
 
 Contracts are versioned in `contracts/` and are the only coupling between the .NET and Python codebases. Both sides generate or validate their types from them in CI.
@@ -90,7 +90,7 @@ The classic single-pass pipeline is kept as the `baseline` route of the agent gr
 
 ### Positive
 
-- The real LangGraph, LangChain and LangSmith libraries, with no wrappers to maintain.
+- The real LangGraph and LangChain libraries, with no wrappers to maintain.
 - A clean security boundary: only Web is public; Agent and Knowledge accept internal traffic only, with service identity.
 - The data plane (index, ACL, ingestion) is owned by one service and reusable by any MCP client.
 - Aspire runs the whole polyglot system locally with one command (`AddUvicornApp().WithUv()` for the agent).
@@ -99,7 +99,7 @@ The classic single-pass pipeline is kept as the `baseline` route of the agent gr
 
 - **Two toolchains.** CI, dependency updates, linting and container builds double. Mitigation: shared workflow templates, Dependabot for both ecosystems, one Aspire AppHost.
 - **A network hop and a serialization boundary** between Agent and Knowledge. Mitigation: a latency budget per hop (ADR-006) and contract tests on both sides.
-- **Distributed tracing is mandatory.** A request crosses four processes. Mitigation: OpenTelemetry everywhere and LangSmith run ids correlated with trace ids (ADR-007).
+- **Distributed tracing is mandatory.** A request crosses four processes. Mitigation: OpenTelemetry everywhere; Langfuse traces share the W3C trace id (ADR-011).
 - **Team skills.** Contributors need both C# and Python. Mitigation: ownership by service (see `.github/CODEOWNERS`) and contract-first work so each side can move independently.
 
 ### Risks
@@ -109,10 +109,10 @@ The classic single-pass pipeline is kept as the `baseline` route of the agent gr
 | LangGraph or LangChain breaking change | Medium | Pin versions with `uv.lock`, upgrade behind the evaluation gate |
 | Contract drift between .NET and Python | Medium | Schemas in `contracts/` are validated in CI; generated clients on both sides |
 | Agent latency higher than v1 | High | Baseline route for simple questions, router node, streaming of partial output, latency SLOs in evals |
-| Cost of extra LLM calls (grading, verification) | Medium | Cheaper model for graders, cost per question tracked in LangSmith experiments |
+| Cost of extra LLM calls (grading, verification) | Medium | Cheaper model for graders, cost per question tracked in Langfuse experiments |
 
 ## Related Decisions
 
 - [ADR-001](20-adr-001-modular-monolith.md): still applies *inside* each deployable; every service is a modular monolith.
 - [ADR-002](21-adr-002-classic-rag.md): superseded. Its pipeline becomes the evaluation baseline.
-- ADR-006 (MCP knowledge contract), ADR-007 (LangSmith), ADR-008 (AI security defense in depth) and ADR-009 (RAG reference design) refine this decision.
+- ADR-006 (MCP knowledge contract), ADR-007 (LangSmith, superseded by ADR-011 Langfuse), ADR-008 (AI security defense in depth) and ADR-009 (RAG reference design) refine this decision.

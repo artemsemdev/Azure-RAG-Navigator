@@ -31,7 +31,6 @@
       "toolCalls": 2,
       "estimatedCostUsd": 0.0091
     },
-    "durationMs": 3870,
-    "langsmithRunId": "1d2e3f40-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
+    "durationMs": 3870
   }
 }

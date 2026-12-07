@@ -1,9 +1,11 @@
 # ADR-007: LangSmith for LLM Tracing, Evaluation, Prompt Management and Feedback
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-011](37-adr-011-langfuse.md)
 **Date:** 2026-12-07
 **Context:** RAG Navigator v2: choosing the LLM observability and evaluation platform
 **Refines:** [ADR-005](27-adr-005-polyglot-agentic-architecture.md)
+
+> **Superseded.** Under [ADR-010](36-adr-010-local-first-runtime.md) the project has no accounts or keys, so LangSmith is replaced by self-hosted Langfuse ([ADR-011](37-adr-011-langfuse.md)). This record is kept for history; its requirements, naming and data rules carry over.
 
 ## Context
 
