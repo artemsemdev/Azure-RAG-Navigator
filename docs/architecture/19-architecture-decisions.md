@@ -13,6 +13,7 @@
 | ADR-007 | [LangSmith for LLM tracing, evaluation, prompt management and feedback](29-adr-007-langsmith.md) | Accepted | Native LangGraph observability and pre-merge evaluation; OpenTelemetry keeps infrastructure telemetry |
 | ADR-008 | [Defense in depth for agentic RAG](35-adr-008-defense-in-depth.md) | Accepted | Contain the blast radius of a hijacked model; no single control is trusted alone |
 | ADR-009 | [RAG reference design v2 and evidence-based experiment plan](34-adr-009-rag-reference-design.md) | Accepted | Fix retrieval defects now; adopt each new technique only with measured gains on a held-out test set |
+| ADR-010 | [Local-first runtime: Docker is the only running environment, Azure is the documented target](36-adr-010-local-first-runtime.md) | Accepted | A demo anyone can run with no accounts or keys; the Azure design stays statically checked and labeled "designed, not deployed" |
 
 Related v2 documents: [environments and secrets](30-environments-and-secrets.md), [AI threat model](../security/threat-model.md), [threat register](../security/threat-register.md), [security requirements](../security/security-requirements.md) and [cross-service contracts](../../contracts/README.md).
 
