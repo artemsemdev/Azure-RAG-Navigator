@@ -123,6 +123,7 @@ Files (.md/.txt) → Heading-aware Chunking → Batch Embedding → Index Schema
 RAGNavigator/
 ├── src/
 │   ├── Application/          # BaselineRagPipeline, prompt assembly, chat results
+│   ├── Contracts/            # Agent API, event and MCP records
 │   ├── Knowledge/            # Chunking, ingestion, index and retrieval ports
 │   │   └── Search/           # Azure AI Search target adapter
 │   ├── Infrastructure/       # Ollama and Azure OpenAI model adapters
