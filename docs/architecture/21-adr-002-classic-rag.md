@@ -1,8 +1,10 @@
 # ADR-002: Code-First Classic RAG Over Orchestration Frameworks
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-005](27-adr-005-polyglot-agentic-architecture.md)
 **Date:** 2024-03-01
 **Context:** RAG Navigator — choosing how to implement the RAG pipeline
+
+> **Superseded.** v2 moves reasoning to a Python LangGraph agent ([ADR-005](27-adr-005-polyglot-agentic-architecture.md)). The code-first pipeline described here is kept as the `baseline` route that every evaluation experiment compares against.
 
 ## Context
 
