@@ -32,13 +32,13 @@ Detection layers then reduce *how often* the model is hijacked. Containment limi
 
 | Layer | Where | Purpose | Key controls |
 |-------|-------|---------|--------------|
-| **L0 Platform and identity** | Azure, Entra ID | Only legitimate callers reach anything; least privilege | SR-01–SR-06, SR-25 |
+| **L0 Platform and identity** | Docker host and Keycloak (local); Azure and Entra ID (target) | Only legitimate callers reach anything; least privilege | SR-01–SR-06, SR-25 |
 | **L1 Gateway** | Api/BFF | Stop malformed, abusive and obviously malicious input early; enforce quotas | SR-08, SR-26, SR-27, SR-33, SR-34 |
 | **L2 Ingestion and retrieval** | Knowledge | Keep hostile content out of the index; screen what is retrieved | SR-09, SR-11–SR-13 |
 | **L3 Agent and prompt** | Agent | Separate instructions from data; bound agency; keep memory clean | SR-07, SR-10, SR-14–SR-19 |
 | **L4 Output** | Agent, Web | Stop leaks and unsafe rendering; enforce grounding | SR-20–SR-22 |
 | **L5 Telemetry and monitoring** | All services | Detect, alert and investigate without leaking data | SR-23, SR-24, SR-32 |
-| **L6 Change control and supply chain** | CI/CD, LangSmith | Keep code, prompts, models and datasets trustworthy; regression-test attacks | SR-28–SR-31, SR-35 |
+| **L6 Change control and supply chain** | CI/CD, Langfuse | Keep code, prompts, models and datasets trustworthy; regression-test attacks | SR-28–SR-31, SR-35 |
 
 An indirect injection planted in a document has to get past ingestion sanitization and scanning (L2), retrieval screening (L2), datamarking and the instruction hierarchy (L3), canary and DLP checks (L4) and safe rendering (L4). Even if all of these miss, it can only make read-only, ACL-filtered tool calls within budget (L0, L3).
 
@@ -61,14 +61,14 @@ Each control has an explicit behavior when it errors or times out. **Fail closed
 |---------|------------|--------|
 | Authentication, caller-context validation, ACL filter | **Fail closed** | Access decisions have no safe default except deny |
 | Input validation and size limits | **Fail closed** | Local and deterministic; failure means a bug |
-| Prompt Shields on user input (SR-08) | **Fail open, degraded**: the run continues with a reduced tool budget, verification is mandatory and an alert fires after 5 minutes | Availability matters, and L3 and L4 still apply; a dependency outage must not take the product down |
-| Prompt Shields on retrieved documents (SR-09) | **Fail open, degraded**: chunks are used with datamarking only and the run is flagged for review | Documents were already scanned at ingestion |
+| Prompt-attack classifier on user input (SR-08) | **Fail open, degraded**: the run continues with a reduced tool budget, verification is mandatory and an alert fires after 5 minutes | Availability matters, and L3 and L4 still apply; a dependency outage must not take the product down |
+| Prompt-attack classifier on retrieved documents (SR-09) | **Fail open, degraded**: chunks are used with datamarking only and the run is flagged for review | Documents were already scanned at ingestion |
 | Ingestion scanning and sanitization (SR-11, SR-12) | **Fail closed**: the document is quarantined | Ingestion is asynchronous, so waiting costs nothing |
 | Canary and DLP output checks (SR-21) | **Fail closed**: the answer is withheld | Local checks with no external dependency |
 | Safe rendering and CSP (SR-20) | Always on | Static configuration; no runtime dependency |
 | Groundedness verifier (SR-22) | Error or timeout: **fail open** with an "unverified" label. Negative verdict: **fail closed** (corrective loop or abstention) | An unverified label is honest; a failed verification must not be shown as fact |
 | Budgets and quotas (SR-17, SR-26) | **Fail closed** at the limit; if the quota store is unavailable, conservative per-replica limits apply | Cost protection must not depend on one store |
-| LangSmith tracing (SR-23) | **Fail open** | Tracing must never break requests ([ADR-007](29-adr-007-langsmith.md)) |
+| Langfuse tracing (SR-23) | **Fail open** | Tracing must never break requests ([ADR-011](37-adr-011-langfuse.md)) |
 | Audit events (SR-32) | **Fail open** with local buffering | Requests continue; buffer loss is alerted |
 
 ### Measuring effectiveness
@@ -103,6 +103,7 @@ Each control has an explicit behavior when it errors or times out. **Fail closed
 ## Related Decisions
 
 - [ADR-006](28-adr-006-mcp-knowledge-contract.md): MCP security model (read-only tools, ACL from caller context).
-- [ADR-007](29-adr-007-langsmith.md): trace redaction and the kill switch.
+- [ADR-011](37-adr-011-langfuse.md): trace masking and the kill switch (superseding ADR-007).
+- [ADR-010](36-adr-010-local-first-runtime.md): the local and target profiles each layer is implemented in.
 - [ADR-009](34-adr-009-rag-reference-design.md): grounding, abstention and the adversarial evaluation slice.
 - [Security requirements](../security/security-requirements.md) and [threat register](../security/threat-register.md).

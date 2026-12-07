@@ -29,8 +29,8 @@
     {
       "id": "entra",
       "type": "security",
-      "label": "Microsoft Entra ID",
-      "sublabel": "users · managed identities"
+      "label": "Identity provider",
+      "sublabel": "Keycloak (local) · Entra ID (target)"
     },
     {
       "id": "web",
@@ -44,7 +44,7 @@
       "type": "backend",
       "label": "Api / BFF",
       "sublabel": "authn · guards · quotas",
-      "explanation": "Gateway layer: authentication, input guards, Prompt Shields on user input, per-user quotas, caller-context signing."
+      "explanation": "Gateway layer: authentication, input guards, prompt-attack classifier on user input, per-user quotas, caller-context signing."
     },
     {
       "id": "agent",
@@ -64,33 +64,34 @@
     {
       "id": "search",
       "type": "database",
-      "label": "Azure AI Search",
-      "sublabel": "chunks · vectors · ACL fields"
+      "label": "Retrieval store",
+      "sublabel": "pgvector (local) · AI Search (target)"
     },
     {
       "id": "pg",
       "type": "database",
       "label": "PostgreSQL",
-      "sublabel": "threads · checkpoints"
+      "sublabel": "threads · checkpoints · own roles"
     },
     {
       "id": "aoai",
-      "type": "cloud",
-      "label": "Azure OpenAI",
-      "sublabel": "content filters · Prompt Shields"
+      "type": "backend",
+      "label": "Model runtime",
+      "sublabel": "host Ollama (local) · Azure OpenAI (target)"
     },
     {
-      "id": "langsmith",
-      "type": "external",
-      "label": "LangSmith (SaaS)",
-      "sublabel": "redacted traces",
-      "tag": "E5"
+      "id": "langfuse",
+      "type": "database",
+      "label": "Langfuse (self-hosted)",
+      "sublabel": "masked traces · datasets",
+      "tag": "E5",
+      "explanation": "LLMOps store inside the boundary: no third party receives prompts, chunks or answers. It concentrates sensitive content, so access, masking and loopback-only exposure still apply."
     }
   ],
   "boundaries": [
     {
       "kind": "region",
-      "label": "TB1 · Azure tenant",
+      "label": "TB1 · loopback host (local) · Azure tenant (target)",
       "wraps": [
         "web",
         "api",
@@ -98,12 +99,13 @@
         "knowledge",
         "search",
         "pg",
-        "aoai"
+        "aoai",
+        "langfuse"
       ]
     },
     {
       "kind": "security-group",
-      "label": "TB2 · internal ingress only",
+      "label": "TB2 · internal only",
       "wraps": [
         "agent",
         "knowledge"
@@ -135,14 +137,14 @@
       "id": "api-agent",
       "from": "api",
       "to": "agent",
-      "label": "MI token + caller context",
+      "label": "service token + caller context",
       "variant": "emphasis"
     },
     {
       "id": "agent-knowledge",
       "from": "agent",
       "to": "knowledge",
-      "label": "MCP · MI token",
+      "label": "MCP · service token",
       "variant": "emphasis"
     },
     {
@@ -172,10 +174,10 @@
       "label": "history"
     },
     {
-      "id": "agent-langsmith",
+      "id": "agent-langfuse",
       "from": "agent",
-      "to": "langsmith",
-      "label": "E5 trace egress",
+      "to": "langfuse",
+      "label": "E5 traces",
       "variant": "security"
     }
   ],
@@ -188,7 +190,7 @@
         "E2 poisoned documents",
         "E3 retrieved content in prompt",
         "E4 model output in browser",
-        "E5 data leaving the tenant",
+        "E5 traces and datasets (LLMOps store)",
         "E6 dependencies, prompts, CI"
       ]
     },
@@ -196,7 +198,7 @@
       "dot": "emerald",
       "title": "Boundaries",
       "items": [
-        "TB1 only Web is public",
+        "TB1 only Web is reachable; locally ports bind to 127.0.0.1",
         "TB2 agent and data plane are internal",
         "Identity travels as signed caller context"
       ]
