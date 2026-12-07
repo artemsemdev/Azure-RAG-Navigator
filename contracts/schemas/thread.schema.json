@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Thread",
+  "description": "A conversation. Messages are stored in the agent's checkpointer; this is the summary view.",
+  "type": "object",
+  "required": ["threadId", "createdAt", "messages"],
+  "properties": {
+    "threadId": { "type": "string", "format": "uuid" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "title": { "type": "string", "maxLength": 200 },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["role", "content"],
+        "properties": {
+          "role": { "type": "string", "enum": ["user", "assistant"] },
+          "content": { "type": "string" },
+          "runId": { "type": "string", "format": "uuid" },
+          "citations": { "type": "array", "items": { "$ref": "citation.schema.json" } }
+        }
+      }
+    }
+  }
+}

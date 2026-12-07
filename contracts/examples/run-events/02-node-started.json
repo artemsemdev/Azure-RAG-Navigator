@@ -1,0 +1,10 @@
+{
+  "type": "node.started",
+  "runId": "7f3c2a10-5b1e-4c8e-9a3d-2f1b6c4d8e90",
+  "seq": 1,
+  "ts": "2027-01-15T10:00:01Z",
+  "data": {
+    "node": "retrieve",
+    "step": 2
+  }
+}

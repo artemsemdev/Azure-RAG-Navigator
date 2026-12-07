@@ -1,0 +1,12 @@
+{
+  "type": "node.completed",
+  "runId": "7f3c2a10-5b1e-4c8e-9a3d-2f1b6c4d8e90",
+  "seq": 3,
+  "ts": "2027-01-15T10:00:03Z",
+  "data": {
+    "node": "grade",
+    "step": 3,
+    "durationMs": 412,
+    "summary": "graded 8 chunks, kept 3"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "question": "Which ADRs were superseded last year?",
+  "route": "agentic",
+  "filters": {
+    "docTypes": [
+      "adr"
+    ],
+    "includeSuperseded": true
+  },
+  "debug": true
+}

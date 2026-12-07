@@ -1,0 +1,8 @@
+{
+  "type": "urn:rag-navigator:problem:rate-limited",
+  "title": "Too many requests",
+  "status": 429,
+  "detail": "Try again in 30 seconds.",
+  "code": "rate_limited",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}

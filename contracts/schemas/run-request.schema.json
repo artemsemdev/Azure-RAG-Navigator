@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RunRequest",
+  "description": "Starts a run on a thread. Sent by the Api/BFF only, never by browsers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["question"],
+  "properties": {
+    "question": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "route": {
+      "description": "Force a graph route. Omit to let the router decide. 'baseline' runs the v1 single-pass pipeline.",
+      "type": "string",
+      "enum": ["auto", "baseline", "agentic"],
+      "default": "auto"
+    },
+    "filters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "docTypes": { "type": "array", "items": { "$ref": "doc-type.schema.json" }, "maxItems": 7, "uniqueItems": true },
+        "includeSuperseded": { "type": "boolean", "default": false }
+      }
+    },
+    "debug": { "description": "Include node and retrieval events. Granted only to the Debug role.", "type": "boolean", "default": false }
+  }
+}

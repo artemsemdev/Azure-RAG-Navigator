@@ -1,0 +1,174 @@
+openapi: 3.1.1
+info:
+  title: RAG Navigator Agent API
+  version: 1.0.0
+  summary: Internal API of the Python LangGraph agent service.
+  description: |
+    Called only by the Api/BFF over internal ingress (ADR-005). Browsers never call it directly.
+
+    Every request carries a bearer token for the caller's managed identity and an
+    `X-Caller-Context` header: a short-lived JWT signed by the Api with the end user's id,
+    groups and roles. The agent forwards it unchanged to the Knowledge MCP server, which
+    builds the ACL filter from it (ADR-006). W3C `traceparent` is propagated on every call.
+  contact:
+    name: RAG Navigator maintainers
+    url: https://github.com/artemsemdev/Azure-RAG-Navigator
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://agent
+    description: Internal Azure Container Apps ingress (service discovery name)
+tags:
+  - name: threads
+    description: Conversations and their history.
+  - name: runs
+    description: Execution of the agent graph on a thread.
+security:
+  - managedIdentity: []
+paths:
+  /v1/threads:
+    post:
+      tags: [threads]
+      operationId: createThread
+      summary: Create a thread
+      description: Creates an empty conversation owned by the user in the caller context.
+      parameters:
+        - $ref: '#/components/parameters/CallerContext'
+      responses:
+        '201':
+          description: Thread created.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/thread.schema.json'
+        default:
+          $ref: '#/components/responses/Problem'
+  /v1/threads/{threadId}:
+    get:
+      tags: [threads]
+      operationId: getThread
+      summary: Get a thread
+      description: Returns the thread with its messages. Returns 404 when the thread belongs to another user.
+      parameters:
+        - $ref: '#/components/parameters/ThreadId'
+        - $ref: '#/components/parameters/CallerContext'
+      responses:
+        '200':
+          description: The thread.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/thread.schema.json'
+        default:
+          $ref: '#/components/responses/Problem'
+  /v1/threads/{threadId}/runs:
+    post:
+      tags: [runs]
+      operationId: createRun
+      summary: Run and wait
+      description: Runs the graph to completion and returns the final result. Used by evaluations and non-streaming clients.
+      parameters:
+        - $ref: '#/components/parameters/ThreadId'
+        - $ref: '#/components/parameters/CallerContext'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/run-request.schema.json'
+      responses:
+        '200':
+          description: The run finished with an answer or an abstention.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/run-result.schema.json'
+        default:
+          $ref: '#/components/responses/Problem'
+  /v1/threads/{threadId}/runs/stream:
+    post:
+      tags: [runs]
+      operationId: streamRun
+      summary: Run and stream events
+      description: |
+        Runs the graph and streams Server-Sent Events. Each event's `data` is a JSON object
+        matching `run-events.schema.json`. The stream ends with `run.completed` or `run.failed`.
+        A heartbeat comment (`: ping`) is sent every 15 seconds.
+      parameters:
+        - $ref: '#/components/parameters/ThreadId'
+        - $ref: '#/components/parameters/CallerContext'
+        - name: Last-Event-ID
+          in: header
+          required: false
+          description: Resume a dropped stream after this event sequence number.
+          schema:
+            type: integer
+            minimum: 0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/run-request.schema.json'
+      responses:
+        '200':
+          description: Event stream.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: SSE frames whose data payloads match run-events.schema.json.
+        default:
+          $ref: '#/components/responses/Problem'
+  /v1/runs/{runId}/cancel:
+    post:
+      tags: [runs]
+      operationId: cancelRun
+      summary: Cancel a run
+      description: Stops a running graph. The stream then ends with `run.failed` and code `run_cancelled`. Idempotent.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          description: Run identifier.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/CallerContext'
+      responses:
+        '202':
+          description: Cancellation accepted.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    managedIdentity:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Entra ID access token for the Api/BFF managed identity, audience = agent app registration.
+  parameters:
+    ThreadId:
+      name: threadId
+      in: path
+      required: true
+      description: Thread identifier.
+      schema:
+        type: string
+        format: uuid
+    CallerContext:
+      name: X-Caller-Context
+      in: header
+      required: true
+      description: Short-lived JWT signed by the Api/BFF with the end user's id, groups and roles.
+      schema:
+        type: string
+        maxLength: 8192
+  responses:
+    Problem:
+      description: Error as RFC 9457 problem details.
+      content:
+        application/problem+json:
+          schema:
+            $ref: './schemas/problem.schema.json'
