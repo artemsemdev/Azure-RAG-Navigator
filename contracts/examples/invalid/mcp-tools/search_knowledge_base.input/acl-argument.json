@@ -1,0 +1,8 @@
+{
+  "query": "salary bands",
+  "filters": {
+    "groups": [
+      "hr-admins"
+    ]
+  }
+}

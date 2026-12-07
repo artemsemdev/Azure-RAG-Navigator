@@ -1,0 +1,10 @@
+{
+  "query": "multi-tenancy decision",
+  "top": 5,
+  "filters": {
+    "docTypes": [
+      "adr"
+    ],
+    "includeSuperseded": false
+  }
+}

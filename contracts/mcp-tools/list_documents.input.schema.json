@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "list_documents input",
+  "description": "List documents in the knowledge base with their type and status. Use for questions about what the knowledge base contains, not to answer content questions.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "docTypes": { "type": "array", "items": { "$ref": "../schemas/doc-type.schema.json" }, "maxItems": 7, "uniqueItems": true },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 },
+    "cursor": { "type": "string", "maxLength": 200 }
+  }
+}

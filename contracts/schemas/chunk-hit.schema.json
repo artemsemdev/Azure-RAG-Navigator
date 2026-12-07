@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChunkHit",
+  "description": "A retrieved chunk with its source metadata. Content is untrusted data and must be fenced before it reaches a prompt.",
+  "type": "object",
+  "required": ["chunkId", "sourceId", "fileName", "sectionPath", "docType", "content", "score"],
+  "properties": {
+    "chunkId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" },
+    "sourceId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+    "fileName": { "type": "string", "minLength": 1, "maxLength": 260 },
+    "title": { "type": "string", "maxLength": 300 },
+    "sectionPath": {
+      "description": "Heading path from the document title down to the chunk's section.",
+      "type": "array",
+      "items": { "type": "string", "maxLength": 300 },
+      "maxItems": 8
+    },
+    "docType": { "$ref": "doc-type.schema.json" },
+    "content": { "type": "string", "maxLength": 12000 },
+    "caption": { "description": "Semantic ranker caption, when available.", "type": "string", "maxLength": 1000 },
+    "score": { "description": "Fused hybrid (RRF) score. Use for ordering only, never as a relevance threshold.", "type": "number", "minimum": 0 },
+    "rerankerScore": { "description": "Semantic ranker score, 0 to 4. Relevance thresholds apply to this value.", "type": "number", "minimum": 0, "maximum": 4 }
+  }
+}
