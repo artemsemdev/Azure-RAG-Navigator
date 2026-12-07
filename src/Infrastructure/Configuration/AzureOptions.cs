@@ -12,6 +12,8 @@ public sealed class AzureOpenAIOptions
     [Required]
     public string ChatDeployment { get; set; } = string.Empty;
 
+    public string? FastChatDeployment { get; set; }
+
     [Required]
     public string EmbeddingDeployment { get; set; } = string.Empty;
 
