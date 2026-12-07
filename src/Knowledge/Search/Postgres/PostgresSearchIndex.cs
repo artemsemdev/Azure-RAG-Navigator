@@ -6,7 +6,7 @@ using RAGNavigator.Knowledge.Models;
 
 namespace RAGNavigator.Knowledge.Search.Postgres;
 
-public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIndexService, IDocumentChunkReader, IHostedService
+public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIndexService, IIncrementalSearchIndex, IDocumentChunkReader, IHostedService
 {
     Task IHostedService.StartAsync(CancellationToken cancellationToken) => CreateOrUpdateIndexAsync(cancellationToken);
 
@@ -24,6 +24,18 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
+        await LockRevisionAsync(command, cancellationToken);
+        await UploadAsync(command, chunks, cancellationToken);
+        command.Parameters.Clear();
+        command.CommandText = "DELETE FROM knowledge_document WHERE source_id = ANY(@sources)";
+        command.Parameters.AddWithValue("sources", chunks.Select(chunk => chunk.DocumentId).Distinct(StringComparer.Ordinal).ToArray());
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        await AdvanceRevisionAsync(command, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private static async Task UploadAsync(NpgsqlCommand command, IReadOnlyList<DocumentChunk> chunks, CancellationToken cancellationToken)
+    {
         command.CommandText = """
             INSERT INTO chunk (chunk_id, source_id, file_name, title, section, chunk_index, content,
                                doc_type, status, document_date, document_owner, acl_groups, embedding)
@@ -57,13 +69,94 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
             command.Parameters.AddWithValue("embedding", embedding.ToArray());
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
-
-        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task DeleteAllDocumentsAsync(CancellationToken cancellationToken = default)
     {
-        await using var command = dataSource.CreateCommand("TRUNCATE TABLE chunk");
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        await LockRevisionAsync(command, cancellationToken);
+        command.CommandText = "DELETE FROM chunk; DELETE FROM knowledge_document;";
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        await AdvanceRevisionAsync(command, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<IndexManifest> ReadManifestAsync(CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("""
+            SELECT i.revision, d.source_id, d.content_hash
+            FROM knowledge_index AS i LEFT JOIN knowledge_document AS d ON true
+            """);
+        var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
+        long revision = 0;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            revision = reader.GetInt64(0);
+            if (!reader.IsDBNull(1))
+                hashes.Add(reader.GetString(1), reader.GetString(2));
+        }
+
+        return new IndexManifest(revision, hashes);
+    }
+
+    public async Task ApplyAsync(long revision, IReadOnlyList<IndexedDocumentUpdate> changes,
+        IReadOnlyCollection<string>? activeSources, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        if (await LockRevisionAsync(command, cancellationToken) != revision)
+            throw new InvalidOperationException("The index changed during ingestion. Retry against the active index.");
+
+        foreach (var document in changes)
+        {
+            command.Parameters.Clear();
+            command.CommandText = "DELETE FROM chunk WHERE source_id = @source";
+            command.Parameters.AddWithValue("source", document.SourceId);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            await UploadAsync(command, document.Chunks, cancellationToken);
+
+            command.Parameters.Clear();
+            command.CommandText = """
+                INSERT INTO knowledge_document (source_id, content_hash) VALUES (@source, @hash)
+                ON CONFLICT (source_id) DO UPDATE SET content_hash = excluded.content_hash;
+                """;
+            command.Parameters.AddWithValue("source", document.SourceId);
+            command.Parameters.AddWithValue("hash", document.ContentHash);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        var removed = 0;
+        if (activeSources is not null)
+        {
+            command.Parameters.Clear();
+            command.CommandText = """
+                DELETE FROM chunk WHERE NOT (source_id = ANY(@active));
+                DELETE FROM knowledge_document WHERE NOT (source_id = ANY(@active));
+                """;
+            command.Parameters.AddWithValue("active", activeSources.ToArray());
+            removed = await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (changes.Count > 0 || removed > 0)
+            await AdvanceRevisionAsync(command, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private static async Task<long> LockRevisionAsync(NpgsqlCommand command, CancellationToken cancellationToken)
+    {
+        command.CommandText = "SELECT revision FROM knowledge_index FOR UPDATE";
+        return (long)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    private static async Task AdvanceRevisionAsync(NpgsqlCommand command, CancellationToken cancellationToken)
+    {
+        command.Parameters.Clear();
+        command.CommandText = "UPDATE knowledge_index SET revision = revision + 1";
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 

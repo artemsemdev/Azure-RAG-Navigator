@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
@@ -64,6 +66,74 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task IncrementalIngestionKeepsUnchangedChunksAndRollsBackAlias()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var container = BuildContainer();
+        await container.StartAsync(token);
+        var embeddings = Substitute.For<IEmbeddingService>();
+        embeddings.GenerateEmbeddingsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(call => (IReadOnlyList<ReadOnlyMemory<float>>)call.Arg<IReadOnlyList<string>>()
+                .Select(_ => new ReadOnlyMemory<float>(Vector(0))).ToArray());
+        await using var services = CreateServices(container, embeddings);
+
+        var index = services.GetRequiredService<ISearchIndexService>();
+        var processor = services.GetRequiredService<DocumentProcessor>();
+        var aliases = services.GetRequiredService<IIndexAliasManager>();
+        var incremental = services.GetRequiredService<IIncrementalSearchIndex>();
+        var folder = Directory.CreateTempSubdirectory("ragnavigator-37-");
+        try
+        {
+            var manual = Path.Join(folder.FullName, "runbook-restore.md");
+            var obsolete = Path.Join(folder.FullName, "standard-retired.md");
+            const string text = "This technical document describes how the platform team restores persisted data and validates whether the application can safely serve requests after recovery.";
+            await File.WriteAllTextAsync(manual, "# Restore\n\n" + text, token);
+            await File.WriteAllTextAsync(obsolete, "# Retired\n\n" + text, token);
+            await index.CreateOrUpdateIndexAsync(token);
+
+            var first = await processor.IngestDocumentsAsync([folder.FullName], token);
+            Assert.Equal(2, first.ChunksIndexed);
+            var baseline = await index.GetIndexedDocumentsAsync(token);
+            Assert.Equal(2, baseline.Count);
+
+            var embedded = new List<long>();
+            using var measurements = new MeterListener
+            {
+                InstrumentPublished = (instrument, listener) =>
+                {
+                    if (instrument.Name == "ragnavigator.index.chunks_embedded")
+                        listener.EnableMeasurementEvents(instrument);
+                },
+            };
+            measurements.SetMeasurementEventCallback<long>((_, value, _, _) => embedded.Add(value));
+            measurements.Start();
+            embeddings.ClearReceivedCalls();
+            var unchanged = await processor.IngestDocumentsAsync([folder.FullName], token);
+            Assert.Equal(0, unchanged.ChunksIndexed);
+            Assert.Contains(0L, embedded);
+            await embeddings.DidNotReceiveWithAnyArgs().GenerateEmbeddingsAsync(default!, token);
+            var stale = await incremental.ReadManifestAsync(token);
+
+            Assert.Equal(2, await aliases.BuildAndSwapAsync(token));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => incremental.ApplyAsync(stale.Revision, [], null, token));
+            await File.WriteAllTextAsync(manual, "# Revised Restore\n\n" + text, token);
+            File.Delete(obsolete);
+            Assert.Equal(1, (await processor.IngestDocumentsAsync([folder.FullName], token)).ChunksIndexed);
+            var revised = Assert.Single(await index.GetIndexedDocumentsAsync(token));
+            Assert.Equal("Revised Restore", revised.Title);
+
+            Assert.Equal(1, await aliases.RollbackAsync(token));
+            var restored = await index.GetIndexedDocumentsAsync(token);
+            Assert.Equal(baseline.Select(document => document.FileName), restored.Select(document => document.FileName));
+            Assert.Contains(restored, document => document.Title == "Restore");
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     [Trait("Category", "LocalModel")]
     public async Task DocsCorpusMeetsGoldenQuestionsAndLatencyBudget()
     {
@@ -119,7 +189,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             })
             .Build();
 
-    private static ServiceProvider CreateServices(PostgreSqlContainer container)
+    private static ServiceProvider CreateServices(PostgreSqlContainer container, IEmbeddingService? embeddings = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -128,6 +198,8 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
 
         var services = new ServiceCollection();
         services.AddLogging();
+        if (embeddings is not null)
+            services.AddSingleton(embeddings);
         services.AddLocalModelServices(config);
         return services.BuildServiceProvider();
     }

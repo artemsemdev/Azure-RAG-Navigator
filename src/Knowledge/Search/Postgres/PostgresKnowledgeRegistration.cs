@@ -28,6 +28,8 @@ public static class PostgresKnowledgeRegistration
         if (ownsIngestion)
         {
             services.AddHostedService(sp => sp.GetRequiredService<PostgresSearchIndex>());
+            services.AddSingleton<IIncrementalSearchIndex>(sp => sp.GetRequiredService<PostgresSearchIndex>());
+            services.AddSingleton<IIndexAliasManager, PostgresIndexAliases>();
             services.AddSingleton<IDocumentChunker, MarkdownDocumentChunker>();
             services.AddSingleton<DocumentProcessor>();
         }
