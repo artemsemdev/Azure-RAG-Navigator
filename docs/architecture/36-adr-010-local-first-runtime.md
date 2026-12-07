@@ -41,10 +41,11 @@ The ports are what the services depend on. Domain code never references Ollama, 
 
 ### Laptop budget
 
-The default `aspire run` must work on a 16 GB laptop with Docker limited to 8 GB of memory. The spike below showed that Langfuse alone needs about 2.8 GB. Adding a 2.3 GB reranker model on top of it made the 8 GB Docker VM unresponsive. Therefore:
+The default `aspire run` must work on a 16 GB laptop with Docker limited to 8 GB of memory. The spike below showed that Langfuse alone needs about 2.8 GB, that large cross-encoders do not fit at all, and that loading one next to Langfuse made the 8 GB Docker VM unresponsive. Therefore:
 
 1. **Ollama runs on the host, not in Docker.** On macOS this gives the models the GPU through Metal and keeps several gigabytes out of the Docker VM. On Linux and in CI, Aspire starts the `ollama/ollama` container instead.
-2. **Heavy resources are opt-in.** Langfuse and the reranker are optional AppHost resources, switched on with configuration (`Features:LlmOps`, `Features:Reranker`). The core demo (Web, Api, Agent, Knowledge, PostgreSQL, Keycloak) runs without them, and with a lighter reranker model when the reranker is on.
+2. **Heavy resources are opt-in.** Langfuse and the reranker are optional AppHost resources, switched on with configuration (`Features:LlmOps`, `Features:Reranker`). The core demo (Web, Api, Agent, Knowledge, PostgreSQL, Keycloak) runs without them.
+4. **Small reranker by default.** The default cross-encoder is a MiniLM-class model (about 0.6 GB). Larger rerankers can run natively on the host (TEI supports Apple Silicon through Homebrew), never inside the default Docker budget. The model and the candidate-pool size are chosen in #109.
 3. **Models are pulled once** and cached in named volumes. The first run documents the download size.
 
 ### Three test tiers
@@ -75,7 +76,9 @@ Run on an Apple Silicon laptop with Docker limited to 8 GB, against this reposit
 | Hybrid query (HNSW + GIN, RRF over two top-50 lists) | About 200 ms end to end, including `docker exec`. The expected document ranked first for all three test questions |
 | Full-text side | `websearch_to_tsquery` joins every word of a natural-language question with AND and matched almost nothing. Knowledge must build an OR query from the terms and weight headings. Tracked in #147. |
 | Langfuse 4.94 (web, worker, PostgreSQL, ClickHouse, Redis, MinIO) | Healthy 75 s after `up`; about 2.8 GB of memory at idle. Traces, generation and retriever observations, a dataset, an experiment and evaluator scores were written with the Python SDK and read back through the public API |
-| Langfuse plus `BAAI/bge-reranker-v2-m3` on TEI CPU together | The 8 GB Docker VM became unresponsive while the model loaded. This is the source of the laptop budget rules above |
+| Langfuse plus `BAAI/bge-reranker-v2-m3` on TEI CPU together | The 8 GB Docker VM became unresponsive while the model loaded and needed a Docker restart |
+| Large rerankers alone (TEI `cpu-arm64-1.9`) | `BAAI/bge-reranker-v2-m3` was OOM-killed with a 6 GB container limit, `BAAI/bge-reranker-base` with 3 GB, both while fetching their ONNX weights |
+| `cross-encoder/ms-marco-MiniLM-L-6-v2` on TEI CPU | About 0.6 GB. Reranked 40 hybrid candidates in about 2 s (50 ms per pair); the expected section moved to or stayed at rank 1 for all three questions. 2 s is too slow for 50 candidates on every query, so #109 sizes the pool |
 
 ## Options Considered
 
