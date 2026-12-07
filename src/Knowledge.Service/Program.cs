@@ -1,49 +1,53 @@
 using Microsoft.AspNetCore.Mvc;
 using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Interfaces;
-using RAGNavigator.Knowledge.Service;
 using RAGNavigator.ServiceDefaults;
 
-var builder = WebApplication.CreateBuilder(args);
-builder.AddServiceDefaults();
-builder.Services.AddProblemDetails();
-builder.Services.AddLocalModelServices(builder.Configuration);
-builder.Services.AddSingleton<DocumentFolderResolver>();
-builder.Services.AddSingleton<IngestionQueue>();
-builder.Services.AddHostedService(services => services.GetRequiredService<IngestionQueue>());
+namespace RAGNavigator.Knowledge.Service;
 
-var app = builder.Build();
-app.UseExceptionHandler();
-app.MapDefaultEndpoints();
-
-var admin = app.MapGroup("/admin/ingestions").AddEndpointFilter<AdminKeyFilter>();
-admin.MapPost("", ([FromServices] IngestionQueue queue, DocumentFolderResolver folders) =>
+public static class Program
 {
-    var resolution = folders.ResolveFolders();
-    if (resolution.Error is not null)
-        return Results.Problem(statusCode: StatusCodes.Status400BadRequest, detail: resolution.Error);
+    public static async Task Main(string[] args)
+    {
+        var builder = WebApplication.CreateBuilder(args);
+        builder.AddServiceDefaults();
+        builder.Services.AddProblemDetails();
+        builder.Services.AddLocalModelServices(builder.Configuration);
+        builder.Services.AddSingleton<DocumentFolderResolver>();
+        builder.Services.AddSingleton<IngestionQueue>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<IngestionQueue>());
 
-    var job = queue.Enqueue(resolution.Folders);
-    return job is null
-        ? Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, detail: "The ingestion queue is full.")
-        : Results.Accepted($"/admin/ingestions/{job.Id}", job);
-});
+        var app = builder.Build();
+        app.UseExceptionHandler();
+        app.MapDefaultEndpoints();
 
-admin.MapGet("/{id:guid}", (Guid id, [FromServices] IngestionQueue queue) =>
-    queue.Get(id) is { } job ? Results.Ok(job) : Results.NotFound());
+        var admin = app.MapGroup("/admin/ingestions").AddEndpointFilter<AdminKeyFilter>();
+        admin.MapPost("", ([FromServices] IngestionQueue queue, DocumentFolderResolver folders) =>
+        {
+            var resolution = folders.ResolveFolders();
+            if (resolution.Error is not null)
+                return Results.Problem(statusCode: StatusCodes.Status400BadRequest, detail: resolution.Error);
 
-var docs = app.MapGroup("/documents").AddEndpointFilter<AdminKeyFilter>();
-docs.MapGet("", async (ISearchIndexService index, CancellationToken token) =>
-    Results.Ok(await index.GetIndexedDocumentsAsync(token)));
-docs.MapGet("/{id}/chunks", async (string id, IDocumentChunkReader reader, CancellationToken token) =>
-{
-    var chunks = await reader.ReadAsync(id, token);
-    return chunks.Count == 0 ? Results.NotFound() : Results.Ok(chunks);
-});
+            var job = queue.Enqueue(resolution.Folders);
+            return job is null
+                ? Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, detail: "The ingestion queue is full.")
+                : Results.Accepted($"/admin/ingestions/{job.Id}", job);
+        });
 
-app.Run();
+        admin.MapGet("/{id:guid}", (Guid id, [FromServices] IngestionQueue queue) =>
+            queue.Get(id) is { } job ? Results.Ok(job) : Results.NotFound());
 
-namespace RAGNavigator.Knowledge.Service
-{
-    public sealed class KnowledgeServiceMarker;
+        var docs = app.MapGroup("/documents").AddEndpointFilter<AdminKeyFilter>();
+        docs.MapGet("", async (ISearchIndexService index, CancellationToken token) =>
+            Results.Ok(await index.GetIndexedDocumentsAsync(token)));
+        docs.MapGet("/{id}/chunks", async (string id, IDocumentChunkReader reader, CancellationToken token) =>
+        {
+            var chunks = await reader.ReadAsync(id, token);
+            return chunks.Count == 0 ? Results.NotFound() : Results.Ok(chunks);
+        });
+
+        await app.RunAsync();
+    }
 }
+
+public sealed class KnowledgeServiceMarker;

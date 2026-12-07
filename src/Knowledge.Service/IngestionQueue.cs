@@ -37,7 +37,12 @@ internal sealed partial class IngestionQueue(DocumentProcessor processor, ILogge
             try
             {
                 var summary = await processor.IngestDocumentsAsync(job.Folders,
-                    progress => _statuses[job.Id] = new(job.Id, "running", progress), stoppingToken);
+                    progress =>
+                    {
+                        var status = _statuses[job.Id];
+                        var lastFailedFile = progress.LastFailedFile ?? status.Progress?.LastFailedFile;
+                        _statuses[job.Id] = status with { Progress = progress with { LastFailedFile = lastFailedFile } };
+                    }, stoppingToken);
                 _statuses[job.Id] = _statuses[job.Id] with { State = "completed", Summary = summary };
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

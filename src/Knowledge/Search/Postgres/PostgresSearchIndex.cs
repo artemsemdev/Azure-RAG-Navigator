@@ -5,7 +5,7 @@ using RAGNavigator.Knowledge.Models;
 
 namespace RAGNavigator.Knowledge.Search.Postgres;
 
-public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIndexService, IHostedService
+public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIndexService, IDocumentChunkReader, IHostedService
 {
     Task IHostedService.StartAsync(CancellationToken cancellationToken) => CreateOrUpdateIndexAsync(cancellationToken);
 
@@ -84,5 +84,20 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
         }
 
         return documents;
+    }
+
+    public async Task<IReadOnlyList<IndexedChunk>> ReadAsync(string sourceId, CancellationToken cancellationToken = default)
+    {
+        await using var command = dataSource.CreateCommand("""
+            SELECT chunk_id, chunk_index, section, content FROM chunk
+            WHERE source_id = @source ORDER BY chunk_index, chunk_id
+            """);
+        command.Parameters.AddWithValue("source", sourceId);
+        var chunks = new List<IndexedChunk>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            chunks.Add(new IndexedChunk(reader.GetString(0), reader.GetInt32(1), reader.GetString(2), reader.GetString(3)));
+
+        return chunks;
     }
 }

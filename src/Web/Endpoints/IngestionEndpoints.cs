@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using RAGNavigator.Knowledge.Models;
 using RAGNavigator.Web.Configuration;
 
@@ -17,6 +18,8 @@ public static class IngestionEndpoints
             throw new InvalidOperationException("Knowledge:Endpoint must be an HTTP(S) loopback address.");
         }
 
+        // A retry after the remote queue accepted a POST could enqueue a second job.
+#pragma warning disable EXTEXP0001
         services.AddHttpClient(KnowledgeClientName, client =>
         {
             if (address is not null)
@@ -24,6 +27,7 @@ public static class IngestionEndpoints
         })
         .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
         .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
     }
 
     public static void MapIngestionEndpoints(this WebApplication app, EndpointAuthOptions auth, string adminKey)
@@ -32,16 +36,21 @@ public static class IngestionEndpoints
         if (auth.UseBearer)
             group.RequireAuthorization("reindex-admin");
 
-        group.MapPost("", ForwardAsync)
+        group.MapPost("", (HttpContext context, IHttpClientFactory clients, ILogger<Program> logger, CancellationToken token) =>
+            ForwardAsync(null, context, clients, logger, token))
             .RequireRateLimiting("reindex")
             .Produces<IngestionJobStatus>(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithSummary("Queue a corpus ingestion");
-        group.MapGet("/{id:guid}", ForwardAsync)
+        group.MapGet("/{id:guid}", (Guid id, HttpContext context, IHttpClientFactory clients, ILogger<Program> logger, CancellationToken token) =>
+            ForwardAsync(id, context, clients, logger, token))
             .Produces<IngestionJobStatus>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .WithSummary("Get corpus ingestion status");
 
         async Task<IResult> ForwardAsync(
-            HttpContext context, IHttpClientFactory clients, ILogger<Program> logger, CancellationToken token)
+            Guid? id, HttpContext context, IHttpClientFactory clients, ILogger<Program> logger, CancellationToken token)
         {
             if (!auth.UseBearer && IndexEndpoints.AuthorizeReindexRequest(context, logger, adminKey, app.Environment) is { } problem)
                 return problem;
@@ -50,8 +59,8 @@ public static class IngestionEndpoints
             if (client.BaseAddress is null || string.IsNullOrEmpty(adminKey))
                 return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, detail: "Reindex is not configured.");
 
-            var enqueue = HttpMethods.IsPost(context.Request.Method);
-            var path = enqueue ? "/admin/ingestions" : $"/admin/ingestions/{context.Request.RouteValues["id"]}";
+            var enqueue = id is null;
+            var path = enqueue ? "/admin/ingestions" : $"/admin/ingestions/{id}";
             using var request = new HttpRequestMessage(enqueue ? HttpMethod.Post : HttpMethod.Get, path);
             request.Headers.Add("X-Admin-Key", adminKey);
 
@@ -68,7 +77,7 @@ public static class IngestionEndpoints
                     ? Results.Problem(statusCode: StatusCodes.Status502BadGateway)
                     : enqueue ? Results.Accepted($"/api/admin/ingestions/{job.Id}", job) : Results.Ok(job);
             }
-            catch (HttpRequestException)
+            catch (Exception error) when (error is HttpRequestException or JsonException)
             {
                 return Results.Problem(statusCode: StatusCodes.Status502BadGateway);
             }

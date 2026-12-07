@@ -30,7 +30,16 @@ if (builder.Configuration.GetValue("Postgres:Persist", true))
     postgres.WithVolume("rag-navigator-local-pg17", "/var/lib/postgresql/data");
 postgres.WithEndpoint("tcp", endpoint => endpoint.TargetHost = "127.0.0.1");
 var knowledge = postgres.AddDatabase("knowledge");
-web.WithReference(knowledge).WaitFor(knowledge);
+var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Service>("knowledge-service")
+    .WithEnvironment("Security__AdminApiKey", adminKey)
+    .WithReference(knowledge)
+    .WaitFor(knowledge)
+    .WithHttpEndpoint(name: "http")
+    .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
+    .WithHttpHealthCheck("/health");
+web.WithReference(knowledge)
+    .WithEnvironment("Knowledge__Endpoint", knowledgeService.GetEndpoint("http"))
+    .WaitFor(knowledgeService);
 
 var reasoning = builder.Configuration["MODEL_CHAT_REASONING"] ?? "qwen3:4b";
 var fast = builder.Configuration["MODEL_CHAT_FAST"] ?? "qwen3:4b";
@@ -38,6 +47,7 @@ var embeddings = builder.Configuration["MODEL_EMBEDDINGS"] ?? "qwen3-embedding:0
 web.WithEnvironment("MODEL_CHAT_REASONING", reasoning)
     .WithEnvironment("MODEL_CHAT_FAST", fast)
     .WithEnvironment("MODEL_EMBEDDINGS", embeddings);
+knowledgeService.WithEnvironment("MODEL_EMBEDDINGS", embeddings);
 
 if (builder.Configuration.GetValue("Ollama:UseContainer", OperatingSystem.IsLinux()))
 {
@@ -50,12 +60,14 @@ if (builder.Configuration.GetValue("Ollama:UseContainer", OperatingSystem.IsLinu
         ollama.AddModel(model);
 
     web.WithEnvironment("OLLAMA_ENDPOINT", ollama.Resource.PrimaryEndpoint);
+    knowledgeService.WithEnvironment("OLLAMA_ENDPOINT", ollama.Resource.PrimaryEndpoint);
 }
 else
 {
     var endpoint = builder.AddParameter(
         "ollama-endpoint", builder.Configuration["OLLAMA_ENDPOINT"] ?? "http://127.0.0.1:11434");
     web.WithEnvironment("OLLAMA_ENDPOINT", endpoint);
+    knowledgeService.WithEnvironment("OLLAMA_ENDPOINT", endpoint);
 }
 
 await builder.Build().RunAsync();

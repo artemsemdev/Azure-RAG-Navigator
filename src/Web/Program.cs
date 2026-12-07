@@ -29,7 +29,8 @@ var useAzure = builder.Configuration["Runtime:Profile"] switch
 if (useAzure)
     builder.Services.AddRAGNavigatorServices(builder.Configuration);
 else
-    builder.Services.AddLocalModelServices(builder.Configuration);
+    builder.Services.AddLocalModelServices(builder.Configuration,
+        ownsIngestion: string.IsNullOrEmpty(builder.Configuration["Knowledge:Endpoint"]));
 builder.Services.AddKnowledgeAdminClient(builder.Configuration);
 builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment);
 builder.AddServiceDefaults();
