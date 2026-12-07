@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
-using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Models;
-using RAGNavigator.Application.Observability;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
+using RAGNavigator.Knowledge.Observability;
 
-namespace RAGNavigator.Application.Services;
+namespace RAGNavigator.Knowledge.Services;
 
 /// <summary>
 /// Orchestrates the document ingestion pipeline:

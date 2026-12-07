@@ -1,4 +1,4 @@
-namespace RAGNavigator.Application.Interfaces;
+namespace RAGNavigator.Knowledge.Interfaces;
 
 public interface IEmbeddingService
 {

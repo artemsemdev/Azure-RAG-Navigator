@@ -1,10 +1,10 @@
 using Azure.Search.Documents;
 using Azure.Search.Documents.Models;
 using Microsoft.Extensions.Logging;
-using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Models;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
 
-namespace RAGNavigator.Infrastructure.Search;
+namespace RAGNavigator.Knowledge.Search;
 
 /// <summary>
 /// Performs hybrid retrieval (keyword + vector) against Azure AI Search.

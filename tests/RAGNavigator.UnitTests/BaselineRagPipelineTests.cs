@@ -2,25 +2,26 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 using RAGNavigator.Application.Configuration;
 using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Models;
 using RAGNavigator.Application.Services;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
 using Xunit;
 
 namespace RAGNavigator.Tests;
 
-public class RagOrchestratorTests
+public class BaselineRagPipelineTests
 {
     private readonly IEmbeddingService _embeddingService = Substitute.For<IEmbeddingService>();
     private readonly IRetrievalService _retrievalService = Substitute.For<IRetrievalService>();
     private readonly IChatCompletionService _chatService = Substitute.For<IChatCompletionService>();
-    private readonly ILogger<RagOrchestrator> _logger = Substitute.For<ILogger<RagOrchestrator>>();
-    private readonly RagOrchestrator _orchestrator;
+    private readonly ILogger<BaselineRagPipeline> _logger = Substitute.For<ILogger<BaselineRagPipeline>>();
+    private readonly BaselineRagPipeline _orchestrator;
 
     private static readonly ReadOnlyMemory<float> FakeEmbedding = new float[] { 0.1f, 0.2f, 0.3f };
 
-    public RagOrchestratorTests()
+    public BaselineRagPipelineTests()
     {
-        _orchestrator = new RagOrchestrator(
+        _orchestrator = new BaselineRagPipeline(
             _embeddingService,
             _retrievalService,
             _chatService,
@@ -136,7 +137,7 @@ public class RagOrchestratorTests
     {
         // Arrange
         var question = "What is our SLA?";
-        var orchestrator = new RagOrchestrator(
+        var orchestrator = new BaselineRagPipeline(
             _embeddingService,
             _retrievalService,
             _chatService,

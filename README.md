@@ -122,14 +122,10 @@ Files (.md/.txt) → Heading-aware Chunking → Batch Embedding → Index Schema
 ```
 RAGNavigator/
 ├── src/
-│   ├── Application/          # Domain logic — zero Azure dependencies
-│   │   ├── Interfaces/       # IDocumentChunker, IEmbeddingService, etc.
-│   │   ├── Models/           # DocumentChunk, RetrievalResult, ChatResponse
-│   │   └── Services/         # Chunker, PromptBuilder, Orchestrators
-│   ├── Infrastructure/       # Azure SDK implementations
-│   │   ├── AI/               # Azure OpenAI (embeddings + chat)
-│   │   ├── Search/           # Azure AI Search (index + retrieval)
-│   │   └── Configuration/    # Strongly-typed options with validation
+│   ├── Application/          # BaselineRagPipeline, prompt assembly, chat results
+│   ├── Knowledge/            # Chunking, ingestion, index and retrieval ports
+│   │   └── Search/           # Azure AI Search target adapter
+│   ├── Infrastructure/       # Ollama and Azure OpenAI model adapters
 │   └── Web/                  # ASP.NET Core Razor Pages + Minimal API
 │       ├── Configuration/     # Auth, telemetry, env mapping, rate limiting setup
 │       ├── Endpoints/         # Chat and index Minimal API endpoint modules

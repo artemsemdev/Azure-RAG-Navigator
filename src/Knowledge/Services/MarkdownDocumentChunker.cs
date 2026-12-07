@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Models;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
 
-namespace RAGNavigator.Application.Services;
+namespace RAGNavigator.Knowledge.Services;
 
 /// <summary>
 /// Splits markdown documents into semantic chunks based on headings.

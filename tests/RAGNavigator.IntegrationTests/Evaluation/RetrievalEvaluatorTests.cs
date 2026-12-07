@@ -1,4 +1,4 @@
-using RAGNavigator.Application.Models;
+using RAGNavigator.Knowledge.Models;
 using Xunit;
 
 namespace RAGNavigator.Tests.Evaluation;

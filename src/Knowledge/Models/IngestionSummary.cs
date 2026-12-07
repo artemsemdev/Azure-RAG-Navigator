@@ -1,4 +1,4 @@
-namespace RAGNavigator.Application.Models;
+namespace RAGNavigator.Knowledge.Models;
 
 public sealed record IngestionSummary
 {

@@ -1,5 +1,5 @@
-using RAGNavigator.Application.Models;
 using RAGNavigator.Application.Services;
+using RAGNavigator.Knowledge.Models;
 using Xunit;
 
 namespace RAGNavigator.Tests;

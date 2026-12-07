@@ -2,9 +2,9 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Models;
-using RAGNavigator.Application.Services;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
+using RAGNavigator.Knowledge.Services;
 using RAGNavigator.Web.Configuration;
 using RAGNavigator.Web.Services;
 

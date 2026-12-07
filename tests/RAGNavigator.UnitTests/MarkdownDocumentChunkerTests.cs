@@ -1,4 +1,4 @@
-using RAGNavigator.Application.Services;
+using RAGNavigator.Knowledge.Services;
 using Xunit;
 
 namespace RAGNavigator.Tests;

@@ -1,7 +1,7 @@
 using Azure.Search.Documents.Indexes;
 using Azure.Search.Documents.Indexes.Models;
 
-namespace RAGNavigator.Infrastructure.Search;
+namespace RAGNavigator.Knowledge.Search;
 
 /// <summary>
 /// Maps to the Azure AI Search index schema.
