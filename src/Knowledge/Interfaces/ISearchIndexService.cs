@@ -1,6 +1,6 @@
-using RAGNavigator.Application.Models;
+using RAGNavigator.Knowledge.Models;
 
-namespace RAGNavigator.Application.Interfaces;
+namespace RAGNavigator.Knowledge.Interfaces;
 
 public interface ISearchIndexService
 {

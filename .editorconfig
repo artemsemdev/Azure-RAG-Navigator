@@ -9,7 +9,7 @@ dotnet_diagnostic.CA1707.severity = none
 # Keep small, single-use fixture arrays next to their assertions and mock setup.
 dotnet_diagnostic.CA1861.severity = none
 
-[src/{Application/Services/{DocumentProcessor,RagOrchestrator},Infrastructure/Search/{AzureSearchIndexService,AzureSearchRetrievalService},Web/Endpoints/{ChatEndpoints,IndexEndpoints},Web/Services/DocumentFolderResolver}.cs]
+[src/{Application/Services/BaselineRagPipeline,Knowledge/Services/DocumentProcessor,Knowledge/Search/{AzureSearchIndexService,AzureSearchRetrievalService},Web/Endpoints/{ChatEndpoints,IndexEndpoints},Web/Services/DocumentFolderResolver}.cs]
 # These existing messages surround file, HTTP and model operations or report
 # rejected requests. The logging allocation rules have little impact there.
 dotnet_diagnostic.CA1848.severity = none

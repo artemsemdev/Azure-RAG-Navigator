@@ -19,7 +19,7 @@ public static class ChatEndpoints
         var chatEndpoint = app.MapPost("/api/chat", async Task<Results<Ok<ChatResponse>, ProblemHttpResult>> (
             HttpContext httpContext,
             ChatRequest request,
-            [FromServices] RagOrchestrator? orchestrator,
+            [FromServices] BaselineRagPipeline? orchestrator,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
         {

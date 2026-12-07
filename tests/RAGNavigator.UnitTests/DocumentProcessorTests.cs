@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
 using NSubstitute;
-using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Models;
-using RAGNavigator.Application.Services;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
+using RAGNavigator.Knowledge.Services;
 using Xunit;
 
 namespace RAGNavigator.Tests;

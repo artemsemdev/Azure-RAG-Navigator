@@ -5,6 +5,7 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/src/">
+    <Project Path="src/Knowledge/RAGNavigator.Knowledge.csproj" />
     <Project Path="src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj" />
     <Project Path="src/RAGNavigator.ServiceDefaults/RAGNavigator.ServiceDefaults.csproj" />
   </Folder>

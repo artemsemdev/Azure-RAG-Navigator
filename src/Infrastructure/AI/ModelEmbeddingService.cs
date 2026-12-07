@@ -1,5 +1,5 @@
 using Microsoft.Extensions.AI;
-using RAGNavigator.Application.Interfaces;
+using RAGNavigator.Knowledge.Interfaces;
 
 namespace RAGNavigator.Infrastructure.AI;
 

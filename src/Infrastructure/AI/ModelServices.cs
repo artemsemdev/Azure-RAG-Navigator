@@ -12,8 +12,9 @@ using OllamaSharp;
 using OllamaSharp.Models;
 using OpenAI;
 using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Observability;
 using RAGNavigator.Infrastructure.Configuration;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Observability;
 
 namespace RAGNavigator.Infrastructure.AI;
 

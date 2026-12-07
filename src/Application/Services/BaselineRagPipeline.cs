@@ -1,31 +1,33 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
-using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using RAGNavigator.Application.Configuration;
 using RAGNavigator.Application.Interfaces;
 using RAGNavigator.Application.Models;
-using RAGNavigator.Application.Observability;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
+using RAGNavigator.Knowledge.Observability;
 
 namespace RAGNavigator.Application.Services;
 
 /// <summary>
 /// Orchestrates the full RAG pipeline: embed query → retrieve → build prompt → generate answer.
 /// </summary>
-public sealed class RagOrchestrator
+public sealed class BaselineRagPipeline
 {
     private readonly IEmbeddingService _embeddingService;
     private readonly IRetrievalService _retrievalService;
     private readonly IChatCompletionService _chatService;
     private readonly RagOptions _options;
-    private readonly ILogger<RagOrchestrator> _logger;
+    private readonly ILogger<BaselineRagPipeline> _logger;
 
-    public RagOrchestrator(
+    public BaselineRagPipeline(
         IEmbeddingService embeddingService,
         IRetrievalService retrievalService,
         IChatCompletionService chatService,
         RagOptions options,
-        ILogger<RagOrchestrator> logger)
+        ILogger<BaselineRagPipeline> logger)
     {
         _embeddingService = embeddingService;
         _retrievalService = retrievalService;

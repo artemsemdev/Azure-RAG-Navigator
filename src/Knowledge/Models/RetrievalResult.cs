@@ -1,4 +1,4 @@
-namespace RAGNavigator.Application.Models;
+namespace RAGNavigator.Knowledge.Models;
 
 /// <summary>
 /// A scored chunk returned from the search index during retrieval.

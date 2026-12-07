@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Models;
-using RAGNavigator.Application.Services;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
 using Xunit;
 
 namespace RAGNavigator.Tests;

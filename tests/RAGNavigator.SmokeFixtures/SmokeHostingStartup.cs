@@ -2,8 +2,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using RAGNavigator.Application.Configuration;
 using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Models;
 using RAGNavigator.Application.Services;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
 using RAGNavigator.SmokeFixtures;
 
 [assembly: HostingStartup(typeof(SmokeHostingStartup))]
@@ -19,7 +20,7 @@ public sealed class SmokeHostingStartup : IHostingStartup
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<RagOptions>();
-            services.AddSingleton<RagOrchestrator>();
+            services.AddSingleton<BaselineRagPipeline>();
             services.AddSingleton<IChatCompletionService, SmokeModels>();
             services.AddSingleton<IEmbeddingService, SmokeModels>();
             services.AddSingleton<IRetrievalService, SmokeRetrieval>();

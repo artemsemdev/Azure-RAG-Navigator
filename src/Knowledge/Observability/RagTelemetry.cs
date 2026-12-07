@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
-using RAGNavigator.Application.Models;
+using RAGNavigator.Knowledge.Models;
 
-namespace RAGNavigator.Application.Observability;
+namespace RAGNavigator.Knowledge.Observability;
 
 public static class RagTelemetry
 {

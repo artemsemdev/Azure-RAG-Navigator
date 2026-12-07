@@ -1,4 +1,4 @@
-namespace RAGNavigator.Application.Models;
+namespace RAGNavigator.Knowledge.Models;
 
 /// <summary>
 /// Represents a document that has been indexed in Azure AI Search.

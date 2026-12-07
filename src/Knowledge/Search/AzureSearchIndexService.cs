@@ -5,11 +5,11 @@ using Azure.Search.Documents.Indexes.Models;
 using Azure.Search.Documents.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Models;
-using RAGNavigator.Infrastructure.Configuration;
+using RAGNavigator.Knowledge.Configuration;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
 
-namespace RAGNavigator.Infrastructure.Search;
+namespace RAGNavigator.Knowledge.Search;
 
 public sealed class AzureSearchIndexService : ISearchIndexService
 {

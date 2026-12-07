@@ -2,9 +2,10 @@ using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NSubstitute;
-using RAGNavigator.Application.Models;
 using RAGNavigator.Infrastructure.Configuration;
-using RAGNavigator.Infrastructure.Search;
+using RAGNavigator.Knowledge.Configuration;
+using RAGNavigator.Knowledge.Models;
+using RAGNavigator.Knowledge.Search;
 using Xunit;
 
 namespace RAGNavigator.Tests;

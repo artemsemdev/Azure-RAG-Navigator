@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Services;
 using RAGNavigator.Infrastructure;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Services;
 using Xunit;
 
 namespace RAGNavigator.Tests.Evaluation;

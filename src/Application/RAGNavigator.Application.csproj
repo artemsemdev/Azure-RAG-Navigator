@@ -4,4 +4,8 @@
     <RootNamespace>RAGNavigator.Application</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../Knowledge/RAGNavigator.Knowledge.csproj" />
+  </ItemGroup>
+
 </Project>

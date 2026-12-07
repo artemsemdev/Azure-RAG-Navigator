@@ -10,8 +10,9 @@ using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using RAGNavigator.Application.Interfaces;
-using RAGNavigator.Application.Observability;
 using RAGNavigator.Infrastructure;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Observability;
 using Xunit;
 
 namespace RAGNavigator.Tests;

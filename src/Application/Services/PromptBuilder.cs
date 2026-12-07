@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using RAGNavigator.Application.Models;
+using RAGNavigator.Knowledge.Models;
 
 namespace RAGNavigator.Application.Services;
 

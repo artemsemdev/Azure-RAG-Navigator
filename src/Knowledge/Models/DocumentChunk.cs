@@ -1,4 +1,4 @@
-namespace RAGNavigator.Application.Models;
+namespace RAGNavigator.Knowledge.Models;
 
 /// <summary>
 /// Represents a chunk of a document with its metadata and optional embedding vector.
