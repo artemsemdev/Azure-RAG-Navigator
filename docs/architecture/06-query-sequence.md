@@ -1,8 +1,8 @@
-# Query Sequence Diagram
+# RAG Query Pipeline Sequence
 
 ## Overview
 
-This diagram traces the complete lifecycle of a user question through the RAG pipeline, from the UI to the final answer with citations.
+The RAG query pipeline takes a question from the Web UI, embeds it for hybrid retrieval, then builds a prompt from the retrieved chunks. The baseline uses that prompt to generate an answer with citations or returns an insufficient-context response when retrieval finds no usable context. The sequence diagrams below show the original Azure target flow. Local retrieval now runs in PostgreSQL with pgvector.
 
 ## Sequence Diagram
 

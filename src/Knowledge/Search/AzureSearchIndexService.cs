@@ -119,6 +119,7 @@ public sealed class AzureSearchIndexService : ISearchIndexService
             var options = new SearchOptions
             {
                 Select = { "DocumentId", "FileName", "DocumentTitle" },
+                Filter = "not AclGroups/any()",
                 Size = 1000
             };
 
@@ -171,6 +172,9 @@ public sealed class AzureSearchIndexService : ISearchIndexService
             Section = chunk.Section,
             ChunkIndex = chunk.ChunkIndex,
             Content = chunk.Content,
+            DocType = chunk.DocType,
+            Status = chunk.Status,
+            AclGroups = chunk.AclGroups,
             ContentVector = embedding
         };
     }

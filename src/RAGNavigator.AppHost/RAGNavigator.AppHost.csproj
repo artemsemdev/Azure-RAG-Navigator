@@ -9,7 +9,9 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.Ollama" />
+    <ProjectReference Include="../Knowledge/RAGNavigator.Knowledge.csproj" IsAspireProjectResource="false" />
     <ProjectReference Include="../Web/RAGNavigator.Web.csproj" />
   </ItemGroup>
 </Project>

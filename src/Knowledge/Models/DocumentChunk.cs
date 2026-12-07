@@ -13,5 +13,8 @@ public sealed class DocumentChunk
     public required string Section { get; init; }
     public required int ChunkIndex { get; init; }
     public required string Content { get; init; }
+    public string DocType { get; init; } = "other";
+    public string Status { get; init; } = "current";
+    public IReadOnlyList<string> AclGroups { get; init; } = [];
     public ReadOnlyMemory<float>? Embedding { get; set; }
 }

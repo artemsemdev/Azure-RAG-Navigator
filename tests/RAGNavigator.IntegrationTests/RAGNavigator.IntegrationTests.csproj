@@ -11,6 +11,7 @@
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="OpenTelemetry.Exporter.InMemory" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit.v3.mtp-v2" />
     <ProjectReference Include="../../src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj" Aliases="AspireAppHost" />
     <ProjectReference Include="../../src/Web/RAGNavigator.Web.csproj" />
