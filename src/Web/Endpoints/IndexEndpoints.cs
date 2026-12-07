@@ -4,9 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
-using RAGNavigator.Knowledge.Services;
 using RAGNavigator.Web.Configuration;
-using RAGNavigator.Web.Services;
 
 namespace RAGNavigator.Web.Endpoints;
 
@@ -16,46 +14,7 @@ public static class IndexEndpoints
     {
         var adminKey = app.Configuration.GetValue<string>("Security:AdminApiKey") ?? "";
 
-        var reindexEndpoint = app.MapPost("/api/index/reindex", async Task<Results<Ok<ReindexResponse>, ProblemHttpResult>> (
-            HttpContext httpContext,
-            [FromServices] DocumentProcessor? processor,
-            DocumentFolderResolver folderResolver,
-            ILogger<Program> logger,
-            CancellationToken cancellationToken) =>
-        {
-            if (processor is null)
-                return SearchUnavailable();
-
-            if (!endpointAuth.UseBearer)
-            {
-                var authResult = AuthorizeReindexRequest(httpContext, logger, adminKey, app.Environment);
-                if (authResult is not null)
-                    return authResult;
-            }
-
-            var resolution = folderResolver.ResolveFolders();
-            if (resolution.Error is not null)
-                return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, detail: resolution.Error);
-
-            var summary = await processor.IngestDocumentsAsync(resolution.Folders, cancellationToken);
-
-            return TypedResults.Ok(new ReindexResponse(
-                "Indexing complete.", summary.ChunksIndexed, summary.FilesFound,
-                summary.FilesProcessed, summary.FilesFailed));
-        })
-        .RequireRateLimiting("reindex")
-        .WithTags("Index")
-        .WithSummary("Reindex the document corpus")
-        .WithDescription("Indexes the configured document folders and returns processing counts.")
-        .ProducesProblem(StatusCodes.Status400BadRequest)
-        .ProducesProblem(StatusCodes.Status401Unauthorized)
-        .ProducesProblem(StatusCodes.Status403Forbidden)
-        .ProducesProblem(StatusCodes.Status429TooManyRequests)
-        .ProducesProblem(StatusCodes.Status500InternalServerError)
-        .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
-
-        if (endpointAuth.UseBearer)
-            reindexEndpoint.RequireAuthorization("reindex-admin");
+        app.MapIngestionEndpoints(endpointAuth, adminKey);
 
         app.MapGet("/api/index/documents", async Task<Results<Ok<IReadOnlyList<SourceDocument>>, ProblemHttpResult>> (
             [FromServices] ISearchIndexService? indexService,
@@ -78,7 +37,7 @@ public static class IndexEndpoints
         TypedResults.Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
             detail: "Local indexing is unavailable until retrieval is configured.");
 
-    private static ProblemHttpResult? AuthorizeReindexRequest(
+    internal static ProblemHttpResult? AuthorizeReindexRequest(
         HttpContext context,
         ILogger logger,
         string configuredKey,
@@ -116,5 +75,3 @@ public static class IndexEndpoints
         return CryptographicOperations.FixedTimeEquals(providedHash, configuredHash);
     }
 }
-
-public sealed record ReindexResponse(string Message, int ChunksIndexed, int FilesFound, int FilesProcessed, int FilesFailed);

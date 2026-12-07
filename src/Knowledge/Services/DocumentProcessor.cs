@@ -32,8 +32,12 @@ public sealed class DocumentProcessor
         _logger = logger;
     }
 
+    public Task<IngestionSummary> IngestDocumentsAsync(
+        IReadOnlyList<string> folderPaths, CancellationToken cancellationToken = default) =>
+        IngestDocumentsAsync(folderPaths, reportProgress: null, cancellationToken);
+
     public async Task<IngestionSummary> IngestDocumentsAsync(
-        IReadOnlyList<string> folderPaths, CancellationToken cancellationToken = default)
+        IReadOnlyList<string> folderPaths, Action<IngestionProgress>? reportProgress, CancellationToken cancellationToken)
     {
         var totalStopwatch = Stopwatch.StartNew();
         using var activity = RagTelemetry.StartActivity("rag.ingestion");
@@ -91,12 +95,14 @@ public sealed class DocumentProcessor
 
             var filesProcessed = 0;
             var filesFailed = 0;
+            reportProgress?.Invoke(new(files.Count, filesProcessed, filesFailed));
 
             foreach (var filePath in files)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var fileName = Path.GetFileName(filePath);
+                var failuresBeforeFile = filesFailed;
                 try
                 {
                     var content = await File.ReadAllTextAsync(filePath, cancellationToken);
@@ -138,6 +144,8 @@ public sealed class DocumentProcessor
                 {
                     RecordFileProcessingFailure(ex, fileName, ref filesFailed);
                 }
+                reportProgress?.Invoke(new(files.Count, filesProcessed, filesFailed,
+                    failuresBeforeFile != filesFailed ? fileName : null));
             }
 
             // Generate embeddings in batches

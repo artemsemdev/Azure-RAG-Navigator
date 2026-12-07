@@ -1,6 +1,6 @@
-namespace RAGNavigator.Web.Services;
+namespace RAGNavigator.Knowledge.Service;
 
-public sealed class DocumentFolderResolver
+public sealed partial class DocumentFolderResolver
 {
     private readonly IConfiguration _configuration;
     private readonly ILogger<DocumentFolderResolver> _logger;
@@ -27,7 +27,7 @@ public sealed class DocumentFolderResolver
 
             if (repoRoot is not null && !IsPathWithinDirectory(resolvedPath, repoRoot))
             {
-                _logger.LogWarning("SampleDataPath traversal blocked: {Path}", resolvedPath);
+                LogBlockedPath(_logger, resolvedPath);
                 return DocumentFolderResolution.Failed("Invalid SampleDataPath.");
             }
 
@@ -49,6 +49,9 @@ public sealed class DocumentFolderResolver
             ? DocumentFolderResolution.Failed("No document folders found. Set SampleDataPath or run from the repo directory.")
             : DocumentFolderResolution.Succeeded(folders);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "SampleDataPath traversal blocked: {Path}")]
+    private static partial void LogBlockedPath(ILogger logger, string path);
 
     private static string? FindRepoRoot()
     {

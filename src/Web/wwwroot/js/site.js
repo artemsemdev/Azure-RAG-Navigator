@@ -197,20 +197,31 @@
 
     // --- Reindex ---
     async function reindex() {
+        const headers = {};
+        const dialog = document.getElementById('ingestion-key-dialog');
+        if (dialog) {
+            const key = await readIngestionKey(dialog);
+            if (key === null) return;
+            headers['X-Admin-Key'] = key;
+        }
+
         isProcessing = true;
         btnReindex.disabled = true;
         btnReindex.innerHTML = '<span class="btn-icon">&#x21bb;</span> Indexing...';
         showToast('Indexing sample data...', 'info');
 
         try {
-            const response = await fetch('/api/index/reindex', { method: 'POST' });
+            const response = await fetch('/api/admin/ingestions', { method: 'POST', headers });
             if (!response.ok) {
                 const err = await response.json().catch(() => ({ title: 'Indexing failed' }));
                 throw new Error(err.detail || err.title || `HTTP ${response.status}`);
             }
 
-            const data = await response.json();
-            showToast(`${data.message} (${data.chunksIndexed} chunks)`, 'success');
+            const queued = await response.json();
+            const status = await waitForIngestion(queued.id, headers);
+            const { chunksIndexed, filesFailed } = status.summary;
+            const failures = filesFailed ? `; ${filesFailed} files failed` : '';
+            showToast(`Indexed ${chunksIndexed} chunks${failures}.`, filesFailed ? 'info' : 'success');
             await loadDocuments();
 
         } catch (err) {
@@ -219,6 +230,35 @@
             isProcessing = false;
             btnReindex.disabled = false;
             btnReindex.innerHTML = '<span class="btn-icon">&#x21bb;</span> Reindex';
+        }
+    }
+
+    function readIngestionKey(dialog) {
+        const field = document.getElementById('ingestion-key');
+        dialog.returnValue = '';
+        return new Promise(resolve => {
+            dialog.addEventListener('close', () => {
+                const key = dialog.returnValue === 'start' ? field.value : null;
+                field.value = '';
+                resolve(key);
+            }, { once: true });
+            dialog.showModal();
+        });
+    }
+
+    async function waitForIngestion(id, headers) {
+        let delay = 1000;
+        for (;;) {
+            await new Promise(resolve => setTimeout(resolve, delay));
+            const response = await fetch(`/api/admin/ingestions/${encodeURIComponent(id)}`, { headers });
+            if (!response.ok) throw new Error(`Could not read the ingestion status (HTTP ${response.status})`);
+            const job = await response.json();
+            if (job.state === 'completed') return job;
+            if (job.state === 'failed' || job.state === 'cancelled')
+                throw new Error(job.error || 'Ingestion stopped');
+            if (job.progress)
+                btnReindex.textContent = `${job.progress.filesProcessed + job.progress.filesFailed}/${job.progress.filesFound} files`;
+            delay = Math.min(delay + 500, 3000);
         }
     }
 

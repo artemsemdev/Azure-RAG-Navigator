@@ -15,7 +15,7 @@
             <div class="ops-card">
                 <h3>Reindex Documents</h3>
                 <p>Click the <strong>Reindex</strong> button in the chat sidebar, or call the API directly:</p>
-                <pre><code>curl -X POST http://localhost:5000/api/index/reindex</code></pre>
+                <pre><code>curl -X POST http://localhost:5000/api/admin/ingestions</code></pre>
                 <p>This scans <code>sample-data/</code> and <code>docs/architecture/</code>, chunks all markdown/text files, generates embeddings, and uploads to Azure AI Search.</p>
             </div>
 
@@ -58,7 +58,7 @@ curl -X DELETE -H "api-key: $AZURE_SEARCH_API_KEY" \
   "$AZURE_SEARCH_ENDPOINT/indexes/rag-navigator-index?api-version=2024-07-01"
 
 # Rebuild
-curl -X POST http://localhost:5000/api/index/reindex</code></pre>
+curl -X POST http://localhost:5000/api/admin/ingestions</code></pre>
             </div>
         </section>
 

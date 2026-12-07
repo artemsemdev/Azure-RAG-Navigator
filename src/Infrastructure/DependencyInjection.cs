@@ -13,12 +13,13 @@ namespace RAGNavigator.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static void AddLocalModelServices(this IServiceCollection services, IConfiguration configuration)
+    public static void AddLocalModelServices(
+        this IServiceCollection services, IConfiguration configuration, bool ownsIngestion = true)
     {
         services.AddOllamaModels(configuration);
         if (configuration.GetConnectionString("knowledge") is { Length: > 0 } connectionString)
         {
-            services.AddPostgresKnowledge(connectionString);
+            services.AddPostgresKnowledge(connectionString, ownsIngestion);
             services.AddBaseline(configuration);
         }
     }
