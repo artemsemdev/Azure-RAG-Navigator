@@ -43,7 +43,7 @@ All commits, pull requests, issues and comments are authored by the repository m
 | `tests/` | xUnit v3 tests, retrieval evaluation harness | v1 |
 | `contracts/` | OpenAPI and JSON Schemas shared by .NET and Python services | v2 (M0) |
 | `agent/` | Python LangGraph agent service (uv, FastAPI) | v2 (M3) |
-| `evals/` | LangSmith datasets, evaluators and experiment runners | v2 (M4) |
+| `evals/` | Langfuse datasets, evaluators and experiment runners (ADR-011) | v2 (M4) |
 | `infra/` | Terraform for the Azure target: validated, never applied (ADR-010) | v1, moving to Container Apps (M7) |
 | `docs/architecture/` | Architecture docs and ADRs; indexed into the RAG corpus | v1 + v2 ADRs |
 | `docs/diagrams/` | Archify diagram sources (`src/*.json`) and SVG previews | v2 (M0) |
