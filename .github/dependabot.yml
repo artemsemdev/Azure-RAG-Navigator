@@ -12,7 +12,10 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    # Paused until #25: the v1 solution targets net9.0, and current package
+    # versions need .NET 10 or later (#139-#142 failed). Security updates
+    # still open. Restore the limit to 5 in #25.
+    open-pull-requests-limit: 0
     commit-message:
       prefix: build
     groups:
@@ -43,6 +46,11 @@ updates:
       day: monday
     commit-message:
       prefix: build
+    # azurerm 5.x removes block types used in infra/main.tf (#137).
+    # Remove this ignore in #80, which rewrites the target for Container Apps.
+    ignore:
+      - dependency-name: hashicorp/azurerm
+        update-types: ["version-update:semver-major"]
     groups:
       terraform-providers:
         patterns: ["*"]
