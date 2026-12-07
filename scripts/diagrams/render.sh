@@ -69,6 +69,9 @@ for src in "${sources[@]}"; do
   fi
   quality="$(json_field "$src" meta.quality_profile showcase)"
 
+  # Archify refuses to overwrite evidence files from an earlier run, so start clean.
+  rm -f "$HTML_DIR/$name.html" "$HTML_DIR/$name".*.json
+
   receipt="$(node "$ARCHIFY/bin/archify.mjs" finalize "$type" "$src" "$expected_output" --quality "$quality" --json 2>&1 || true)"
   status="$(printf '%s' "$receipt" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s.slice(s.indexOf("{")));process.stdout.write(r.status||"error")}catch{process.stdout.write("error")}})')"
 
@@ -79,7 +82,13 @@ for src in "${sources[@]}"; do
   fi
 
   if $export_svg; then
-    node "$ARCHIFY/bin/export-svg.mjs" "$expected_output" "$SVG_DIR/$name.svg" "$SVG_THEME" >/dev/null
+    # export-svg refuses to overwrite, so export to a temp file and move it into place.
+    tmp_svg="$(mktemp -d)/$name.svg"
+    if ! node "$ARCHIFY/bin/export-svg.mjs" "$expected_output" "$tmp_svg" "$SVG_THEME" >/dev/null; then
+      echo "✗ $name ($type): SVG export failed" >&2
+      failed=1; continue
+    fi
+    mv "$tmp_svg" "$SVG_DIR/$name.svg"
   fi
   echo "✓ $name ($type, $quality)"
   rendered=$((rendered + 1))
