@@ -20,7 +20,8 @@
         "grounded": { "type": "boolean" },
         "unsupportedClaims": { "type": "array", "items": { "type": "string", "maxLength": 500 }, "maxItems": 12 },
         "invalidCitations": { "type": "integer", "minimum": 0 },
-        "lowConfidence": { "type": "boolean" }
+        "lowConfidence": { "type": "boolean" },
+        "skippedReason": { "type": "string", "enum": ["budget_exceeded"] }
       }
     },
     "retrievedChunks": { "type": "array", "items": { "$ref": "chunk-hit.schema.json" }, "maxItems": 50 },

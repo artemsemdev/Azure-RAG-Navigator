@@ -5,6 +5,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver  # pyright: ignore[rep
 from langgraph.graph import END, START, StateGraph  # pyright: ignore[reportMissingTypeStubs]
 from langgraph.graph.state import CompiledStateGraph  # pyright: ignore[reportMissingTypeStubs]
 
+from rag_agent.graph.reliability import retry_policy
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.contextualize import contextualize_node
 from rag_agent.nodes.corrective import grade_node, rewrite_node
@@ -42,6 +43,7 @@ def build_agent_graph(
     max_attempts: int = 2,
     route_queries: bool = False,
     checkpointer: BaseCheckpointSaver[str] | None = None,
+    node_timeout: float = 40,
 ) -> CompiledStateGraph[AgentState, None, AgentState, AgentState]:
     search = retrieve_node(knowledge)
     answer = generate_node(reasoning)
@@ -53,8 +55,13 @@ def build_agent_graph(
         return await answer(state)
 
     graph = StateGraph[AgentState, None, AgentState, AgentState](AgentState)
-    graph.add_node("retrieve", retrieve, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
-    graph.add_node("generate", generate, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+    retry = retry_policy()
+    graph.add_node(  # pyright: ignore[reportUnknownMemberType]
+        "retrieve", retrieve, input_schema=AgentState, retry_policy=retry, timeout=node_timeout
+    )
+    graph.add_node(  # pyright: ignore[reportUnknownMemberType]
+        "generate", generate, input_schema=AgentState, retry_policy=retry, timeout=node_timeout
+    )
     graph.add_node("finalize", finalize, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
     retrieve_start: Literal["retrieve", "contextualize"] = "retrieve"
     if fast is not None and checkpointer is not None:
@@ -63,7 +70,13 @@ def build_agent_graph(
         async def contextualize(state: AgentState) -> AgentState:
             return await rewrite_follow_up(state)
 
-        graph.add_node("contextualize", contextualize, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+        graph.add_node(  # pyright: ignore[reportUnknownMemberType]
+            "contextualize",
+            contextualize,
+            input_schema=AgentState,
+            retry_policy=retry,
+            timeout=node_timeout,
+        )
         graph.add_edge("contextualize", "retrieve")
         retrieve_start = "contextualize"
 
@@ -76,7 +89,9 @@ def build_agent_graph(
         def after_route(state: AgentState) -> Literal["retrieve", "contextualize", "finalize"]:
             return retrieve_start if state.get("intent") == "knowledge_question" else "finalize"
 
-        graph.add_node("route", route, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+        graph.add_node(  # pyright: ignore[reportUnknownMemberType]
+            "route", route, input_schema=AgentState, retry_policy=retry, timeout=node_timeout
+        )
         graph.add_edge(START, "route")
         graph.add_conditional_edges("route", after_route)
     else:
@@ -103,6 +118,7 @@ def build_agent_graph(
             if (
                 verification is not None
                 and not verification.grounded
+                and verification.skipped_reason is None
                 and (state.get("citations") or verification.invalid_citations)
                 and state.get("verify_attempts", 0) < 2
             ):
@@ -114,12 +130,18 @@ def build_agent_graph(
                 return "generate"
             return "rewrite" if state.get("attempts", 0) < max_attempts else "finalize"
 
-        graph.add_node("grade", grade, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
-        graph.add_node("rewrite", rewrite, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+        graph.add_node(  # pyright: ignore[reportUnknownMemberType]
+            "grade", grade, input_schema=AgentState, retry_policy=retry, timeout=node_timeout
+        )
+        graph.add_node(  # pyright: ignore[reportUnknownMemberType]
+            "rewrite", rewrite, input_schema=AgentState, retry_policy=retry, timeout=node_timeout
+        )
         graph.add_edge("retrieve", "grade")
         graph.add_conditional_edges("grade", after_grading)
         graph.add_edge("rewrite", "retrieve")
-        graph.add_node("verify", verify, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+        graph.add_node(  # pyright: ignore[reportUnknownMemberType]
+            "verify", verify, input_schema=AgentState, retry_policy=retry, timeout=node_timeout
+        )
         graph.add_edge("generate", "verify")
         graph.add_conditional_edges("verify", after_verification)
     graph.add_edge("finalize", END)

@@ -10,6 +10,27 @@
     "cachedInputTokens": { "type": "integer", "minimum": 0 },
     "modelCalls": { "type": "integer", "minimum": 0 },
     "toolCalls": { "type": "integer", "minimum": 0 },
+    "tiers": {
+      "title": "TierUsage",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fast": { "$ref": "#/$defs/tier" },
+        "reasoning": { "$ref": "#/$defs/tier" }
+      }
+    },
     "estimatedCostUsd": { "type": "number", "minimum": 0 }
+  },
+  "$defs": {
+    "tier": {
+      "title": "ModelTierUsage",
+      "type": "object",
+      "required": ["inputTokens", "outputTokens", "modelCalls"],
+      "properties": {
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "modelCalls": { "type": "integer", "minimum": 0 }
+      }
+    }
   }
 }

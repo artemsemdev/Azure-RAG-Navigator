@@ -24,3 +24,7 @@ class AgentState(TypedDict, total=False):
     verify_attempts: int
     verification: VerificationReport | None
     run_id: str
+    token_budget: int
+    cost_budget_usd: float
+    input_usd_per_million: float
+    output_usd_per_million: float

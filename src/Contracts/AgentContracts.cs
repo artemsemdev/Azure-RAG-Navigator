@@ -14,7 +14,11 @@ public sealed record Citation(
 
 public sealed record Usage(
     int InputTokens, int OutputTokens, int ModelCalls, int? CachedInputTokens = null,
-    int? ToolCalls = null, decimal? EstimatedCostUsd = null);
+    int? ToolCalls = null, decimal? EstimatedCostUsd = null, TierUsage? Tiers = null);
+
+public sealed record ModelTierUsage(int InputTokens, int OutputTokens, int ModelCalls);
+
+public sealed record TierUsage(ModelTierUsage? Fast = null, ModelTierUsage? Reasoning = null);
 
 public sealed record RunResult(
     Guid RunId, Guid ThreadId, string Status, string Answer, IReadOnlyList<Citation> Citations, Usage Usage,
@@ -22,7 +26,8 @@ public sealed record RunResult(
     IReadOnlyList<ChunkHit>? RetrievedChunks = null, VerificationReport? Verification = null);
 
 public sealed record VerificationReport(
-    bool Grounded, IReadOnlyList<string> UnsupportedClaims, int InvalidCitations, bool LowConfidence);
+    bool Grounded, IReadOnlyList<string> UnsupportedClaims, int InvalidCitations, bool LowConfidence,
+    string? SkippedReason = null);
 
 public sealed record ThreadSummary(
     Guid ThreadId, DateTime CreatedAt, IReadOnlyList<ThreadMessage> Messages, string? Title = null);

@@ -135,6 +135,10 @@ class UnsupportedClaim(RootModel[str]):
     root: Annotated[str, Field(max_length=500)]
 
 
+class SkippedReason(StrEnum):
+    budget_exceeded = "budget_exceeded"
+
+
 class VerificationReport(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -145,6 +149,7 @@ class VerificationReport(BaseModel):
     ]
     invalid_citations: Annotated[int, Field(alias="invalidCitations", ge=0)]
     low_confidence: Annotated[bool, Field(alias="lowConfidence")]
+    skipped_reason: Annotated[SkippedReason | None, Field(alias="skippedReason")] = None
 
 
 class Role(StrEnum):
@@ -170,18 +175,6 @@ class Thread(BaseModel):
     created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
     title: Annotated[str | None, Field(max_length=200)] = None
     messages: list[Message]
-
-
-class Usage(BaseModel):
-    model_config = ConfigDict(
-        populate_by_name=True,
-    )
-    input_tokens: Annotated[int, Field(alias="inputTokens", ge=0)]
-    output_tokens: Annotated[int, Field(alias="outputTokens", ge=0)]
-    cached_input_tokens: Annotated[int | None, Field(alias="cachedInputTokens", ge=0)] = None
-    model_calls: Annotated[int, Field(alias="modelCalls", ge=0)]
-    tool_calls: Annotated[int | None, Field(alias="toolCalls", ge=0)] = None
-    estimated_cost_usd: Annotated[float | None, Field(alias="estimatedCostUsd", ge=0.0)] = None
 
 
 class Expand(StrEnum):
@@ -342,6 +335,15 @@ class Token(BaseModel):
     data: Data5 | None = None
 
 
+class ModelTierUsage(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
+    input_tokens: Annotated[int, Field(alias="inputTokens", ge=0)]
+    output_tokens: Annotated[int, Field(alias="outputTokens", ge=0)]
+    model_calls: Annotated[int, Field(alias="modelCalls", ge=0)]
+
+
 class NodeName(RootModel[str]):
     root: Annotated[
         str,
@@ -399,38 +401,26 @@ class ChunkHit(BaseModel):
     supersedes: Annotated[list[Supersede] | None, Field(max_length=20)] = None
 
 
-class RunResult(BaseModel):
+class TierUsage(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    fast: ModelTierUsage | None = None
+    reasoning: ModelTierUsage | None = None
+
+
+class Usage(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    run_id: Annotated[UUID, Field(alias="runId")]
-    thread_id: Annotated[UUID, Field(alias="threadId")]
-    status: Status1
-    answer: str
-    citations: Annotated[list[Citation], Field(max_length=50)]
-    route: Route1 | None = None
-    groundedness: Annotated[
-        float | None,
-        Field(
-            description="Verifier score, 0 to 1, when the verify node ran.",
-            ge=0.0,
-            le=1.0,
-        ),
-    ] = None
-    verification: Annotated[VerificationReport | None, Field(title="VerificationReport")] = None
-    retrieved_chunks: Annotated[
-        list[ChunkHit] | None, Field(alias="retrievedChunks", max_length=50)
-    ] = None
-    usage: Usage
-    duration_ms: Annotated[int | None, Field(alias="durationMs", ge=0)] = None
-    trace_id: Annotated[
-        str,
-        Field(
-            alias="traceId",
-            description="W3C trace id of the run; also the Langfuse trace id (ADR-011).",
-            pattern="^[0-9a-f]{32}$",
-        ),
-    ]
+    input_tokens: Annotated[int, Field(alias="inputTokens", ge=0)]
+    output_tokens: Annotated[int, Field(alias="outputTokens", ge=0)]
+    cached_input_tokens: Annotated[int | None, Field(alias="cachedInputTokens", ge=0)] = None
+    model_calls: Annotated[int, Field(alias="modelCalls", ge=0)]
+    tool_calls: Annotated[int | None, Field(alias="toolCalls", ge=0)] = None
+    tiers: Annotated[TierUsage | None, Field(title="TierUsage")] = None
+    estimated_cost_usd: Annotated[float | None, Field(alias="estimatedCostUsd", ge=0.0)] = None
 
 
 class GetChunkOutput(BaseModel):
@@ -601,12 +591,38 @@ class RetrievalResults(BaseModel):
     data: Data3 | None = None
 
 
-class RunCompleted(BaseModel):
+class RunResult(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    type: Literal["run.completed"] | None = None
-    data: RunResult | None = None
+    run_id: Annotated[UUID, Field(alias="runId")]
+    thread_id: Annotated[UUID, Field(alias="threadId")]
+    status: Status1
+    answer: str
+    citations: Annotated[list[Citation], Field(max_length=50)]
+    route: Route1 | None = None
+    groundedness: Annotated[
+        float | None,
+        Field(
+            description="Verifier score, 0 to 1, when the verify node ran.",
+            ge=0.0,
+            le=1.0,
+        ),
+    ] = None
+    verification: Annotated[VerificationReport | None, Field(title="VerificationReport")] = None
+    retrieved_chunks: Annotated[
+        list[ChunkHit] | None, Field(alias="retrievedChunks", max_length=50)
+    ] = None
+    usage: Usage
+    duration_ms: Annotated[int | None, Field(alias="durationMs", ge=0)] = None
+    trace_id: Annotated[
+        str,
+        Field(
+            alias="traceId",
+            description="W3C trace id of the run; also the Langfuse trace id (ADR-011).",
+            pattern="^[0-9a-f]{32}$",
+        ),
+    ]
 
 
 class RunEvent2(NodeStarted):
@@ -658,6 +674,14 @@ class RunEvent4(RetrievalResults):
     ]
     ts: AwareDatetime
     data: Data3
+
+
+class RunCompleted(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
+    type: Literal["run.completed"] | None = None
+    data: RunResult | None = None
 
 
 class RunEvent7(RunCompleted):

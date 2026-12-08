@@ -102,3 +102,19 @@ If the LLM is unavailable, return the raw retrieved chunks without a generated a
 
 ### 5. Blue-Green Indexing
 Create a new index alongside the existing one. Once the new index is fully populated and validated, swap the search client to point to the new index. Delete the old index.
+
+## Python agent failure modes
+
+| Condition | Handling | Outcome |
+|---|---|---|
+| Transient transport error, 429 or selected 5xx | LangGraph retries the node once with backoff | The API emits `run.failed` with `upstream_unavailable` if it remains unavailable |
+| Node or whole-run timeout | Cancel the pending operation and release the run slot | The API finishes with `upstream_unavailable` |
+| Graph exceeds the recursion guard or generation budget | Stop before an additional generation call | The API emits `budget_exceeded` |
+| Budget exhausted after generation | Skip the verifier and mark the report as low confidence | The checked citations and generation remain available |
+| Explicit cancellation or stream disconnect | Cancel the task and emit a terminal event | `run_cancelled` |
+
+Configure `AGENT_NODE_TIMEOUT_SECONDS`, `AGENT_RUN_TIMEOUT_SECONDS`,
+`AGENT_TOKEN_BUDGET` and `AGENT_COST_BUDGET_USD` on the agent.
+Token usage records the counts reported by the provider for each tier.
+Optional per-million input and output rates estimate cost. Local model runs
+have no provider charge.
