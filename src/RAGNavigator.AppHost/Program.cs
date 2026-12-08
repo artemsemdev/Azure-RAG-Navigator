@@ -62,6 +62,8 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
     .WithHttpEndpoint(name: "http")
     .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
     .WithHttpHealthCheck("/health");
+if (builder.Configuration.GetValue("Features:ContextualRetrieval", false))
+    knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
 foreach (var setting in new[] { "Strategy", "TokenizerPath", "TargetTokens", "OverlapTokens" })
 {
     if (builder.Configuration[$"Chunking:{setting}"] is { } value)

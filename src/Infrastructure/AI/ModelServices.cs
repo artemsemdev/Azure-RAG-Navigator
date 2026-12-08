@@ -21,7 +21,7 @@ namespace RAGNavigator.Infrastructure.AI;
 internal static class ModelServices
 {
     internal const string Reasoning = "chat-reasoning";
-    private const string Fast = "chat-fast";
+    internal const string Fast = "chat-fast";
     internal const string Embeddings = "embeddings";
     private const string OllamaClient = "ollama";
     private const string AzureClient = "azure-openai";

@@ -33,7 +33,14 @@ public static class DependencyInjection
         {
             services.AddPostgresKnowledge(connectionString, ownsIngestion);
             if (ownsIngestion)
+            {
                 services.AddConfiguredChunker(configuration);
+                if (configuration.GetValue<bool>("Features:ContextualRetrieval"))
+                {
+                    services.AddSingleton<IChunkContextGenerator, ModelChunkContextGenerator>();
+                    services.AddSingleton<IChunkContextCache, PostgresChunkContextCache>();
+                }
+            }
             services.AddBaseline(configuration);
             if (configuration.GetValue<bool>("Features:Reranker"))
             {
