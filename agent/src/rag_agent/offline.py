@@ -8,6 +8,7 @@ from pydantic import BaseModel
 class OfflineChatModel(GenericFakeChatModel):
     def structured_reply[T: BaseModel](self, schema: type[T], messages: list[BaseMessage]) -> T:
         user_text = messages[-1].text
+        payload: dict[str, object] = {}
         match schema.__name__:
             case "AnswerWithCitations":
                 _, _, source_json = user_text.partition("\nEvidence (JSON): ")
