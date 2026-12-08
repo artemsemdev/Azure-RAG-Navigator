@@ -34,3 +34,12 @@ query once and retrieves again. The default allows two retrieval attempts.
 After the final unsuccessful grade it finalizes an insufficient-evidence
 response. Run state records the number of attempts and the count of relevant
 hits.
+
+## Verification
+
+The verifier checks citation identity against the graded chunks, confirms
+quotes occur in the corresponding excerpt, and uses the fast model to judge
+the surviving evidence. The graph regenerates once after a failed verification
+when evidence was cited or an invalid citation was attempted. The additive
+`verification` field records the verdict, unsupported claims, invalid citation
+count and low confidence when the second verification fails.

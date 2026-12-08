@@ -26,19 +26,25 @@ def generate_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[Agen
         chunks = state.get("graded_chunks", state.get("retrieved_chunks", []))
         if not chunks:
             return {"answer": INSUFFICIENT_CONTEXT, "citations": []}
+        feedback = state.get("verification")
         messages = ANSWER_PROMPT.format_messages(
             question=json.dumps(state.get("question", ""), ensure_ascii=False),
             evidence=evidence(chunks),
+            feedback=json.dumps(
+                [claim.root for claim in feedback.unsupported_claims] if feedback else []
+            ),
         )
         result = await ask(model, AnswerWithCitations, messages)
         hits = {chunk.chunk_id: chunk for chunk in chunks}
         citations: dict[str, Citation] = {}
         paragraphs: list[str] = []
+        invalid_citations = 0
         for claim in result.value.claims:
             markers: list[str] = []
             for chunk_id in dict.fromkeys(claim.chunk_ids):
                 hit = hits.get(chunk_id)
                 if hit is None or not hit.content.strip():
+                    invalid_citations += 1
                     continue
                 if chunk_id not in citations:
                     if len(citations) >= 50:
@@ -59,6 +65,7 @@ def generate_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[Agen
         return {
             "answer": "\n\n".join(paragraphs) or INSUFFICIENT_CONTEXT,
             "citations": list(citations.values()),
+            "invalid_citations": invalid_citations,
             "usage": tally(state.get("usage"), result.usage),
         }
 

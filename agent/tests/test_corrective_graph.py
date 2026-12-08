@@ -54,6 +54,8 @@ async def test_corrective_loop_is_bounded(
     grades: list[str], expected_attempts: int, answered: bool
 ) -> None:
     knowledge = Knowledge()
+    if answered:
+        grades = [*grades, '{"grounded":true,"unsupported_claims":[]}']
     fast = GenericFakeChatModel(messages=iter(grades))
     reasoning = GenericFakeChatModel(
         messages=iter(
