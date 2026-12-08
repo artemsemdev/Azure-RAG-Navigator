@@ -123,10 +123,12 @@ if (builder.Configuration.GetValue("Features:Reranker", false))
 
 var reasoning = builder.Configuration["MODEL_CHAT_REASONING"] ?? "qwen3:4b";
 var fast = builder.Configuration["MODEL_CHAT_FAST"] ?? "qwen3:4b";
+var agentReasoning = builder.Configuration["MODEL_CHAT_REASONING"] ?? "qwen3:8b";
 var embeddings = builder.Configuration["MODEL_EMBEDDINGS"] ?? "qwen3-embedding:0.6b";
 web.WithEnvironment("MODEL_CHAT_REASONING", reasoning)
     .WithEnvironment("MODEL_CHAT_FAST", fast)
     .WithEnvironment("MODEL_EMBEDDINGS", embeddings);
+agent.WithEnvironment("MODEL_CHAT_REASONING", agentReasoning).WithEnvironment("MODEL_CHAT_FAST", fast);
 knowledgeService.WithEnvironment("MODEL_EMBEDDINGS", embeddings)
     .WithEnvironment("MODEL_CHAT_FAST", fast);
 
@@ -137,7 +139,7 @@ if (builder.Configuration.GetValue("Ollama:UseContainer", OperatingSystem.IsLinu
         .WithDataVolume();
     ollama.WithEndpoint(ollama.Resource.PrimaryEndpoint.EndpointName, endpoint => endpoint.TargetHost = "127.0.0.1");
 
-    foreach (var model in new[] { reasoning, fast, embeddings }.Distinct(StringComparer.Ordinal))
+    foreach (var model in new[] { reasoning, agentReasoning, fast, embeddings }.Distinct(StringComparer.Ordinal))
         ollama.AddModel(model);
 
     agent.WithEnvironment("OLLAMA_ENDPOINT", ollama.Resource.PrimaryEndpoint);
