@@ -11,8 +11,10 @@ dependencies = [
   "langchain-openai>=1,<2",
   "langfuse>=3,<5",
   "langgraph>=1,<2",
+  "langgraph-checkpoint-postgres>=3,<5",
   "opentelemetry-exporter-otlp-proto-http>=1.38,<2",
   "opentelemetry-instrumentation-fastapi>=0.59b0,<1",
+  "psycopg[binary,pool]>=3.2,<4",
   "pydantic-settings>=2,<3",
   "uvicorn>=0.40,<1",
 ]

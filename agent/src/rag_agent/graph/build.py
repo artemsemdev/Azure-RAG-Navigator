@@ -1,10 +1,12 @@
 from typing import Literal
 
 from langchain_core.language_models import BaseChatModel
+from langgraph.checkpoint.base import BaseCheckpointSaver  # pyright: ignore[reportMissingTypeStubs]
 from langgraph.graph import END, START, StateGraph  # pyright: ignore[reportMissingTypeStubs]
 from langgraph.graph.state import CompiledStateGraph  # pyright: ignore[reportMissingTypeStubs]
 
 from rag_agent.graph.state import AgentState
+from rag_agent.nodes.contextualize import contextualize_node
 from rag_agent.nodes.corrective import grade_node, rewrite_node
 from rag_agent.nodes.finalize import finalize
 from rag_agent.nodes.generate import generate_node
@@ -37,6 +39,7 @@ def build_agent_graph(
     min_relevant: int = 1,
     max_attempts: int = 2,
     route_queries: bool = False,
+    checkpointer: BaseCheckpointSaver[str] | None = None,
 ) -> CompiledStateGraph[AgentState, None, AgentState, AgentState]:
     search = retrieve_node(knowledge)
     answer = generate_node(reasoning)
@@ -51,20 +54,31 @@ def build_agent_graph(
     graph.add_node("retrieve", retrieve, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
     graph.add_node("generate", generate, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
     graph.add_node("finalize", finalize, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+    retrieve_start: Literal["retrieve", "contextualize"] = "retrieve"
+    if fast is not None and checkpointer is not None:
+        rewrite_follow_up = contextualize_node(fast)
+
+        async def contextualize(state: AgentState) -> AgentState:
+            return await rewrite_follow_up(state)
+
+        graph.add_node("contextualize", contextualize, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+        graph.add_edge("contextualize", "retrieve")
+        retrieve_start = "contextualize"
+
     if fast is not None and route_queries:
         classify = route_node(fast)
 
         async def route(state: AgentState) -> AgentState:
             return await classify(state)
 
-        def after_route(state: AgentState) -> Literal["retrieve", "finalize"]:
-            return "retrieve" if state.get("intent") == "knowledge_question" else "finalize"
+        def after_route(state: AgentState) -> Literal["retrieve", "contextualize", "finalize"]:
+            return retrieve_start if state.get("intent") == "knowledge_question" else "finalize"
 
         graph.add_node("route", route, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
         graph.add_edge(START, "route")
         graph.add_conditional_edges("route", after_route)
     else:
-        graph.add_edge(START, "retrieve")
+        graph.add_edge(START, retrieve_start)
     if fast is None:
         graph.add_edge("retrieve", "generate")
         graph.add_edge("generate", "finalize")
@@ -107,4 +121,4 @@ def build_agent_graph(
         graph.add_edge("generate", "verify")
         graph.add_conditional_edges("verify", after_verification)
     graph.add_edge("finalize", END)
-    return graph.compile()  # pyright: ignore[reportUnknownMemberType]
+    return graph.compile(checkpointer=checkpointer)  # pyright: ignore[reportUnknownMemberType]

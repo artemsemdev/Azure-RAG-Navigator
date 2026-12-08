@@ -1,0 +1,148 @@
+import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+from psycopg import AsyncConnection, conninfo
+from psycopg.rows import DictRow, dict_row
+from psycopg_pool import AsyncConnectionPool
+
+from rag_agent.api import contracts
+from rag_agent.api.contracts import Thread
+
+_KEYS = {
+    "host": "host",
+    "port": "port",
+    "database": "dbname",
+    "username": "user",
+    "password": "password",
+}
+_PAIR = re.compile(r'\s*([^=;]+)=(?:"((?:[^"]|"")*)"|([^;]*))(?:;|$)')
+
+
+def postgres_conninfo(value: str) -> str:
+    if value.startswith(("postgresql://", "postgres://")):
+        return value
+    properties: dict[str, str] = {}
+    position = 0
+    while position < len(value):
+        item = _PAIR.match(value, position)
+        if item is None:
+            raise ValueError("Invalid checkpoints connection configuration.")
+        key = item.group(1).strip().lower()
+        if key in _KEYS:
+            quoted, plain = item.group(2, 3)
+            properties[_KEYS[key]] = (
+                quoted.replace('""', '"') if quoted is not None else plain.strip()
+            )
+        position = item.end()
+    if not properties.get("dbname") or not properties.get("host"):
+        raise ValueError("The checkpoints connection requires a host and database.")
+    return conninfo.make_conninfo(**properties)
+
+
+class ThreadStore:
+    def __init__(self, pool: AsyncConnectionPool[AsyncConnection[DictRow]] | None = None) -> None:
+        self._pool = pool
+        self._threads: dict[UUID, tuple[str, Thread]] = {}
+
+    async def create(self, owner: str) -> Thread:
+        thread = Thread(thread_id=uuid4(), created_at=datetime.now(UTC), messages=[])
+        if self._pool is None:
+            self._threads[thread.thread_id] = (owner, thread)
+        else:
+            async with self._pool.connection() as conn:
+                await conn.execute(
+                    "INSERT INTO agent_thread (thread_id, owner, created_at) VALUES (%s, %s, %s)",
+                    (thread.thread_id, owner, thread.created_at),
+                )
+        return thread
+
+    async def get(self, owner: str, thread_id: UUID) -> Thread | None:
+        if self._pool is None:
+            saved = self._threads.get(thread_id)
+            return saved[1].model_copy() if saved is not None and saved[0] == owner else None
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                "SELECT thread_id, created_at, title FROM agent_thread "
+                "WHERE thread_id=%s AND owner=%s",
+                (thread_id, owner),
+            )
+            row = await result.fetchone()
+        return Thread.model_validate({**row, "messages": []}) if row is not None else None
+
+    async def list(self, owner: str) -> list[Thread]:
+        if self._pool is None:
+            own = [thread.model_copy() for key, thread in self._threads.values() if key == owner]
+            return sorted(own, key=lambda thread: thread.created_at, reverse=True)[:100]
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                "SELECT thread_id, created_at, title FROM agent_thread WHERE owner=%s "
+                "ORDER BY created_at DESC, thread_id DESC LIMIT 100",
+                (owner,),
+            )
+            rows = await result.fetchall()
+        return [Thread.model_validate({**row, "messages": []}) for row in rows]
+
+    async def set_title(self, owner: str, thread_id: UUID, question: str) -> None:
+        title = " ".join(question.split())[:200]
+        if self._pool is None:
+            saved = self._threads.get(thread_id)
+            if saved is not None and saved[0] == owner and saved[1].title is None:
+                saved[1].title = title
+        else:
+            async with self._pool.connection() as conn:
+                await conn.execute(
+                    "UPDATE agent_thread SET title=%s "
+                    "WHERE thread_id=%s AND owner=%s AND title IS NULL",
+                    (title, thread_id, owner),
+                )
+
+
+@asynccontextmanager
+async def open_thread_store(
+    connection: str | None,
+) -> AsyncIterator[tuple[ThreadStore, AsyncPostgresSaver | InMemorySaver]]:
+    if connection is None:
+        yield ThreadStore(), InMemorySaver()
+        return
+
+    # Database content may select only known contract types during deserialization.
+    allowed = [
+        (value.__module__, value.__name__)
+        for value in vars(contracts).values()
+        if isinstance(value, type) and value.__module__ == contracts.__name__
+    ]
+    serializer = JsonPlusSerializer(allowed_msgpack_modules=allowed)
+    async with AsyncConnectionPool[AsyncConnection[DictRow]](
+        postgres_conninfo(connection),
+        open=False,
+        min_size=1,
+        max_size=5,
+        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+    ) as pool:
+        await pool.wait(timeout=10)
+        checkpointer = AsyncPostgresSaver(pool, serde=serializer)
+        async with pool.connection() as conn:
+            await conn.execute("SELECT pg_advisory_lock(621108947)")
+            try:
+                await checkpointer.setup()
+                await conn.execute("""
+                    CREATE TABLE IF NOT EXISTS agent_thread (
+                        thread_id uuid PRIMARY KEY,
+                        owner text NOT NULL,
+                        created_at timestamptz NOT NULL,
+                        title text
+                    )
+                    """)
+                await conn.execute("""
+                    CREATE INDEX IF NOT EXISTS agent_thread_owner
+                        ON agent_thread (owner, created_at DESC)
+                    """)
+            finally:
+                await conn.execute("SELECT pg_advisory_unlock(621108947)")
+        yield ThreadStore(pool), checkpointer
