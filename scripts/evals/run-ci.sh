@@ -117,6 +117,7 @@ if [[ "$kind" != retrieval ]]; then
     profile=()
     if [[ ${EVAL_WITH_JUDGE:-false} != true ]]; then profile+=(--deterministic-only); fi
     if [[ "$kind" == smoke ]]; then profile+=(--ci-smoke); fi
+    if [[ -n ${EVAL_CONCURRENCY:-} ]]; then profile+=(--concurrency "$EVAL_CONCURRENCY"); fi
     uv run --project agent --locked python -m evals.sync_dataset ${reviewed[@]+"${reviewed[@]}"}
     uv run --project agent --locked python -m evals.run_experiment --target agentic --prefix "ci-${GITHUB_RUN_ID:-local}" \
         --aspire-dev-tls --split "${EVAL_SPLIT:-test}" --output "$output/agentic.json" ${profile[@]+"${profile[@]}"} ${reviewed[@]+"${reviewed[@]}"}

@@ -192,6 +192,16 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 },
             }
         )
+        if judge is None:
+            # Without the local judge, keep what a reviewer needs to score the answer.
+            report_rows[-1]["review_input"] = {
+                "question": input_row["question"],
+                "history": input_row.get("history", []),
+                "reference": input_row["reference_answer"],
+                "answer": item.output["answer"],
+                "status": item.output.get("status"),
+                "should_refuse": not input_row["expected_sources"],
+            }
     return {
         "metadata": metadata,
         "experiment": result.run_name,
