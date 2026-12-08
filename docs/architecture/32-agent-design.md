@@ -24,3 +24,13 @@ converts the chunk IDs to numbered citations using Knowledge metadata and
 renders each supported claim. Finalization appends the turn to message state.
 An empty context or an answer without usable citations produces the fixed
 insufficient-evidence response.
+
+
+## Corrective retrieval
+
+With a fast model configured, the graph grades retrieved hits in parallel. When
+fewer than the required hits support the question, it rewrites the standalone
+query once and retrieves again. The default allows two retrieval attempts.
+After the final unsuccessful grade it finalizes an insufficient-evidence
+response. Run state records the number of attempts and the count of relevant
+hits.
