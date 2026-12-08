@@ -64,6 +64,7 @@ wait_for_url() {
         sleep 2
     done
     printf 'Timed out waiting for %s\n' "$1" >&2
+    aspire logs "$1" --apphost "$apphost" --non-interactive > "$output/$1.log" 2>&1 || true
     return 1
 }
 
