@@ -13,6 +13,7 @@ public static class ChatEndpoints
     public static void MapChatEndpoints(this WebApplication app, EndpointAuthOptions endpointAuth)
     {
         var debugEnabled = app.Configuration.GetValue("Security:DebugModeEnabled", app.Environment.IsDevelopment());
+        var offline = string.Equals(app.Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
         var chatApiKey = app.Configuration.GetValue<string>("Security:ChatApiKey") ?? "";
         var requireChatApiKey = app.Configuration.GetValue("Security:RequireChatApiKey", false);
 
@@ -65,7 +66,7 @@ public static class ChatEndpoints
                 };
             }
 
-            return TypedResults.Ok(response);
+            return TypedResults.Ok(offline ? response with { Mode = "offline" } : response);
         })
         .RequireRateLimiting("chat")
         .WithTags("Chat")

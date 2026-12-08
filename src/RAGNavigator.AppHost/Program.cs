@@ -6,6 +6,24 @@ using RAGNavigator.Knowledge.Search.Postgres;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
+var mode = builder.Configuration["RAGNAV_MODE"] ?? builder.Configuration["Parameters:runtime-mode"];
+if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
+{
+    builder.AddProject<Projects.RAGNavigator_Web>("web")
+        .WithEnvironment("RAGNAV_MODE", "offline")
+        .WithHttpEndpoint(name: "http")
+        .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
+        .WithHttpHealthCheck("/health");
+    builder.AddProject<Projects.RAGNavigator_Knowledge_Service>("knowledge-service")
+        .WithEnvironment("RAGNAV_MODE", "offline")
+        .WithHttpEndpoint(name: "http")
+        .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
+        .WithHttpHealthCheck("/health");
+
+    await builder.Build().RunAsync();
+    return;
+}
+
 var adminKey = builder.AddParameter(
     "local-admin-key",
     new GenerateParameterDefault { MinLength = 32 },

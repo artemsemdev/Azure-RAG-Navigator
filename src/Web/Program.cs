@@ -19,6 +19,7 @@ builder.Services.AddRazorPages();
 builder.Services.AddOpenApi(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
 builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+var offline = string.Equals(builder.Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
 var useAzure = builder.Configuration["Runtime:Profile"] switch
 {
     null or "local" => false,
@@ -26,7 +27,9 @@ var useAzure = builder.Configuration["Runtime:Profile"] switch
     _ => throw new InvalidOperationException("Runtime:Profile must be local or azure.")
 };
 
-if (useAzure)
+if (offline)
+    builder.Services.AddOfflineServices(builder.Configuration);
+else if (useAzure)
     builder.Services.AddRAGNavigatorServices(builder.Configuration);
 else
     builder.Services.AddLocalModelServices(builder.Configuration,
@@ -77,7 +80,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapChatEndpoints(endpointAuth);
-app.MapIndexEndpoints(endpointAuth);
+app.MapIndexEndpoints(endpointAuth, offline);
 app.Run();
 
 // Required for WebApplicationFactory<Program> in integration tests

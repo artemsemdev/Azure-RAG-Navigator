@@ -10,11 +10,12 @@ namespace RAGNavigator.Web.Endpoints;
 
 public static class IndexEndpoints
 {
-    public static void MapIndexEndpoints(this WebApplication app, EndpointAuthOptions endpointAuth)
+    public static void MapIndexEndpoints(this WebApplication app, EndpointAuthOptions endpointAuth, bool offline)
     {
         var adminKey = app.Configuration.GetValue<string>("Security:AdminApiKey") ?? "";
 
-        app.MapIngestionEndpoints(endpointAuth, adminKey);
+        if (!offline)
+            app.MapIngestionEndpoints(endpointAuth, adminKey);
 
         app.MapGet("/api/index/documents", async Task<Results<Ok<IReadOnlyList<SourceDocument>>, ProblemHttpResult>> (
             [FromServices] ISearchIndexService? indexService,

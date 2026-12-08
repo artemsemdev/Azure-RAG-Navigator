@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using OpenTelemetry.Metrics;
@@ -6,6 +7,7 @@ using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Observability;
 using RAGNavigator.Knowledge.Service.Mcp;
+using RAGNavigator.Knowledge.Services;
 using RAGNavigator.ServiceDefaults;
 
 namespace RAGNavigator.Knowledge.Service;
@@ -26,10 +28,18 @@ public static class Program
             .AddScheme<AuthenticationSchemeOptions, LocalMcpAuthentication>(LocalMcpAuthentication.SchemeName, _ => { });
         builder.Services.AddAuthorizationBuilder().AddPolicy("mcp", policy =>
             policy.AddAuthenticationSchemes(LocalMcpAuthentication.SchemeName).RequireAuthenticatedUser());
-        builder.Services.AddLocalModelServices(builder.Configuration);
-        builder.Services.AddSingleton<DocumentFolderResolver>();
-        builder.Services.AddSingleton<IngestionQueue>();
-        builder.Services.AddHostedService(services => services.GetRequiredService<IngestionQueue>());
+        var offline = string.Equals(builder.Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
+        if (offline)
+        {
+            builder.Services.AddOfflineServices(builder.Configuration);
+        }
+        else
+        {
+            builder.Services.AddLocalModelServices(builder.Configuration);
+            builder.Services.AddSingleton<DocumentFolderResolver>();
+            builder.Services.AddSingleton<IngestionQueue>();
+            builder.Services.AddHostedService(services => services.GetRequiredService<IngestionQueue>());
+        }
 
         var app = builder.Build();
         app.UseExceptionHandler();
@@ -38,6 +48,19 @@ public static class Program
         app.UseAuthorization();
         app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp"), branch =>
             branch.Use(LocalMcpAuthentication.LimitRequestAsync));
+        if (offline)
+        {
+            app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp") && !IsLoopback(context), branch =>
+                branch.Run(context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                }));
+            app.MapMcp("/mcp");
+            await app.RunAsync();
+            return;
+        }
+
         app.MapMcp("/mcp").RequireAuthorization("mcp");
         app.MapBaselineEvaluation();
 
@@ -80,6 +103,16 @@ public static class Program
         });
 
         await app.RunAsync();
+    }
+
+    private static bool IsLoopback(HttpContext context)
+    {
+        if (context.Connection.RemoteIpAddress is { } remote && !IPAddress.IsLoopback(remote))
+            return false;
+
+        var host = context.Request.Host.Host;
+        return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||
+            IPAddress.TryParse(host.Trim('[', ']'), out var address) && IPAddress.IsLoopback(address);
     }
 }
 

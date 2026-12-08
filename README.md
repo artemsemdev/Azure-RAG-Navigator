@@ -209,6 +209,13 @@ The dashboard collects OpenTelemetry logs, traces and metrics. The Web resource
 reports readiness at `/health` and liveness at `/alive`. Aspire generates the
 local indexing key in the AppHost user secrets on first run.
 
+For a run without Docker, Ollama or credentials, start
+`RAGNAV_MODE=offline aspire run`. The two local services load the sample and
+architecture documents into an in-memory BM25 index. MCP searches the local
+corpus, and Web labels its canned answers with `mode: offline`.
+The corpus is loaded at startup, so the reindex action is unavailable in
+this profile.
+
 The `local` profile uses Ollama for chat and embeddings. On macOS, start Ollama
 on the host, run `ollama pull qwen3:4b` and `ollama pull qwen3-embedding:0.6b`,
 and optionally set `OLLAMA_ENDPOINT` (default `http://127.0.0.1:11434`). On

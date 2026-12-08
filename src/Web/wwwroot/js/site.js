@@ -28,7 +28,7 @@
         }
     });
 
-    btnReindex.addEventListener('click', () => {
+    btnReindex?.addEventListener('click', () => {
         if (!isProcessing) reindex();
     });
 
