@@ -1,6 +1,7 @@
 from typing import Literal
 
 from langchain_core.language_models import BaseChatModel
+from langchain_core.prompts import ChatPromptTemplate
 from langgraph.checkpoint.base import BaseCheckpointSaver  # pyright: ignore[reportMissingTypeStubs]
 from langgraph.graph import END, START, StateGraph  # pyright: ignore[reportMissingTypeStubs]
 from langgraph.graph.state import CompiledStateGraph  # pyright: ignore[reportMissingTypeStubs]
@@ -18,6 +19,7 @@ from rag_agent.nodes.plan import fuse_node, plan_node, search_plan_node, should_
 from rag_agent.nodes.retrieve import SearchKnowledge, retrieve_node
 from rag_agent.nodes.route import route_node
 from rag_agent.nodes.verify import verify_node
+from rag_agent.prompts.answer import ANSWER_PROMPT
 
 type CompiledAgent = CompiledStateGraph[AgentState, None, AgentState, AgentState]
 
@@ -56,9 +58,10 @@ def build_agent_graph(
     context_per_source: int = 2,
     context_expand: Expand = Expand.none,
     context_compress: bool = False,
+    answer_prompt: ChatPromptTemplate = ANSWER_PROMPT,
 ) -> CompiledStateGraph[AgentState, None, AgentState, AgentState]:
     search = retrieve_node(knowledge, top)
-    answer = generate_node(reasoning)
+    answer = generate_node(reasoning, answer_prompt)
 
     async def retrieve(state: AgentState) -> AgentState:
         return await search(state)

@@ -15,6 +15,12 @@ From the repository root, validate locally with `uv run --project agent --locked
 
 Before adding an example, verify the expected files and reference answer against the indexed corpus, assign the split before running experiments, and use fictitious data for guard cases. Give each example a stable ID. A multi-source item needs distinct documents. Include the prior user and assistant turns for follow-ups. When changing the meaning of an existing test set, create a new dataset version so old result reports can be reproduced.
 
+## Run the comparison locally
+
+Start the local Aspire profile with `Features__LlmOps=true` and `AGENT_DEBUG=true`. Ingest the repository corpus in Knowledge and use the same local chat and embedding models for both targets. Set `EVAL_AGENT_ENDPOINT`, `AGENT_API_TOKEN`, `EVAL_KNOWLEDGE_ENDPOINT`, and `KNOWLEDGE_MCP_TOKEN` to the loopback services and their local tokens. Set `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_MASK_SALT`, `MODEL_CHAT_REASONING`, `MODEL_CHAT_FAST`, and `MODEL_EMBEDDINGS` to the values used by the local services. Run `make eval`. Set `EVAL_OPTIONS=--aspire-dev-tls` only for the loopback Aspire development certificate. `EVAL_SPLIT=dev` selects the development split.
+
+The reports include the dataset checksum, model names, git revision, scalar scores, slice aggregates, and experiment trace IDs. The Baseline intentionally receives the final question alone. Agentic replays the prior user turns through its thread API. Token counts exclude judge calls and replayed prior turns. `uv run --project agent --locked python -m evals.calibrate_judge --output evals/results/qwen3-4b-judge-calibration.json` checks the local judge against the 15 reference-labelled cases.
+
 ## Ranked retrieval
 
 Run `uv run --project agent --locked python -m evals.retrieval_eval --split all --output evals/results/retrieval-v1.json` with the local Knowledge endpoint and MCP token configured. The harness directly requests 50 ranked chunk identities via `search_knowledge_base` in metadata-only mode. It aggregates relevance by source and section, so repeated chunks from a section receive credit once. Follow-up queries use the previous user question plus the final question. `--suggest` includes ungraded candidate headings for a reviewer.

@@ -64,3 +64,5 @@ terraform.rc
 .cache/
 docs/diagrams/html/
 _site/
+
+/evals/**/__pycache__/

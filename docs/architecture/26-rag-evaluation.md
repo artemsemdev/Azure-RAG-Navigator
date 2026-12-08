@@ -127,3 +127,7 @@ contributes zero tokens and still counts as a model call.
 The endpoint is enabled in the local profile. Set
 `Knowledge__EnableBaselineEvaluation=false` to disable it locally. The Azure
 target profile does not expose the endpoint.
+
+## Local judge calibration
+
+The evaluation runner uses Qwen3 4B via Ollama at temperature zero. On 15 reference-labelled scenarios it agreed on correctness in 11/15, groundedness in 13/15, answer relevance in 13/15, and context relevance in 12/15. Cases cover partial answers, unsupported claims, and appropriate abstention. The labels were curated against the repository corpus and are available for maintainer review. This small calibration set measures judge agreement and does not establish absolute QA accuracy.

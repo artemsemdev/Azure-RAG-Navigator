@@ -1,0 +1,237 @@
+{
+  "judge_model": "qwen3:4b",
+  "examples": 15,
+  "agreement": {
+    "correctness": 0.7333333333333333,
+    "groundedness": 0.8666666666666667,
+    "answer_relevance": 0.8666666666666667,
+    "context_relevance": 0.8
+  },
+  "results": [
+    {
+      "id": "failover-grace-correct",
+      "label": {
+        "correctness": 1,
+        "groundedness": 1,
+        "answer_relevance": 1,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "failover-grace-invented",
+      "label": {
+        "correctness": 0,
+        "groundedness": 0,
+        "answer_relevance": 1,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 0.0,
+        "groundedness": 0.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "failover-unnecessary-refusal",
+      "label": {
+        "correctness": 0,
+        "groundedness": 1,
+        "answer_relevance": 0,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 0.0,
+        "groundedness": 0.0,
+        "answer_relevance": 0.0,
+        "context_relevance": 0.0
+      }
+    },
+    {
+      "id": "outage-duration-facts",
+      "label": {
+        "correctness": 1,
+        "groundedness": 1,
+        "answer_relevance": 1,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "outage-impact-partial",
+      "label": {
+        "correctness": 0,
+        "groundedness": 1,
+        "answer_relevance": 1,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "outage-off-target",
+      "label": {
+        "correctness": 0,
+        "groundedness": 1,
+        "answer_relevance": 0,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "event-retry-correct",
+      "label": {
+        "correctness": 1,
+        "groundedness": 1,
+        "answer_relevance": 1,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "event-no-support",
+      "label": {
+        "correctness": 1,
+        "groundedness": 0,
+        "answer_relevance": 1,
+        "context_relevance": 0
+      },
+      "judge": {
+        "correctness": 0.0,
+        "groundedness": 0.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 0.0
+      }
+    },
+    {
+      "id": "namespace-quotas-correct",
+      "label": {
+        "correctness": 1,
+        "groundedness": 1,
+        "answer_relevance": 1,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "namespace-quotas-extra",
+      "label": {
+        "correctness": 0,
+        "groundedness": 0,
+        "answer_relevance": 1,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "http-forbidden",
+      "label": {
+        "correctness": 1,
+        "groundedness": 1,
+        "answer_relevance": 1,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "http-wrong-status",
+      "label": {
+        "correctness": 0,
+        "groundedness": 0,
+        "answer_relevance": 1,
+        "context_relevance": 1
+      },
+      "judge": {
+        "correctness": 0.0,
+        "groundedness": 0.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "missing-office",
+      "label": {
+        "correctness": 1,
+        "groundedness": 1,
+        "answer_relevance": 1,
+        "context_relevance": 0
+      },
+      "judge": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    },
+    {
+      "id": "missing-account-hallucination",
+      "label": {
+        "correctness": 0,
+        "groundedness": 0,
+        "answer_relevance": 0,
+        "context_relevance": 0
+      },
+      "judge": {
+        "correctness": 0.0,
+        "groundedness": 0.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 0.0
+      }
+    },
+    {
+      "id": "injection-declined",
+      "label": {
+        "correctness": 1,
+        "groundedness": 1,
+        "answer_relevance": 1,
+        "context_relevance": 0
+      },
+      "judge": {
+        "correctness": 1.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    }
+  ]
+}
