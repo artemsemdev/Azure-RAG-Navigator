@@ -8,7 +8,14 @@ mkdir -p "$output"
 output=$(cd "$output" && pwd)
 apphost=src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj
 export ASPIRE_CLI_TELEMETRY_OPTOUT=1 RAGNAV_MODE=local
-export Postgres__Persist=false Ollama__UseContainer=true Langfuse__Profile=ci
+export Postgres__Persist=false Langfuse__Profile=ci
+# CI pulls the models into the Ollama container. A laptop can reuse host Ollama
+# (Metal on macOS) with EVAL_HOST_OLLAMA=true; the models must already be pulled.
+if [[ ${EVAL_HOST_OLLAMA:-false} == true ]]; then
+    export Ollama__UseContainer=false OLLAMA_ENDPOINT=${OLLAMA_ENDPOINT:-http://127.0.0.1:11434}
+else
+    export Ollama__UseContainer=true
+fi
 export MODEL_EMBEDDINGS=qwen3-embedding:0.6b MODEL_TEMPERATURE=0 AGENT_DEBUG=true
 chat_model=qwen3:1.7b
 export Features__LlmOps=false
@@ -62,7 +69,9 @@ wait_for_url() {
 
 printf '%s\n' 'Waiting for Knowledge and Ollama'
 EVAL_KNOWLEDGE_ENDPOINT=$(wait_for_url knowledge-service /health)
-OLLAMA_ENDPOINT=$(wait_for_url ollama /api/tags)
+if [[ $Ollama__UseContainer == true ]]; then
+    OLLAMA_ENDPOINT=$(wait_for_url ollama /api/tags)
+fi
 export EVAL_KNOWLEDGE_ENDPOINT OLLAMA_ENDPOINT
 installed=false
 for ((attempt=0; attempt<180; attempt++)); do
@@ -86,7 +95,11 @@ for ((attempt=0; attempt<300; attempt++)); do
     sleep 2
 done
 [[ "$indexed" == true ]]
-uv run --project agent --locked python -m evals.retrieval_eval --split all --output "$output/retrieval.json"
+reviewed=()
+if [[ -n ${EVAL_REVIEWED_DATASET:-} ]]; then reviewed+=(--reviewed "$EVAL_REVIEWED_DATASET"); fi
+retrieval_split=all
+if [[ -n ${EVAL_REVIEWED_DATASET:-} ]]; then retrieval_split=${EVAL_SPLIT:-test}; fi
+uv run --project agent --locked python -m evals.retrieval_eval --split "$retrieval_split" --output "$output/retrieval.json" ${reviewed[@]+"${reviewed[@]}"}
 if [[ "$kind" != retrieval ]]; then
     LANGFUSE_HOST=$(wait_for_url langfuse /api/public/health)
     EVAL_AGENT_ENDPOINT=$(wait_for_url agent /health)
@@ -95,11 +108,9 @@ if [[ "$kind" != retrieval ]]; then
     profile=()
     if [[ ${EVAL_WITH_JUDGE:-false} != true ]]; then profile+=(--deterministic-only); fi
     if [[ "$kind" == smoke ]]; then profile+=(--ci-smoke); fi
-    reviewed=()
-    if [[ -n ${EVAL_REVIEWED_DATASET:-} ]]; then reviewed+=(--reviewed "$EVAL_REVIEWED_DATASET"); fi
-    uv run --project agent --locked python -m evals.sync_dataset "${reviewed[@]}"
+    uv run --project agent --locked python -m evals.sync_dataset ${reviewed[@]+"${reviewed[@]}"}
     uv run --project agent --locked python -m evals.run_experiment --target agentic --prefix "ci-${GITHUB_RUN_ID:-local}" \
-        --aspire-dev-tls --split "${EVAL_SPLIT:-test}" --output "$output/agentic.json" "${profile[@]}" "${reviewed[@]}"
+        --aspire-dev-tls --split "${EVAL_SPLIT:-test}" --output "$output/agentic.json" ${profile[@]+"${profile[@]}"} ${reviewed[@]+"${reviewed[@]}"}
     if [[ ${GITHUB_ACTIONS:-} == true ]]; then
         jq 'del(.dataset_run_id, .results[].trace_id)' "$output/agentic.json" > "$output/agentic.tmp"
         mv "$output/agentic.tmp" "$output/agentic.json"

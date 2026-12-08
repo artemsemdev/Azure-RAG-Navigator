@@ -35,6 +35,25 @@ VARIANTS: dict[str, dict[str, str]] = {
     "lifecycle-off": {"Postgres__RankLifecycle": "false"},
 }
 
+# Variants that change only what Knowledge returns. They are screened with the
+# fast retrieval harness before any of them is run through the agent and judge.
+RETRIEVAL_VARIANTS = {
+    "chunking-v2",
+    "contextual-retrieval",
+    "embedding-768",
+    "embedding-512",
+    "binary",
+    "vector-only",
+    "keyword-only",
+    "cross-encoder",
+    "pool-25",
+    "pool-100",
+    "threshold-01",
+    "threshold-07",
+    "lifecycle-off",
+}
+RETRIEVAL_METRICS = ("ndcg_at_10", "recall_at_10", "mrr")
+
 
 def bootstrap_delta(
     baseline: dict[str, float], candidate: dict[str, float], seed: int = 410
@@ -76,15 +95,46 @@ def scorecard(
     return rows
 
 
+def retrieval_scorecard(reports: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    def per_example(report: dict[str, Any], metric: str) -> dict[str, float]:
+        return {row["id"]: row["scores"][metric] for row in report["results"]}
+
+    rows = {}
+    for name, report in reports.items():
+        rows[name] = {
+            "index_version": report["index_version"],
+            "metrics": report["metrics"],
+            "paired": {
+                metric: bootstrap_delta(
+                    per_example(reports["current"], metric),
+                    per_example(report, metric),
+                )
+                for metric in RETRIEVAL_METRICS
+            },
+        }
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reviewed", type=Path)
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
     parser.add_argument("--shortlist", nargs="+", choices=sorted(VARIANTS))
     parser.add_argument("--output", type=Path, default=Path("evals/results/ablation"))
+    parser.add_argument(
+        "--stage",
+        choices=["retrieval", "full"],
+        default="full",
+        help="Screen retrieval variants with the IR harness, or run agent and judge",
+    )
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    selected = list(dict.fromkeys(["current", *(args.shortlist or VARIANTS)]))
+    default = RETRIEVAL_VARIANTS if args.stage == "retrieval" else VARIANTS
+    selected = list(dict.fromkeys(["current", *(args.shortlist or sorted(default))]))
+    if args.stage == "retrieval" and not set(selected) <= RETRIEVAL_VARIANTS | {
+        "current"
+    }:
+        parser.error("The retrieval stage only measures retrieval variants")
     if args.split == "test" and args.shortlist is None:
         parser.error(
             "Select candidates from dev results using --shortlist before measuring held-out test"
@@ -111,15 +161,25 @@ def main() -> None:
             }
             | VARIANTS[variant]
         )
+        kind = "retrieval" if args.stage == "retrieval" else "full"
         subprocess.run(
-            ["bash", "scripts/evals/run-ci.sh", "full", str(folder)],
+            ["bash", "scripts/evals/run-ci.sh", kind, str(folder)],
             cwd=ROOT,
             env=env,
             check=True,
         )
-        reports[variant] = json.loads(
-            (folder / "agentic.json").read_text(encoding="utf-8")
+        artifact = "retrieval.json" if args.stage == "retrieval" else "agentic.json"
+        reports[variant] = json.loads((folder / artifact).read_text(encoding="utf-8"))
+    if args.stage == "retrieval":
+        (args.output / "retrieval-scorecard.json").write_text(
+            json.dumps(
+                {"split": args.split, "variants": retrieval_scorecard(reports)},
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
         )
+        return
     report = {
         "metadata": reports["current"]["metadata"],
         "variants": scorecard(reports, 0.4, 1.6),
