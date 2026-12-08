@@ -390,3 +390,7 @@ Plus 27 architecture documents in `docs/architecture/` covering solution design,
 - **Azure.Identity** (DefaultAzureCredential)
 - **xUnit** (unit tests)
 - Vanilla CSS + JavaScript (no frontend framework)
+
+### Local Baseline and Agentic comparison
+
+On 19 held-out questions, the Agentic path returned valid citations on every scored run and refused all four unsupported or injection cases. The Baseline covered more expected sources. Both used the same local Qwen3 4B model and PostgreSQL index. [Results and reproduction](docs/architecture/26-rag-evaluation.md#baseline-vs-agentic-on-the-local-held-out-split)
