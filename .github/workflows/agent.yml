@@ -45,6 +45,8 @@ jobs:
           uv run --frozen python scripts/generate_contracts.py --check
           uv run --frozen python ../evals/sync_dataset.py --validate
           uv run --frozen pytest --cov=rag_agent --cov-report=term-missing
+          cd ..
+          uv run --project agent --frozen python -m pytest -c agent/pyproject.toml evals/tests
 
       - name: Audit locked dependencies
         if: steps.paths.outputs.changed == 'true'
