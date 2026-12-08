@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Services;
@@ -19,8 +18,6 @@ public static class PostgresKnowledgeRegistration
             return NpgsqlDataSource.Create(settings.ConnectionString);
         });
         services.AddSingleton<PostgresRetrievalBackend>();
-        services.AddSingleton<IRetrievalBackend>(sp => sp.GetRequiredService<PostgresRetrievalBackend>());
-        services.TryAddSingleton<IRetrievalService>(sp => sp.GetRequiredService<PostgresRetrievalBackend>());
         services.AddSingleton<PostgresSearchIndex>();
         services.AddSingleton<IMcpKnowledgeReader, PostgresMcpKnowledgeReader>();
         services.AddSingleton<IDocumentChunkReader>(sp => sp.GetRequiredService<PostgresSearchIndex>());

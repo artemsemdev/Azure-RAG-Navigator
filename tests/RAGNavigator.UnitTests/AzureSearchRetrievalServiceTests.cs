@@ -41,6 +41,7 @@ public sealed class AzureSearchRetrievalServiceTests
         Assert.Equal("doc", chunk.DocumentId);
         await client.Received(1).SearchAsync<SearchIndexDocument>("database", Arg.Is<SearchOptions>(options =>
             options.Filter == "(not AclGroups/any() or AclGroups/any(g: g eq 'eng''ops')) and (DocType eq 'runbook') and (DocumentId eq 'doc') and Status ne 'superseded'" &&
-            options.Size == 50), cancellationToken);
+            options.Size == 50 &&
+            ((VectorizedQuery)options.VectorSearch.Queries.Single()).KNearestNeighborsCount == 50), cancellationToken);
     }
 }

@@ -107,9 +107,9 @@ public class BaselineRagPipelineTests
     }
 
     [Fact]
-    public async Task AskAsync_FiltersLowScoreResults()
+    public async Task AskAsync_UsesResultsAlreadySelectedByRetrieval()
     {
-        // Arrange — one result above threshold, one below (MinimumRelevanceScore = 0.01)
+        // The retrieval layer supplies ranked results regardless of their fused score.
         var question = "What is our SLA?";
         var results = new List<RetrievalResult>
         {
@@ -121,19 +121,19 @@ public class BaselineRagPipelineTests
             .Returns(FakeEmbedding);
         _retrievalService.SearchAsync(question, Arg.Any<ReadOnlyMemory<float>>(), 5, Arg.Any<CancellationToken>())
             .Returns(results);
-        _chatService.GenerateAnswerAsync(Arg.Any<string>(), Arg.Is<string>(p => !p.Contains("Unrelated content.")), Arg.Any<CancellationToken>())
+        _chatService.GenerateAnswerAsync(Arg.Any<string>(), Arg.Is<string>(p => p.Contains("Unrelated content.")), Arg.Any<CancellationToken>())
             .Returns("Our SLA is 99.9% uptime [S1].");
 
         // Act
         var response = await _orchestrator.AskAsync(question);
 
-        // Assert — only the relevant result should produce a citation
+        // The generator cites the indicated source.
         Assert.Contains(response.Citations, c => c.FileName == "sla.md");
         Assert.DoesNotContain(response.Citations, c => c.FileName == "noise.md");
     }
 
     [Fact]
-    public async Task AskAsync_UsesConfiguredTopKAndRelevanceThreshold()
+    public async Task AskAsync_UsesConfiguredTopK()
     {
         // Arrange
         var question = "What is our SLA?";
@@ -141,7 +141,7 @@ public class BaselineRagPipelineTests
             _embeddingService,
             _retrievalService,
             _chatService,
-            new RagOptions { TopK = 8, MinimumRelevanceScore = 0.5 },
+            new RagOptions { TopK = 8 },
             _logger);
 
         var results = new List<RetrievalResult>
@@ -154,7 +154,7 @@ public class BaselineRagPipelineTests
             .Returns(FakeEmbedding);
         _retrievalService.SearchAsync(question, Arg.Any<ReadOnlyMemory<float>>(), 8, Arg.Any<CancellationToken>())
             .Returns(results);
-        _chatService.GenerateAnswerAsync(Arg.Any<string>(), Arg.Is<string>(p => !p.Contains("Unrelated content.")), Arg.Any<CancellationToken>())
+        _chatService.GenerateAnswerAsync(Arg.Any<string>(), Arg.Is<string>(p => p.Contains("Unrelated content.")), Arg.Any<CancellationToken>())
             .Returns("Our SLA is 99.9% uptime [S1].");
 
         // Act
@@ -171,30 +171,21 @@ public class BaselineRagPipelineTests
     }
 
     [Fact]
-    public async Task AskAsync_AllResultsBelowRelevanceThreshold_DoesNotCallChatService()
+    public async Task AskAsync_KeepsLowFusedScoreWhenRetrievalReturnsIt()
     {
-        // Arrange
-        var question = "What is our SLA?";
-        var results = new List<RetrievalResult>
-        {
-            MakeResult("noise.md", "Random", "Unrelated content.", 0.005)
-        };
-
-        _embeddingService.GenerateEmbeddingAsync(question, Arg.Any<CancellationToken>())
-            .Returns(FakeEmbedding);
+        const string question = "What is our SLA?";
+        var results = new List<RetrievalResult> { MakeResult("sla.md", "SLA", "99.9% uptime.", 0.005) };
+        _embeddingService.GenerateEmbeddingAsync(question, Arg.Any<CancellationToken>()).Returns(FakeEmbedding);
         _retrievalService.SearchAsync(question, Arg.Any<ReadOnlyMemory<float>>(), 5, Arg.Any<CancellationToken>())
             .Returns(results);
+        _chatService.GenerateAnswerAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns("99.9% uptime [S1].");
 
-        // Act
         var response = await _orchestrator.AskAsync(question, includeDebugInfo: true);
 
-        // Assert
-        Assert.Equal(PromptBuilder.InsufficientContextAnswer, response.Answer);
-        Assert.Empty(response.Citations);
+        Assert.Equal("sla.md", Assert.Single(response.Citations).FileName);
         Assert.NotNull(response.Debug);
-        Assert.Empty(response.Debug.RetrievedChunks);
-        await _chatService.DidNotReceive().GenerateAnswerAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        Assert.Single(response.Debug.RetrievedChunks);
     }
 
     [Fact]

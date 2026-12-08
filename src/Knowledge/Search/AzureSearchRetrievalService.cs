@@ -83,7 +83,7 @@ public sealed class AzureSearchRetrievalService : IRetrievalService, IRetrievalB
         // Add vector query for semantic similarity
         var vectorQuery = new VectorizedQuery(queryEmbedding)
         {
-            KNearestNeighborsCount = topK,
+            KNearestNeighborsCount = 50,
         };
         vectorQuery.Fields.Add("ContentVector");
         searchOptions.VectorSearch = new VectorSearchOptions();
@@ -104,7 +104,7 @@ public sealed class AzureSearchRetrievalService : IRetrievalService, IRetrievalB
             {
                 Chunk = MapToChunk(result.Document),
                 Score = result.Score ?? 0,
-                RerankerScore = result.SemanticSearch?.RerankerScore ?? 0,
+                RerankerScore = result.SemanticSearch?.RerankerScore,
                 Caption = caption?.Text
             });
         }

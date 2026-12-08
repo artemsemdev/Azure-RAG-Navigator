@@ -92,4 +92,4 @@ sequenceDiagram
 
 - **Temperature 0.1** is deliberately low to maximize factual grounding. Higher temperatures would produce more creative but less reliable answers.
 - **Top-K = 5 by default** balances context richness against prompt token budget. It is configurable via `Rag:TopK` / `RAG_TOP_K`.
-- **Minimum relevance threshold** filters out noise from the search results before they reach the LLM, reducing the risk of distraction by irrelevant content. It is configurable via `Rag:MinimumRelevanceScore` / `RAG_MINIMUM_RELEVANCE_SCORE`.
+- **Reranker cutoff** uses the cross-encoder score when reranking is enabled. Configure `Rag:MinimumRerankerScore`; with reranking disabled, the pipeline uses the fused order.

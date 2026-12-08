@@ -73,10 +73,7 @@ public sealed class BaselineRagPipeline
             var results = await _retrievalService.SearchAsync(question, queryEmbedding, _options.TopK, cancellationToken);
             searchStopwatch.Stop();
 
-            // Filter out low-relevance results
-            var relevantResults = results
-                .Where(r => r.Score >= _options.MinimumRelevanceScore)
-                .ToList();
+            var relevantResults = results;
 
             activity?.SetTag("rag.retrieved_chunks", results.Count);
             activity?.SetTag("rag.relevant_chunks", relevantResults.Count);
@@ -182,7 +179,7 @@ public sealed class BaselineRagPipeline
                 FileName = r.Chunk.FileName,
                 Section = r.Chunk.Section,
                 Score = r.Score,
-                RerankerScore = r.RerankerScore,
+                RerankerScore = r.RerankerScore ?? 0,
                 Caption = r.Caption,
                 ContentPreview = r.Chunk.Content.Length > 300
                     ? r.Chunk.Content[..300] + "..."

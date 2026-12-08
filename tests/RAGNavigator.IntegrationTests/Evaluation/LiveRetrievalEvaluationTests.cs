@@ -98,7 +98,7 @@ public class LiveRetrievalEvaluationTests
             ["AzureSearch:IndexName"] = evalIndexName,
             ["AzureSearch:ApiKey"] = OptionalEnv("AZURE_SEARCH_API_KEY", string.Empty),
             ["Rag:TopK"] = OptionalEnv("RAG_TOP_K", "5"),
-            ["Rag:MinimumRelevanceScore"] = OptionalEnv("RAG_MINIMUM_RELEVANCE_SCORE", "0.01")
+            ["Rag:MinimumRerankerScore"] = OptionalEnv("RAG_MINIMUM_RERANKER_SCORE", "1.5")
         };
 
         return new ConfigurationBuilder()

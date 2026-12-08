@@ -21,6 +21,6 @@ public static class RetrievalContractMapping
 
         return new ChunkHit(
             chunk.ChunkId, chunk.DocumentId, chunk.FileName, sectionPath, DocTypeForContract(docType), chunk.Content, result.Score,
-            chunk.DocumentTitle, result.Caption, result.RerankerScore > 0 ? result.RerankerScore : null);
+            chunk.DocumentTitle, result.Caption, result.RerankerScore);
     }
 }

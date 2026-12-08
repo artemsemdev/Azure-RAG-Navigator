@@ -9,6 +9,9 @@ public sealed class RagOptions
     [Range(1, 50)]
     public int TopK { get; set; } = 5;
 
-    [Range(0, 1)]
-    public double MinimumRelevanceScore { get; set; } = 0.01;
+    [Range(1, 50)]
+    public int CandidatePoolSize { get; set; } = 50;
+
+    [Range(0, 4)]
+    public double MinimumRerankerScore { get; set; } = 0.1;
 }

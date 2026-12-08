@@ -128,3 +128,16 @@ Semantic ranking also produces extractive captions — short passages that the m
 ### Cost
 
 Semantic ranking is available at the **free tier** on Basic SKU (1000 queries/month). For higher volumes, the Standard semantic SKU is available.
+
+
+## Local candidate and cutoff verification
+
+PostgreSQL supplies up to 50 fused candidates to the optional CPU reranker.
+The default cutoff is 0.1 on the local cross-encoder probability scale.
+With reranking off, the fused order is used without a relevance cutoff.
+
+On the 456-chunk corpus, all five golden questions found their expected
+source at five with reranking off and on. Warm PostgreSQL retrieval had
+p95 3.61 ms across 50 queries. The slowest of the five reranked queries
+took 2.25 s with CPU TEI and the pinned MiniLM model. These measurements
+exclude query embedding time. Reranking remains opt-in.
