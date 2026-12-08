@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,6 +22,8 @@ public static class DependencyInjection
     public static void AddOfflineServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOfflineKnowledge();
+        if (configuration.GetValue<bool>("Features:ContextualRetrieval"))
+            services.AddSingleton<IChunkContextGenerator, OfflineChunkContextGenerator>();
         services.AddSingleton<IChatCompletionService, OfflineChatService>();
         services.AddBaseline(configuration);
     }
@@ -33,7 +36,16 @@ public static class DependencyInjection
         {
             services.AddPostgresKnowledge(connectionString, ownsIngestion);
             if (ownsIngestion)
+            {
                 services.AddConfiguredChunker(configuration);
+                if (configuration.GetValue<bool>("Features:ContextualRetrieval"))
+                {
+                    services.AddSingleton<IChunkContextGenerator>(sp => new ModelChunkContextGenerator(
+                        sp.GetRequiredKeyedService<IChatClient>(ModelServices.Fast),
+                        configuration["MODEL_CHAT_FAST"] ?? "qwen3:4b"));
+                    services.AddSingleton<IChunkContextCache, PostgresChunkContextCache>();
+                }
+            }
             services.AddBaseline(configuration);
             if (configuration.GetValue<bool>("Features:Reranker"))
             {

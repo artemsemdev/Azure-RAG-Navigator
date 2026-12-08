@@ -138,6 +138,71 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task ContextualIngestionSearchesEnrichmentAndReusesItWithoutMoreModelCalls()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var container = BuildContainer();
+        await container.StartAsync(token);
+        var embeddings = Substitute.For<IEmbeddingService>();
+        embeddings.GenerateEmbeddingsAsync(Arg.Any<IReadOnlyList<string>>(), token)
+            .Returns(call => (IReadOnlyList<ReadOnlyMemory<float>>)call.Arg<IReadOnlyList<string>>()
+                .Select(_ => new ReadOnlyMemory<float>(Vector(0))).ToArray());
+        var context = Substitute.For<IChunkContextGenerator>();
+        context.PromptVersion.Returns("fixture-v1");
+        context.GenerateAsync(Arg.Any<string>(), Arg.Any<DocumentChunk>(), token)
+            .Returns(new GeneratedChunkContext("reconciliation", ModelCalls: 1));
+        await using var services = CreateServices(container, embeddings, contextGenerator: context);
+        var processor = services.GetRequiredService<DocumentProcessor>();
+        var index = services.GetRequiredService<ISearchIndexService>();
+        var folder = Directory.CreateTempSubdirectory("ragnavigator-111-");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Join(folder.FullName, "runbook-check.md"),
+                "# Check\n\nRestore the service, compare the state of its persisted data and record the result before resuming traffic.", token);
+            await index.CreateOrUpdateIndexAsync(token);
+            Assert.Equal(1, (await processor.IngestDocumentsAsync([folder.FullName], token)).ChunksIndexed);
+            await embeddings.Received(1).GenerateEmbeddingsAsync(
+                Arg.Is<IReadOnlyList<string>>(texts => texts.Single().StartsWith("reconciliation", StringComparison.Ordinal)), token);
+            await context.Received(1).GenerateAsync(Arg.Any<string>(), Arg.Any<DocumentChunk>(), token);
+
+            var backend = services.GetRequiredService<IRetrievalBackend>();
+            var enriched = Assert.Single((await backend.RetrieveAsync(new RetrievalQuery("reconciliation", Vector(0)), token)).Results);
+            var baseline = Assert.Single((await backend.RetrieveAsync(new RetrievalQuery("unmatched", Vector(0)), token)).Results);
+            Assert.True(enriched.Score > baseline.Score);
+            Assert.DoesNotContain("reconciliation", enriched.Chunk.Content);
+            Assert.Equal(0, (await processor.IngestDocumentsAsync([folder.FullName], token)).ChunksIndexed);
+
+            await index.DeleteAllDocumentsAsync(token);
+            Assert.Equal(1, (await processor.IngestDocumentsAsync([folder.FullName], token)).ChunksIndexed);
+            await context.Received(1).GenerateAsync(Arg.Any<string>(), Arg.Any<DocumentChunk>(), token);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "LocalModel")]
+    public async Task QwenFastModelReturnsContextWithinOutputBudget()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var container = BuildContainer();
+        await container.StartAsync(token);
+        await using var services = CreateServices(container, contextual: true);
+        var context = services.GetRequiredService<IChunkContextGenerator>();
+        var chunk = Chunk("runbook", "Verify the database checksum before allowing traffic.", Vector(0), "runbook");
+
+        var generated = await context.GenerateAsync(
+            "# Indexing\n## Repair\nVerify the database checksum before allowing traffic. This is part of the production recovery procedure.",
+            chunk, token);
+
+        Assert.NotEmpty(generated.Text);
+        Assert.Equal(1, generated.ModelCalls);
+        Assert.InRange(generated.OutputTokens, 1, 100);
+    }
+
+    [Fact]
     public async Task SupersededAdrQuestionPrefersVisibleSuccessor()
     {
         var token = TestContext.Current.CancellationToken;
@@ -288,13 +353,14 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             .Build();
 
     private static ServiceProvider CreateServices(PostgreSqlContainer container, IEmbeddingService? embeddings = null,
-        string? rerankerEndpoint = null)
+        string? rerankerEndpoint = null, IChunkContextGenerator? contextGenerator = null, bool contextual = false)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:knowledge"] = container.GetConnectionString(),
             ["Features:Reranker"] = (rerankerEndpoint is not null).ToString(),
             ["Reranker:Endpoint"] = rerankerEndpoint,
+            ["Features:ContextualRetrieval"] = contextual.ToString(),
         }).Build();
 
         var services = new ServiceCollection();
@@ -302,6 +368,11 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         if (embeddings is not null)
             services.AddSingleton(embeddings);
         services.AddLocalModelServices(config);
+        if (contextGenerator is not null)
+        {
+            services.AddSingleton(contextGenerator);
+            services.AddSingleton<IChunkContextCache, PostgresChunkContextCache>();
+        }
         return services.BuildServiceProvider();
     }
 

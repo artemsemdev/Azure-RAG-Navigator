@@ -22,7 +22,7 @@ public sealed class OfflineAspireTests
         var token = timeout.Token;
 
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<AspireAppHost::Program>(
-            ["--RAGNAV_MODE=offline"], (options, _) => options.DisableDashboard = true, token);
+            ["--RAGNAV_MODE=offline", "--Features:ContextualRetrieval=true"], (options, _) => options.DisableDashboard = true, token);
         Assert.Empty(builder.Resources.OfType<ContainerResource>());
         Assert.Empty(builder.Resources.OfType<ParameterResource>());
 

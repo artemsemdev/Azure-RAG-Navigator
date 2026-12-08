@@ -5,7 +5,7 @@ namespace RAGNavigator.Knowledge.Search.Postgres;
 internal static class PostgresSchema
 {
     public const int Dimensions = 1024;
-    private const int Version = 6;
+    private const int Version = 7;
 
     private const string InitialMigration = """
         CREATE EXTENSION IF NOT EXISTS vector;
@@ -146,6 +146,37 @@ internal static class PostgresSchema
             command.CommandText = StructureMigration;
             await command.ExecuteNonQueryAsync(cancellationToken);
             command.CommandText = "INSERT INTO knowledge_schema (version) VALUES (6)";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (current < 7)
+        {
+            command.CommandText = """
+                CREATE TABLE knowledge_chunk_context (
+                    document_hash text NOT NULL,
+                    chunk_hash text NOT NULL,
+                    prompt_version text NOT NULL,
+                    context text NOT NULL,
+                    PRIMARY KEY (document_hash, chunk_hash, prompt_version)
+                );
+                DO $migration$
+                DECLARE
+                    version_number integer;
+                    current_table text;
+                BEGIN
+                    FOR version_number IN
+                        SELECT active_version FROM knowledge_index
+                        UNION SELECT previous_version FROM knowledge_index WHERE previous_version IS NOT NULL
+                    LOOP
+                        current_table := format('chunk_v%s', version_number);
+                        EXECUTE format('ALTER TABLE %I ADD COLUMN contextual_text text', current_table);
+                    END LOOP;
+                    SELECT format('chunk_v%s', active_version) INTO current_table FROM knowledge_index;
+                    EXECUTE format('CREATE OR REPLACE VIEW chunk AS SELECT * FROM %I', current_table);
+                END;
+                $migration$;
+                INSERT INTO knowledge_schema (version) VALUES (7);
+                """;
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 

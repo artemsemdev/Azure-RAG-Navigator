@@ -20,6 +20,8 @@ public sealed class DocumentProcessor
     private readonly ISearchIndexService _indexService;
     private readonly ILogger<DocumentProcessor> _logger;
     private readonly IIncrementalSearchIndex? _incremental;
+    private readonly IChunkContextGenerator? _contextGenerator;
+    private readonly IChunkContextCache? _contextCache;
 
     // Azure OpenAI embeddings API supports batches of up to 16 inputs
     private const int EmbeddingBatchSize = 16;
@@ -29,13 +31,17 @@ public sealed class DocumentProcessor
         IEmbeddingService embeddingService,
         ISearchIndexService indexService,
         ILogger<DocumentProcessor> logger,
-        IIncrementalSearchIndex? incremental = null)
+        IIncrementalSearchIndex? incremental = null,
+        IChunkContextGenerator? contextGenerator = null,
+        IChunkContextCache? contextCache = null)
     {
         _chunker = chunker;
         _embeddingService = embeddingService;
         _indexService = indexService;
         _logger = logger;
         _incremental = incremental;
+        _contextGenerator = contextGenerator;
+        _contextCache = contextCache;
     }
 
     public Task<IngestionSummary> IngestDocumentsAsync(
@@ -108,6 +114,9 @@ public sealed class DocumentProcessor
             var changes = new List<IndexedDocumentUpdate>();
             var seenSources = new HashSet<string>(StringComparer.Ordinal);
             var skipped = 0;
+            var contextCalls = 0;
+            long contextInputTokens = 0;
+            long contextOutputTokens = 0;
 
             var filesProcessed = 0;
             var filesFailed = 0;
@@ -126,13 +135,16 @@ public sealed class DocumentProcessor
                         throw new InvalidDataException("A document with this source name was already found.");
 
                     var content = await File.ReadAllTextAsync(filePath, cancellationToken);
+                    var documentHash = ComputeHash(content);
                     string? hash = null;
                     if (manifest is not null)
                     {
                         var hashInput = _chunker is StructureTokenChunker structure
                             ? structure.CacheIdentity + "\n" + content
                             : content;
-                        hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hashInput)));
+                        if (_contextGenerator is not null)
+                            hashInput = _contextGenerator.PromptVersion + "\n" + hashInput;
+                        hash = hashInput == content ? documentHash : ComputeHash(hashInput);
                         if (manifest.ContentHashes.TryGetValue(sourceId, out var existingHash)
                             && string.Equals(hash, existingHash, StringComparison.Ordinal))
                         {
@@ -148,6 +160,18 @@ public sealed class DocumentProcessor
                     _logger.LogInformation("Chunking {FileName} ({Length} chars)", fileName, content.Length);
 
                     var chunks = _chunker.Chunk(content, fileName, title);
+                    if (_contextGenerator is not null)
+                    {
+                        foreach (var chunk in chunks)
+                        {
+                            var generated = await GetChunkContextAsync(content, documentHash, chunk, cancellationToken);
+                            chunk.ContextualText = generated.Text;
+                            contextCalls += generated.ModelCalls;
+                            contextInputTokens += generated.InputTokens;
+                            contextOutputTokens += generated.OutputTokens;
+                        }
+                    }
+
                     allChunks.AddRange(chunks);
                     if (hash is not null)
                         changes.Add(new IndexedDocumentUpdate(sourceId, hash, chunks));
@@ -195,7 +219,7 @@ public sealed class DocumentProcessor
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var batch = allChunks.Skip(i).Take(EmbeddingBatchSize).ToList();
-                var texts = batch.Select(c => c.IndexedText ?? c.Content).ToList();
+                var texts = batch.Select(c => c.GetIndexText()).ToList();
 
                 var embeddings = await _embeddingService.GenerateEmbeddingsAsync(texts, cancellationToken);
 
@@ -231,6 +255,16 @@ public sealed class DocumentProcessor
             _logger.LogInformation("Ingestion complete. {ChunkCount} chunks indexed from {FileCount} files",
                 allChunks.Count, files.Count);
 
+            if (_contextGenerator is not null)
+            {
+                _logger.LogInformation(
+                    "Context generation used {ModelCalls} model calls, {InputTokens} input tokens and {OutputTokens} output tokens",
+                    contextCalls, contextInputTokens, contextOutputTokens);
+                activity?.SetTag("rag.context.model_calls", contextCalls);
+                activity?.SetTag("rag.context.input_tokens", contextInputTokens);
+                activity?.SetTag("rag.context.output_tokens", contextOutputTokens);
+            }
+
             var summary = new IngestionSummary
             {
                 FoldersRequested = folderPaths.Count,
@@ -255,6 +289,23 @@ public sealed class DocumentProcessor
             activity?.SetStatus(ActivityStatusCode.Error, ex.GetType().Name);
             throw;
         }
+    }
+
+    private static string ComputeHash(string text) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+
+    private async Task<GeneratedChunkContext> GetChunkContextAsync(
+        string content, string documentHash, DocumentChunk chunk, CancellationToken cancellationToken)
+    {
+        var key = new ChunkContextKey(documentHash, ComputeHash(chunk.GetIndexText()), _contextGenerator!.PromptVersion);
+        if (_contextCache is not null && await _contextCache.FindAsync(key, cancellationToken) is { } cached)
+            return new GeneratedChunkContext(cached);
+
+        var generated = await _contextGenerator.GenerateAsync(content, chunk, cancellationToken);
+        if (_contextCache is not null)
+            await _contextCache.SaveAsync(key, generated.Text, cancellationToken);
+
+        return generated;
     }
 
     private void RecordFileProcessingFailure(Exception ex, string fileName, ref int filesFailed)

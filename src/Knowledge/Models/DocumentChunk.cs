@@ -22,6 +22,10 @@ public sealed class DocumentChunk
     public DateOnly? LastReviewed { get; init; }
     public IReadOnlyList<string> AclGroups { get; init; } = [];
     public string? IndexedText { get; init; }
+    public string? ContextualText { get; set; }
+    public string GetIndexText() => ContextualText is { Length: > 0 } context
+        ? $"{context}\n\n{IndexedText ?? Content}"
+        : IndexedText ?? Content;
     public IReadOnlyList<string> SectionPath { get; init; } = [];
     public string? ParentId { get; init; }
     public string? ParentText { get; init; }

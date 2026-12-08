@@ -171,3 +171,12 @@ its strategy, section parent and adjacent child IDs. MCP
 `get_chunk` with `expand: "parent"` returns the parent section subject to
 the MCP output limits. Rebuild the index alias before reindexing at a
 different chunking strategy to retain the previous version for comparison.
+
+
+### Contextual retrieval
+
+Set `Features__ContextualRetrieval=true` to prepend context to the text used for embeddings and PostgreSQL keyword search. Source excerpts and MCP citations still use the original content. The fast model receives the sanitized document before the chunk so a provider can reuse the prompt prefix. The local adapter skips enrichment for suspicious content or documents over 24,000 UTF-8 bytes.
+
+PostgreSQL caches context by the document SHA-256, chunk SHA-256 and prompt version, which includes the fast model name. An unchanged ingestion makes no model calls. The ingestion log and trace record actual model calls and reported input and output tokens. Running with the feature disabled drops enrichment on the next ingestion. Offline mode uses a deterministic title-and-section context without a model.
+
+The generated text goes through the same injection screening before indexing. Open-ended quality and cost comparisons on a larger corpus belong to #119.
