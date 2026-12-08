@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from evals import run_experiment
+from evals.metrics import score_example
 
 
 def client(statuses: list[int]) -> httpx.Client:
@@ -38,6 +39,8 @@ def test_lasting_server_error_scores_as_a_failed_answer() -> None:
     assert answer["status"] == "error"
     assert answer["retrievedChunks"] == [] and answer["citations"] == []
     assert "HTTP 500" in answer["error"]
+    scores = score_example({"expected_sources": ["a.md"]}, answer)
+    assert scores["source_recall_at_5"] == 0.0 and scores["tokens_per_run"] is None
 
 
 def test_client_errors_are_not_masked() -> None:

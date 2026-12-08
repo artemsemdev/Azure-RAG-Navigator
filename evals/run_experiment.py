@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -64,6 +65,7 @@ def answer_or_failure(
 ) -> dict[str, Any]:
     """Retry transient failures; a lasting one scores as a failed answer, not a lost run."""
     error = ""
+    started = time.monotonic()
     for attempt in range(1, ATTEMPTS + 1):
         try:
             return run_answer(client, target, payload)
@@ -82,7 +84,8 @@ def answer_or_failure(
         "error": error,
         "retrievedChunks": [],
         "citations": [],
-        "usage": {},
+        "usage": None,
+        "durationMs": round((time.monotonic() - started) * 1000),
     }
 
 
