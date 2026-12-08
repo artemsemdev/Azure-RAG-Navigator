@@ -91,3 +91,13 @@ estimate for the tokenizer. Model input also includes the prompt and question.
 Debug SSE carries the actual packed chunks, the bound used and whether content
 was truncated. Configure the budget, per-source cap, expansion mode and
 compression through the `AGENT_CONTEXT_*` environment settings.
+
+## Claim-level evidence
+
+Each generated claim contains the cited chunk ID, source ID and an exact quote.
+Generation validates those three values against the context and drops claims
+without supporting evidence. The result reports `answered`,
+`partially_answered` or `insufficient_context` in the additive disposition field.
+Runbooks use ordered steps, ADRs show decision or rationale and lifecycle,
+postmortems group timeline, impact and actions, and standards show rules.
+Temporal answers include the dates provided by cited documents.

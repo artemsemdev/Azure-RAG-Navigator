@@ -23,7 +23,8 @@ public sealed record TierUsage(ModelTierUsage? Fast = null, ModelTierUsage? Reas
 public sealed record RunResult(
     Guid RunId, Guid ThreadId, string Status, string Answer, IReadOnlyList<Citation> Citations, Usage Usage,
     string TraceId, string? Route = null, double? Groundedness = null, long? DurationMs = null,
-    IReadOnlyList<ChunkHit>? RetrievedChunks = null, VerificationReport? Verification = null);
+    IReadOnlyList<ChunkHit>? RetrievedChunks = null, VerificationReport? Verification = null,
+    string? Disposition = null);
 
 public sealed record VerificationReport(
     bool Grounded, IReadOnlyList<string> UnsupportedClaims, int InvalidCitations, bool LowConfidence,

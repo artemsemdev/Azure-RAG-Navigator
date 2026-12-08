@@ -59,7 +59,14 @@ async def test_corrective_loop_is_bounded(
     fast = GenericFakeChatModel(messages=iter(grades))
     reasoning = GenericFakeChatModel(
         messages=iter(
-            ['{"claims":[{"text":"Check the replica","chunk_ids":["c1"]}]}'] if answered else []
+            [
+                (
+                    '{"claims":[{"text":"Check the replica",'
+                    '"supports":[{"chunk_id":"c1","source_id":"s1","quote":"Check the replica"}]}]}'
+                )
+            ]
+            if answered
+            else []
         )
     )
     result = await build_agent_graph(knowledge, reasoning, fast).ainvoke(

@@ -5,7 +5,15 @@ from typing import Annotated, TypedDict
 from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages  # pyright: ignore[reportMissingTypeStubs]
 
-from rag_agent.api.contracts import ChunkHit, Citation, Filters, Route1, Usage, VerificationReport
+from rag_agent.api.contracts import (
+    ChunkHit,
+    Citation,
+    Disposition,
+    Filters,
+    Route1,
+    Usage,
+    VerificationReport,
+)
 
 
 @dataclass(frozen=True)
@@ -42,3 +50,4 @@ class AgentState(TypedDict, total=False):
     packed_chunks: list[ChunkHit] | None
     context_tokens: int
     context_truncated: bool
+    disposition: Disposition | None

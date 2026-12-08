@@ -26,8 +26,14 @@ class Knowledge:
         )
 
 
-GOOD_ANSWER = '{"claims":[{"text":"Check the replica","chunk_ids":["c1"]}]}'
-HALLUCINATED_CITATION = '{"claims":[{"text":"Check the replica","chunk_ids":["invented"]}]}'
+GOOD_ANSWER = (
+    '{"claims":[{"text":"Check the replica",'
+    '"supports":[{"chunk_id":"c1","source_id":"s1","quote":"Check the replica"}]}]}'
+)
+HALLUCINATED_CITATION = (
+    '{"claims":[{"text":"Check the replica",'
+    '"supports":[{"chunk_id":"invented","source_id":"s1","quote":"Check the replica"}]}]}'
+)
 GROUND = '{"grounded":true,"unsupported_claims":[]}'
 UNGROUNDED = '{"grounded":false,"unsupported_claims":["unsupported"]}'
 

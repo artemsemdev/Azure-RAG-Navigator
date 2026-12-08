@@ -1,25 +1,86 @@
 import json
+import re
 from collections.abc import Awaitable, Callable
+from typing import Literal
 
 from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, Field
 
-from rag_agent.api.contracts import Citation
+from rag_agent.api.contracts import ChunkHit, Citation, Disposition, DocType, Status
 from rag_agent.graph.reliability import BudgetExceeded, budget_exhausted
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.structured import ask, tally
 from rag_agent.prompts.answer import ANSWER_PROMPT, evidence
 
 INSUFFICIENT_CONTEXT = "I don't have enough evidence in the knowledge base to answer this question."
+_TEMPORAL = re.compile(r"\b(?:when|date|latest|previous|current|since|superseded|changed)\b", re.I)
+
+
+class SupportingQuote(BaseModel):
+    chunk_id: str = Field(min_length=1, max_length=128)
+    source_id: str = Field(min_length=1, max_length=64)
+    quote: str = Field(min_length=1, max_length=1000)
+
+
+Section = Literal["decision", "rationale", "timeline", "impact", "actions", "rules"]
+
+
+_SECTION_ORDER: dict[DocType, tuple[Section, ...]] = {
+    DocType.adr: ("decision", "rationale"),
+    DocType.postmortem: ("timeline", "impact", "actions"),
+    DocType.standard: ("rules",),
+}
 
 
 class Claim(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
-    chunk_ids: list[str] = Field(min_length=1, max_length=5)
+    supports: list[SupportingQuote] = Field(min_length=1, max_length=5)
+    section: Section | None = None
 
 
 class AnswerWithCitations(BaseModel):
     claims: list[Claim] = Field(max_length=12)
+    disposition: Disposition = Disposition.answered
+    missing: str | None = Field(default=None, max_length=500)
+
+
+def _format(
+    claims: list[tuple[Claim, str]],
+    cited: list[ChunkHit],
+    question: str,
+) -> str:
+    doc_type = cited[0].doc_type
+    paragraphs = [line for _, line in claims]
+    if doc_type == DocType.runbook:
+        paragraphs = [f"{index}. {line}" for index, line in enumerate(paragraphs, 1)]
+    elif doc_type in _SECTION_ORDER:
+        order = _SECTION_ORDER[doc_type]
+        groups: dict[Section, list[str]] = {section: [] for section in order}
+        for claim, line in claims:
+            section = claim.section
+            groups[section if section is not None and section in groups else order[0]].append(line)
+        paragraphs = [
+            "**" + section.title() + "**\n" + "\n".join(groups[section])
+            for section in order
+            if groups[section]
+        ]
+    if doc_type == DocType.adr:
+        for hit in {hit.source_id: hit for hit in cited}.values():
+            if hit.status == Status.superseded:
+                successor = f" by {hit.superseded_by}" if hit.superseded_by else ""
+                paragraphs.append(
+                    f"**Status:** {hit.title or hit.file_name} is superseded{successor}."
+                )
+            elif hit.supersedes:
+                predecessors = ", ".join(item.root for item in hit.supersedes)
+                paragraphs.append(
+                    f"**Status:** {hit.title or hit.file_name} supersedes {predecessors}."
+                )
+    if _TEMPORAL.search(question):
+        source_dates = sorted({hit.document_date.isoformat() for hit in cited if hit.document_date})
+        if source_dates:
+            paragraphs.append("**Source dates:** " + ", ".join(source_dates) + ".")
+    return "\n\n".join(paragraphs)
 
 
 def generate_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[AgentState]]:
@@ -28,12 +89,17 @@ def generate_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[Agen
         if chunks is None:
             chunks = state.get("graded_chunks", state.get("retrieved_chunks", []))
         if not chunks:
-            return {"answer": INSUFFICIENT_CONTEXT, "citations": []}
+            return {
+                "answer": INSUFFICIENT_CONTEXT,
+                "citations": [],
+                "disposition": Disposition.insufficient_context,
+            }
         if budget_exhausted(state):
             raise BudgetExceeded
         feedback = state.get("verification")
+        question = state.get("question", "")
         messages = ANSWER_PROMPT.format_messages(
-            question=json.dumps(state.get("question", ""), ensure_ascii=False),
+            question=json.dumps(question, ensure_ascii=False),
             evidence=evidence(chunks),
             feedback=json.dumps(
                 [claim.root for claim in feedback.unsupported_claims] if feedback else []
@@ -41,37 +107,64 @@ def generate_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[Agen
         )
         result = await ask(model, AnswerWithCitations, messages)
         hits = {chunk.chunk_id: chunk for chunk in chunks}
-        citations: dict[str, Citation] = {}
-        paragraphs: list[str] = []
+        citations: dict[tuple[str, str], Citation] = {}
+        supported: list[tuple[Claim, str]] = []
         invalid_citations = 0
-        for claim in result.value.claims:
+        disposition = result.value.disposition
+        if disposition == Disposition.insufficient_context:
+            claims = []
+        else:
+            claims = result.value.claims
+        for claim in claims:
             markers: list[str] = []
-            for chunk_id in dict.fromkeys(claim.chunk_ids):
-                hit = hits.get(chunk_id)
-                if hit is None or not hit.content.strip():
+            for support in claim.supports:
+                hit = hits.get(support.chunk_id)
+                if (
+                    hit is None
+                    or hit.source_id != support.source_id
+                    or not support.quote.strip()
+                    or support.quote not in hit.content
+                ):
                     invalid_citations += 1
                     continue
-                if chunk_id not in citations:
+                key = (support.chunk_id, support.quote)
+                if key not in citations:
                     if len(citations) >= 50:
                         break
-                    citations[chunk_id] = Citation(
+                    citations[key] = Citation(
                         marker=len(citations) + 1,
                         chunk_id=hit.chunk_id,
                         source_id=hit.source_id,
                         file_name=hit.file_name,
                         title=hit.title,
                         section_path=hit.section_path,
-                        quote=hit.content[:1000],
+                        quote=support.quote,
                     )
-                markers.append(f"[{citations[chunk_id].marker}]")
+                markers.append(f"[{citations[key].marker}]")
             if markers:
-                paragraphs.append(f"{claim.text} {''.join(markers)}")
+                supported.append((claim, f"{claim.text} {''.join(dict.fromkeys(markers))}"))
+
+        if not supported:
+            disposition = Disposition.insufficient_context
+            answer = INSUFFICIENT_CONTEXT
+        else:
+            answer = _format(
+                supported, [hits[item.chunk_id] for item in citations.values()], question
+            )
+            if len(supported) != len(claims) or disposition == Disposition.partially_answered:
+                disposition = Disposition.partially_answered
+                missing = (
+                    result.value.missing
+                    or "The available sources do not support the remaining points."
+                )
+                answer += "\n\n**Missing evidence:** " + missing
 
         return {
-            "answer": "\n\n".join(paragraphs) or INSUFFICIENT_CONTEXT,
+            "answer": answer,
             "citations": list(citations.values()),
             "invalid_citations": invalid_citations,
             "usage": tally(state.get("usage"), result.usage),
+            "disposition": disposition,
         }
 
     return generate

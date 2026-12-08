@@ -17,7 +17,19 @@ class OfflineChatModel(GenericFakeChatModel):
                 claims = []
                 if hits:
                     hit = hits[0]
-                    claims = [{"text": hit["content"][:400], "chunk_ids": [hit["chunkId"]]}]
+                    quote = hit["content"][:400]
+                    claims = [
+                        {
+                            "text": quote,
+                            "supports": [
+                                {
+                                    "chunk_id": hit["chunkId"],
+                                    "source_id": hit["sourceId"],
+                                    "quote": quote,
+                                }
+                            ],
+                        }
+                    ]
                 payload = {"claims": claims}
             case "RewrittenQuery":
                 question = json.loads(user_text)

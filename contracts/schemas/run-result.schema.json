@@ -8,6 +8,7 @@
     "runId": { "type": "string", "format": "uuid" },
     "threadId": { "type": "string", "format": "uuid" },
     "status": { "type": "string", "enum": ["answered", "abstained"] },
+    "disposition": { "type": "string", "enum": ["answered", "partially_answered", "insufficient_context"] },
     "answer": { "type": "string" },
     "citations": { "type": "array", "items": { "$ref": "citation.schema.json" }, "maxItems": 50 },
     "route": { "type": "string", "enum": ["baseline", "agentic", "chitchat", "out_of_scope"] },
