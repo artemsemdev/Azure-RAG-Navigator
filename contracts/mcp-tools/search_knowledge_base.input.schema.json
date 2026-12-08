@@ -8,8 +8,8 @@
   "properties": {
     "query": { "description": "A self-contained search query. Resolve pronouns from the conversation before calling.", "type": "string", "minLength": 1, "maxLength": 1000 },
     "embeddingQuery": { "description": "Optional experimental text for vector embedding only.", "type": "string", "minLength": 1, "maxLength": 1000 },
-    "top": { "description": "Number of chunks to return after reranking.", "type": "integer", "minimum": 1, "maximum": 50, "default": 8 },
-    "metadataOnly": { "description": "Omit excerpts for retrieval evaluation. Required for top values above 20.", "type": "boolean" },
+    "top": { "description": "Number of chunks to return after reranking.", "type": "integer", "minimum": 1, "maximum": 20, "default": 8 },
+    "metadataTop": { "description": "Number of ranked chunks to return without excerpts for retrieval evaluation. Overrides top.", "type": "integer", "minimum": 1, "maximum": 50 },
     "filters": {
       "type": "object",
       "additionalProperties": false,
@@ -19,7 +19,5 @@
         "includeSuperseded": { "description": "Include superseded ADRs. Use only when the user asks about history.", "type": "boolean", "default": false }
       }
     }
-  },
-  "if": { "required": ["top"], "properties": { "top": { "minimum": 21 } } },
-  "then": { "required": ["metadataOnly"], "properties": { "metadataOnly": { "const": true } } }
+  }
 }

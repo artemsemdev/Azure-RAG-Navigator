@@ -1,5 +1,4 @@
 {
   "query": "What is the standard API rate limit status?",
-  "top": 50,
-  "metadataOnly": true
+  "metadataTop": 50
 }

@@ -1,5 +1,4 @@
 {
   "query": "Retrieve excerpts",
-  "top": 50,
-  "metadataOnly": false
+  "top": 50
 }
