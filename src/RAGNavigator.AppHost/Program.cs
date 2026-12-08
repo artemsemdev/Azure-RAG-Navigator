@@ -72,11 +72,18 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
     .WithHttpEndpoint(name: "http")
     .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
     .WithHttpHealthCheck("/health");
+var agentToken = builder.AddParameter(
+    "local-agent-token",
+    new GenerateParameterDefault { MinLength = 32 },
+    secret: true,
+    persist: true);
 var agent = AddAgent(builder)
     .WithReference(checkpoints)
     .WaitFor(checkpoints)
     .WithEnvironment("KNOWLEDGE_ENDPOINT", knowledgeService.GetEndpoint("http"))
     .WithEnvironment("KNOWLEDGE_MCP_TOKEN", mcpToken)
+    .WithEnvironment("KNOWLEDGE_ADMIN_KEY", adminKey)
+    .WithEnvironment("AGENT_API_TOKEN", agentToken)
     .WaitFor(knowledgeService);
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");

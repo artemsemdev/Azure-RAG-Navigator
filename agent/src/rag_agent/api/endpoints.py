@@ -1,0 +1,164 @@
+import ipaddress
+from secrets import compare_digest
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, FastAPI, Header, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, StreamingResponse
+from langchain_core.messages import AIMessage, HumanMessage
+
+from rag_agent.api.contracts import Citation, Code, Message, Role, RunRequest, RunResult, Thread
+from rag_agent.api.runs import Run, RunFailure, execute, graph_config
+from rag_agent.settings import Settings
+
+router = APIRouter(prefix="/v1")
+
+
+def _loopback(host: str | None) -> bool:
+    try:
+        return host is not None and ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _owner(request: Request) -> str:
+    settings: Settings = request.app.state.settings
+    peer = request.client.host if request.client else None
+    if settings.ragnav_mode == "azure":
+        raise RunFailure(
+            503, Code.upstream_unavailable, "The Azure identity adapter is unavailable."
+        )
+    if not _loopback(peer):
+        raise RunFailure(403, Code.input_blocked, "Only local callers are allowed.")
+    token = settings.agent_api_token
+    if token is not None:
+        auth = request.headers.get("authorization", "")
+        expected = f"Bearer {token.get_secret_value()}"
+        if not compare_digest(auth.encode(), expected.encode()):
+            raise RunFailure(401, Code.input_blocked, "Agent authentication failed.")
+    elif settings.ragnav_mode != "offline":
+        raise RunFailure(503, Code.upstream_unavailable, "Agent authentication is unconfigured.")
+    return "local"
+
+
+def _graph(request: Request):
+    graph = getattr(request.app.state, "graph", None)
+    if graph is None:
+        raise RunFailure(503, Code.upstream_unavailable, "Knowledge is unavailable.")
+    return graph
+
+
+async def _owned(request: Request, owner: str, thread_id: UUID) -> Thread:
+    thread = await request.app.state.threads.get(owner, thread_id)
+    if thread is None:
+        raise RunFailure(404, Code.not_found, "The thread does not exist.")
+    return thread
+
+
+@router.post("/threads", status_code=201, response_model_exclude_none=True)
+async def create_thread(request: Request) -> Thread:
+    return await request.app.state.threads.create(_owner(request))
+
+
+@router.get("/threads", response_model_exclude_none=True)
+async def list_threads(request: Request) -> list[Thread]:
+    return await request.app.state.threads.list(_owner(request))
+
+
+@router.get("/threads/{thread_id}", response_model_exclude_none=True)
+async def get_thread(request: Request, thread_id: UUID) -> Thread:
+    thread = await _owned(request, _owner(request), thread_id)
+    graph = getattr(request.app.state, "graph", None)
+    if graph is None:
+        return thread
+    snapshot = await graph.aget_state(graph_config(thread_id))
+    for message in snapshot.values.get("messages", []):
+        if isinstance(message, HumanMessage):
+            thread.messages.append(Message(role=Role.user, content=message.text))
+        elif isinstance(message, AIMessage):
+            citations = [
+                Citation.model_validate(item)
+                for item in message.additional_kwargs.get("citations", [])
+            ]
+            thread.messages.append(
+                Message(
+                    role=Role.assistant,
+                    content=message.text,
+                    run_id=message.additional_kwargs.get("runId"),
+                    citations=citations or None,
+                )
+            )
+    return thread
+
+
+async def _begin(
+    request: Request, thread_id: UUID, body: RunRequest, after: int | None = None
+) -> Run:
+    owner = _owner(request)
+    await _owned(request, owner, thread_id)
+    settings: Settings = request.app.state.settings
+    if not body.question.strip():
+        raise RunFailure(400, Code.validation_failed, "Question must include text.")
+    if body.debug and (settings.agent_api_token is None or not settings.agent_debug):
+        raise RunFailure(403, Code.input_blocked, "The caller does not have the Debug role.")
+    graph = _graph(request)
+    await request.app.state.threads.set_title(owner, thread_id, body.question)
+
+    async def work(run: Run) -> None:
+        await execute(run, graph, settings)
+
+    return request.app.state.runs.begin(owner, thread_id, body, work, after)
+
+
+@router.post("/threads/{thread_id}/runs", response_model_exclude_none=True)
+async def create_run(request: Request, thread_id: UUID, body: RunRequest) -> RunResult:
+    run = await _begin(request, thread_id, body)
+    assert run.task is not None
+    await run.task
+    if run.failure is not None:
+        raise run.failure
+    assert run.result is not None
+    return run.result
+
+
+@router.post("/threads/{thread_id}/runs/stream")
+async def stream_run(
+    request: Request,
+    thread_id: UUID,
+    body: RunRequest,
+    last_event_id: Annotated[int | None, Header(ge=0)] = None,
+) -> StreamingResponse:
+    run = await _begin(request, thread_id, body, last_event_id)
+    return StreamingResponse(
+        run.stream(-1 if last_event_id is None else last_event_id),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.post("/runs/{run_id}/cancel", status_code=202)
+async def cancel_run(request: Request, run_id: UUID) -> Response:
+    request.app.state.runs.cancel(_owner(request), run_id)
+    return Response(status_code=202)
+
+
+async def _failure(_: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, RunFailure)
+    return JSONResponse(
+        error.problem().model_dump(mode="json", by_alias=True, exclude_none=True),
+        status_code=error.status,
+        media_type="application/problem+json",
+    )
+
+
+async def _invalid(request: Request, _: Exception) -> JSONResponse:
+    return await _failure(
+        request, RunFailure(400, Code.validation_failed, "The request does not match the contract.")
+    )
+
+
+def configure_api(app: FastAPI) -> None:
+    app.include_router(router)
+    app.add_exception_handler(RunFailure, _failure)
+    app.add_exception_handler(RequestValidationError, _invalid)
