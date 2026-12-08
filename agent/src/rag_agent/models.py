@@ -10,6 +10,7 @@ from langchain_core.messages import AIMessage
 from langchain_ollama import ChatOllama
 from langchain_openai import AzureChatOpenAI
 
+from rag_agent.offline import OfflineChatModel
 from rag_agent.settings import Settings
 
 Tier = Literal["reasoning", "fast"]
@@ -36,8 +37,14 @@ def _offline_fast_replies() -> Iterator[str]:
 def create_models(settings: Settings) -> ModelTiers:
     if settings.ragnav_mode == "offline":
         return ModelTiers(
-            reasoning=scripted_model("reasoning", repeat("Offline demo response.")),
-            fast=scripted_model("fast", _offline_fast_replies()),
+            reasoning=OfflineChatModel(
+                messages=repeat("Offline demo response."),
+                tags=["tier=reasoning"],
+                metadata={"tier": "reasoning"},
+            ),
+            fast=OfflineChatModel(
+                messages=_offline_fast_replies(), tags=["tier=fast"], metadata={"tier": "fast"}
+            ),
         )
 
     if settings.ragnav_mode == "local":

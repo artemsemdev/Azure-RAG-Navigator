@@ -6,6 +6,7 @@ from langchain_core.messages import AIMessage, BaseMessage
 from pydantic import BaseModel
 
 from rag_agent.api.contracts import Usage
+from rag_agent.offline import OfflineChatModel
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,11 @@ def tally(*usages: Usage | None) -> Usage:
 async def ask[T: BaseModel](
     model: BaseChatModel, schema: type[T], messages: list[BaseMessage]
 ) -> ModelResult[T]:
+    if isinstance(model, OfflineChatModel):
+        return ModelResult(
+            model.structured_reply(schema, messages),
+            Usage(input_tokens=0, output_tokens=0, model_calls=0),
+        )
     if isinstance(model, GenericFakeChatModel):
         message = await model.ainvoke(messages)
         value = schema.model_validate_json(message.text)

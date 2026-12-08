@@ -14,6 +14,8 @@ from rag_agent.nodes.retrieve import SearchKnowledge, retrieve_node
 from rag_agent.nodes.route import route_node
 from rag_agent.nodes.verify import verify_node
 
+type CompiledAgent = CompiledStateGraph[AgentState, None, AgentState, AgentState]
+
 
 def build_retrieval_graph(
     knowledge: SearchKnowledge,

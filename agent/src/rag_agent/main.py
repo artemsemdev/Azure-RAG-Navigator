@@ -10,7 +10,10 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
+from rag_agent.api.endpoints import configure_api
+from rag_agent.api.runs import RunRegistry
 from rag_agent.api.threads import open_thread_store
+from rag_agent.graph.build import build_agent_graph
 from rag_agent.models import create_models
 from rag_agent.settings import Settings
 from rag_agent.tools.knowledge import KnowledgeTools
@@ -45,8 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        if config.knowledge_endpoint is not None:
-            app.state.knowledge = await KnowledgeTools.connect(config)
+        knowledge = await KnowledgeTools.connect(config) if config.knowledge_endpoint else None
 
         logger = logging.getLogger("rag_agent")
         handler = logging.StreamHandler()
@@ -63,7 +65,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ):
                 app.state.threads = threads
                 app.state.checkpointer = checkpointer
-                yield
+                app.state.runs = RunRegistry()
+                if knowledge is not None:
+                    models = app.state.models
+                    app.state.graph = build_agent_graph(
+                        knowledge,
+                        models.reasoning,
+                        models.fast,
+                        checkpointer=checkpointer,
+                        route_queries=True,
+                    )
+                try:
+                    yield
+                finally:
+                    await app.state.runs.close()
         finally:
             logger.removeHandler(handler)
             if provider is not None:
@@ -71,6 +86,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(title="RAG Navigator Agent", lifespan=lifespan)
     application.state.models = create_models(config)
+    application.state.settings = config
+    configure_api(application)
 
     @application.get("/health")
     async def health() -> dict[str, str]:

@@ -26,3 +26,6 @@ class Settings(BaseSettings):
         default=None,
         validation_alias=AliasChoices("CHECKPOINTS_DSN", "ConnectionStrings__checkpoints"),
     )
+    agent_api_token: SecretStr | None = None
+    agent_debug: bool = False
+    knowledge_admin_key: SecretStr | None = None

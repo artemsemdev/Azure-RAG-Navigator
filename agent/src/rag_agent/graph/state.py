@@ -22,4 +22,5 @@ class AgentState(TypedDict, total=False):
     usage: Usage
     invalid_citations: int
     verify_attempts: int
-    verification: VerificationReport
+    verification: VerificationReport | None
+    run_id: str
