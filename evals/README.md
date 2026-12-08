@@ -34,3 +34,11 @@ The qrels assign 2 to directly relevant sections and 1 to supporting sections. E
 `make eval EVAL_ABLATION=--dry-run` prints the configuration matrix. After the reviewed v2 JSONL is published, run `make eval EVAL_ABLATION="--reviewed evals/datasets/golden-v2.jsonl --split dev"` on a machine with local Docker capacity for Ollama, Langfuse and, for the reranker rows, TEI. Run from a separate checkout with the Aspire dashboard and Langfuse ports available. The runner starts and cleans up a disposable Aspire stack for each variant and writes its experiment export. Use the dev results to choose a shortlist. Then rerun with `--split test --shortlist VARIANT ...` to compare against `current` on held-out examples.
 
 The scorecard reports paired bootstrap confidence intervals for correctness changes, slice scores, P50 and P95, and estimated chat cost. Choose configurations with a positive lower bound and acceptable latency and spend before changing runtime defaults. Keep the report and the reviewed dataset revision with the decision.
+
+## Feedback loop
+
+`POST /v1/runs/{runId}/feedback` on the agent records the rating as a `user_score` on the run's trace. The comment is masked before it is stored, and each caller is limited to 12 submissions a minute. A rating of -1 also adds the trace to the `rag-navigator-negative-feedback` annotation queue. A reviewer opens the trace there, sets `feedback_reviewed` to true and writes the expected answer as the score comment, then completes the item. Declined traces get `feedback_reviewed` false.
+
+`python -m evals.promote_feedback --output .cache/feedback-candidates.jsonl` exports every approved, completed item as a pending candidate. The candidate takes the question from the graph input, takes earlier turns from the thread as `history`, and records the source trace in `generation`. Add sources and cited sections to the candidates, then run them through the same review and publication steps as generated examples (`evals.generate_testset --record-review` and `--promote`).
+
+![A negative-feedback trace in the local Langfuse, with the masked user comment and the reviewer's answer](../docs/architecture/images/langfuse-negative-feedback.png)
