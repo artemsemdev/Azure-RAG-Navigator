@@ -48,6 +48,16 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         Assert.Equal(new DateOnly(2026, 1, 25), top.Chunk.DocumentDate);
         Assert.Equal("Operations", top.Chunk.DocumentOwner);
 
+        var dataSource = services.GetRequiredService<NpgsqlDataSource>();
+        var profile = services.GetRequiredService<PostgresEmbeddingProfile>();
+        var keyword = new PostgresRetrievalBackend(dataSource, profile, new("keyword", 5, false));
+        var vector = new PostgresRetrievalBackend(dataSource, profile, new("vector", 5, false));
+        var keywordResults = await keyword.RetrieveAsync(question with { Limit = 5 }, cancellationToken);
+        var vectorResults = await vector.RetrieveAsync(question with { Limit = 5 }, cancellationToken);
+        Assert.Equal("runbook", Assert.Single(keywordResults.Results).Chunk.DocumentId);
+        Assert.Equal(2, vectorResults.CandidateCount);
+        Assert.Equal(1.0 / 61, keywordResults.Results[0].Score, precision: 10);
+
         var byType = await backend.RetrieveAsync(question with { DocTypes = ["guide"] }, cancellationToken);
         Assert.Equal("guide", Assert.Single(byType.Results).Chunk.DocType);
         Assert.Equal(2.0 / 61, top.Score, precision: 10);
