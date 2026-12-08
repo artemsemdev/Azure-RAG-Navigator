@@ -17,6 +17,7 @@ from rag_agent.graph.build import build_agent_graph
 from rag_agent.models import create_models
 from rag_agent.settings import Settings
 from rag_agent.tools.knowledge import KnowledgeTools
+from rag_agent.tracing import RunTracing
 
 
 class JsonFormatter(logging.Formatter):
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.threads = threads
                 app.state.checkpointer = checkpointer
                 app.state.runs = RunRegistry()
+                app.state.tracing = RunTracing.configure(config)
                 if knowledge is not None:
                     models = app.state.models
                     app.state.graph = build_agent_graph(

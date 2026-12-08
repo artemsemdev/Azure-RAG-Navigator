@@ -29,3 +29,16 @@ The agent discovers the three Knowledge tools at startup when
 
 To exercise the local model providers, pull `qwen3:4b` and `qwen3:8b` into
 Ollama and run `uv run python scripts/smoke_models.py` from this directory.
+
+## Local Langfuse
+
+From the repository root, run `Features__LlmOps=true aspire run` to start the
+self-hosted tracing project. The Langfuse UI binds to `127.0.0.1:34300`.
+Aspire creates the project keys and the password for `langfuse@ragnavigator.invalid`
+as local user secrets. `Langfuse__Profile=ci` uses a separate, disposable project.
+Use `LANGFUSE_TRACING_ENABLED=false` to keep the resources up while disabling export.
+
+Each Langfuse observation uses the W3C trace ID returned by the agent. The SDK
+redacts recognized credentials and hashes contact details before exporting.
+`LANGFUSE_HIDE_PAYLOADS=true` suppresses observation payloads. The Azure profile
+always suppresses them. `LANGFUSE_SAMPLE_RATE` accepts a value from `0` to `1`.

@@ -2,12 +2,14 @@ import asyncio
 import logging
 from collections import OrderedDict
 from collections.abc import AsyncIterator, Callable, Coroutine
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from time import perf_counter
 from typing import Any, cast
 from uuid import UUID, uuid4
 
 import httpx
+from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.runnables import RunnableConfig
 from langgraph.errors import GraphRecursionError
 from opentelemetry.trace import get_current_span
@@ -29,6 +31,7 @@ from rag_agent.graph.reliability import BudgetExceeded, retryable
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.generate import INSUFFICIENT_CONTEXT
 from rag_agent.settings import Settings
+from rag_agent.tracing import RunTracing
 
 _LOG = logging.getLogger("rag_agent.runs")
 _KEEP_RUNS = 100
@@ -214,15 +217,25 @@ async def _baseline(run: Run, settings: Settings) -> RunResult:
         return result.model_copy(update={"run_id": run.id, "trace_id": run.trace_id})
 
 
-async def execute(run: Run, graph: CompiledAgent, settings: Settings) -> None:
+async def execute(
+    run: Run, graph: CompiledAgent, settings: Settings, tracing: RunTracing | None = None
+) -> None:
     start = perf_counter()
     run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
     try:
-        async with asyncio.timeout(settings.agent_run_timeout_seconds):
-            if run.request.route is Route.baseline and settings.ragnav_mode != "offline":
-                result = await _baseline(run, settings)
-            else:
-                result = await _run_graph(run, graph, start, settings)
+        observation = (
+            tracing.observe(
+                run.trace_id, str(run.thread_id), run.owner, run.request.route or "auto"
+            )
+            if tracing is not None
+            else nullcontext()
+        )
+        with observation as callback:
+            async with asyncio.timeout(settings.agent_run_timeout_seconds):
+                if run.request.route is Route.baseline and settings.ragnav_mode != "offline":
+                    result = await _baseline(run, settings)
+                else:
+                    result = await _run_graph(run, graph, start, settings, callback)
         if result.answer:
             for offset in range(0, len(result.answer), 120):
                 run.emit("token", {"delta": result.answer[offset : offset + 120]})
@@ -260,9 +273,15 @@ async def execute(run: Run, graph: CompiledAgent, settings: Settings) -> None:
 
 
 async def _run_graph(
-    run: Run, graph: CompiledAgent, started: float, settings: Settings
+    run: Run,
+    graph: CompiledAgent,
+    started: float,
+    settings: Settings,
+    callback: BaseCallbackHandler | None = None,
 ) -> RunResult:
     config = graph_config(run.thread_id)
+    if callback is not None:
+        config["callbacks"] = [callback]
     values: AgentState = {}
     running: dict[str, tuple[int, float]] = {}
     next_step = 0

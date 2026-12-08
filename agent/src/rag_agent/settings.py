@@ -15,6 +15,16 @@ class Settings(BaseSettings):
     knowledge_timeout_seconds: float = Field(default=10, gt=0, le=60)
     otel_exporter_otlp_endpoint: AnyHttpUrl | None = None
     otel_service_name: str = "rag-agent"
+    app_version: str = "0.1.0"
+    git_sha: str = "unknown"
+    langfuse_host: AnyHttpUrl | None = None
+    langfuse_public_key: SecretStr | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_mask_salt: SecretStr | None = None
+    langfuse_tracing_enabled: bool = False
+    langfuse_environment: str = "local"
+    langfuse_sample_rate: float = Field(default=1, ge=0, le=1)
+    langfuse_hide_payloads: bool = False
     ollama_endpoint: AnyHttpUrl = AnyHttpUrl("http://127.0.0.1:11434")
     model_chat_reasoning: str = "qwen3:8b"
     model_chat_fast: str = "qwen3:4b"

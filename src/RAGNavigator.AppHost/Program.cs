@@ -24,10 +24,11 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
         .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
         .WithHttpHealthCheck("/health");
 
-    AddAgent(builder)
+    var offlineAgent = AddAgent(builder)
         .WithEnvironment("RAGNAV_MODE", "offline")
         .WithEnvironment("KNOWLEDGE_ENDPOINT", offlineKnowledge.GetEndpoint("http"))
         .WaitFor(offlineKnowledge);
+    builder.AddLangfuse(offlineAgent);
 
     await builder.Build().RunAsync();
     return;
@@ -85,6 +86,7 @@ var agent = AddAgent(builder)
     .WithEnvironment("KNOWLEDGE_ADMIN_KEY", adminKey)
     .WithEnvironment("AGENT_API_TOKEN", agentToken)
     .WaitFor(knowledgeService);
+builder.AddLangfuse(agent);
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
 string[] sharedNames = ["Chunking:Strategy", "Ollama:EmbeddingDimensions", "Postgres:VectorCompression", "Postgres:HnswEfSearch"];

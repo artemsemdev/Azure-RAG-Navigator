@@ -106,7 +106,7 @@ async def _begin(
     await request.app.state.threads.set_title(owner, thread_id, body.question)
 
     async def work(run: Run) -> None:
-        await execute(run, graph, settings)
+        await execute(run, graph, settings, request.app.state.tracing)
 
     return request.app.state.runs.begin(owner, thread_id, body, work, after)
 
