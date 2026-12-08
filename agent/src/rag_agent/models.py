@@ -60,6 +60,7 @@ def create_models(settings: Settings) -> ModelTiers:
                 model=model,
                 temperature=settings.model_temperature,
                 num_predict=tokens,
+                num_ctx=settings.model_context_window,
                 reasoning=False if model == "qwen3" or model.startswith("qwen3:") else None,
                 tags=[f"tier={tier}"],
                 metadata={"tier": tier},
