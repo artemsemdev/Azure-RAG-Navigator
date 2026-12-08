@@ -38,9 +38,11 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
     {
         command.CommandText = """
             INSERT INTO chunk (chunk_id, source_id, file_name, title, section, chunk_index, content,
-                               doc_type, status, document_date, document_owner, document_reference, superseded_by, last_reviewed, acl_groups, embedding)
+                               doc_type, status, document_date, document_owner, document_reference, superseded_by, last_reviewed, acl_groups, embedding,
+                               indexed_text, section_path, parent_id, parent_text, previous_chunk_id, next_chunk_id, chunking_strategy)
             VALUES (@id, @source, @file, @title, @section, @position, @content,
-                    @type, @status, @date, @owner, @reference, @successor, @reviewed, @groups, @embedding::halfvec)
+                    @type, @status, @date, @owner, @reference, @successor, @reviewed, @groups, @embedding::halfvec,
+                    @indexed_text, @section_path, @parent_id, @parent_text, @previous, @next, @strategy)
             ON CONFLICT (chunk_id) DO UPDATE SET
                 source_id = excluded.source_id, file_name = excluded.file_name,
                 title = excluded.title, section = excluded.section, chunk_index = excluded.chunk_index,
@@ -48,6 +50,10 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
                 document_date = excluded.document_date, document_owner = excluded.document_owner,
                 document_reference = excluded.document_reference, superseded_by = excluded.superseded_by,
                 last_reviewed = excluded.last_reviewed,
+                indexed_text = excluded.indexed_text, section_path = excluded.section_path,
+                parent_id = excluded.parent_id, parent_text = excluded.parent_text,
+                previous_chunk_id = excluded.previous_chunk_id, next_chunk_id = excluded.next_chunk_id,
+                chunking_strategy = excluded.chunking_strategy,
                 acl_groups = excluded.acl_groups, embedding = excluded.embedding, last_indexed_at = now();
             """;
         foreach (var chunk in chunks)
@@ -70,6 +76,13 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
             command.Parameters.AddWithValue("reference", NpgsqlDbType.Text, (object?)chunk.DocumentReference ?? DBNull.Value);
             command.Parameters.AddWithValue("successor", NpgsqlDbType.Text, (object?)chunk.SupersededBy ?? DBNull.Value);
             command.Parameters.AddWithValue("reviewed", NpgsqlDbType.Date, (object?)chunk.LastReviewed ?? DBNull.Value);
+            command.Parameters.AddWithValue("indexed_text", NpgsqlDbType.Text, (object?)chunk.IndexedText ?? DBNull.Value);
+            command.Parameters.AddWithValue("section_path", chunk.SectionPath.ToArray());
+            command.Parameters.AddWithValue("parent_id", NpgsqlDbType.Text, (object?)chunk.ParentId ?? DBNull.Value);
+            command.Parameters.AddWithValue("parent_text", NpgsqlDbType.Text, (object?)chunk.ParentText ?? DBNull.Value);
+            command.Parameters.AddWithValue("previous", NpgsqlDbType.Text, (object?)chunk.PreviousChunkId ?? DBNull.Value);
+            command.Parameters.AddWithValue("next", NpgsqlDbType.Text, (object?)chunk.NextChunkId ?? DBNull.Value);
+            command.Parameters.AddWithValue("strategy", chunk.ChunkingStrategy);
             command.Parameters.AddWithValue("groups", chunk.AclGroups.ToArray());
             command.Parameters.AddWithValue("embedding", embedding.ToArray());
             await command.ExecuteNonQueryAsync(cancellationToken);

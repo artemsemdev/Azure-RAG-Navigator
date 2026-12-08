@@ -62,6 +62,11 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
     .WithHttpEndpoint(name: "http")
     .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
     .WithHttpHealthCheck("/health");
+foreach (var setting in new[] { "Strategy", "TokenizerPath", "TargetTokens", "OverlapTokens" })
+{
+    if (builder.Configuration[$"Chunking:{setting}"] is { } value)
+        knowledgeService.WithEnvironment($"Chunking__{setting}", value);
+}
 web.WithReference(knowledge)
     .WithEnvironment("Knowledge__Endpoint", knowledgeService.GetEndpoint("http"))
     .WaitFor(knowledgeService);

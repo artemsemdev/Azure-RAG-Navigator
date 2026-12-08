@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
 using RAGNavigator.Knowledge.Observability;
+using RAGNavigator.Knowledge.Services.Chunking;
 
 namespace RAGNavigator.Knowledge.Services;
 
@@ -128,7 +129,10 @@ public sealed class DocumentProcessor
                     string? hash = null;
                     if (manifest is not null)
                     {
-                        hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+                        var hashInput = _chunker is StructureTokenChunker structure
+                            ? structure.CacheIdentity + "\n" + content
+                            : content;
+                        hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hashInput)));
                         if (manifest.ContentHashes.TryGetValue(sourceId, out var existingHash)
                             && string.Equals(hash, existingHash, StringComparison.Ordinal))
                         {
@@ -191,7 +195,7 @@ public sealed class DocumentProcessor
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var batch = allChunks.Skip(i).Take(EmbeddingBatchSize).ToList();
-                var texts = batch.Select(c => c.Content).ToList();
+                var texts = batch.Select(c => c.IndexedText ?? c.Content).ToList();
 
                 var embeddings = await _embeddingService.GenerateEmbeddingsAsync(texts, cancellationToken);
 

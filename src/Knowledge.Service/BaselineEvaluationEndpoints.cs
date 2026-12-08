@@ -58,7 +58,7 @@ internal static partial class BaselineEvaluationEndpoints
                 if (quoteLength < chunk.Content.Length && char.IsHighSurrogate(chunk.Content[quoteLength - 1]))
                     quoteLength--;
                 citations.Add(new Citation(marker, chunk.ChunkId, chunk.DocumentId, chunk.FileName,
-                    RetrievalContractMapping.GetSectionPath(chunk.DocumentTitle, chunk.Section),
+                    RetrievalContractMapping.GetSectionPath(chunk),
                     chunk.Content[..quoteLength], chunk.DocumentTitle));
             }
 
@@ -71,7 +71,7 @@ internal static partial class BaselineEvaluationEndpoints
             Route: "baseline", DurationMs: (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds,
             RetrievedChunks: run.Retrieved.Select(hit =>
                 hit.ToChunkHit(hit.Chunk.DocType,
-                    RetrievalContractMapping.GetSectionPath(hit.Chunk.DocumentTitle, hit.Chunk.Section))).ToArray());
+                    RetrievalContractMapping.GetSectionPath(hit.Chunk))).ToArray());
 
         return Results.Json(result, ContractJson.Options);
     }

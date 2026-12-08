@@ -5,6 +5,7 @@
     <PackageReference Include="Azure.Search.Documents" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+    <PackageReference Include="Microsoft.ML.Tokenizers" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="YamlDotNet" />
   </ItemGroup>

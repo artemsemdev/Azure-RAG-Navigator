@@ -5,7 +5,7 @@ namespace RAGNavigator.Knowledge.Search.Postgres;
 internal static class PostgresSchema
 {
     public const int Dimensions = 1024;
-    private const int Version = 5;
+    private const int Version = 6;
 
     private const string InitialMigration = """
         CREATE EXTENSION IF NOT EXISTS vector;
@@ -53,6 +53,34 @@ internal static class PostgresSchema
         END;
         $migration$;
         """ + PostgresIndexAliases.BuildFunction;
+
+    private const string StructureMigration = """
+        DO $migration$
+        DECLARE
+            version_number integer;
+            current_table text;
+        BEGIN
+            FOR version_number IN
+                SELECT active_version FROM knowledge_index
+                UNION SELECT previous_version FROM knowledge_index WHERE previous_version IS NOT NULL
+            LOOP
+                current_table := format('chunk_v%s', version_number);
+                EXECUTE format('ALTER TABLE %I ADD COLUMN indexed_text text, ADD COLUMN section_path text[],
+                    ADD COLUMN parent_id text, ADD COLUMN parent_text text, ADD COLUMN previous_chunk_id text,
+                    ADD COLUMN next_chunk_id text, ADD COLUMN chunking_strategy text NOT NULL DEFAULT ''v1-heading-chars'',
+                    ADD COLUMN indexed_terms tsvector GENERATED ALWAYS AS (
+                        setweight(to_tsvector(''english'', title), ''A'') ||
+                        setweight(to_tsvector(''english'', section), ''A'') ||
+                        setweight(to_tsvector(''english'', COALESCE(indexed_text, content)), ''B'')
+                    ) STORED', current_table);
+                EXECUTE format('CREATE INDEX ON %I USING gin (indexed_terms)', current_table);
+            END LOOP;
+
+            SELECT format('chunk_v%s', active_version) INTO current_table FROM knowledge_index;
+            EXECUTE format('CREATE OR REPLACE VIEW chunk AS SELECT * FROM %I', current_table);
+        END;
+        $migration$;
+        """;
 
     public static async Task ApplyAsync(NpgsqlDataSource dataSource, CancellationToken cancellationToken)
     {
@@ -110,6 +138,14 @@ internal static class PostgresSchema
             command.CommandText = LifecycleMigration;
             await command.ExecuteNonQueryAsync(cancellationToken);
             command.CommandText = "INSERT INTO knowledge_schema (version) VALUES (5)";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (current < 6)
+        {
+            command.CommandText = StructureMigration;
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            command.CommandText = "INSERT INTO knowledge_schema (version) VALUES (6)";
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 

@@ -21,5 +21,12 @@ public sealed class DocumentChunk
     public string? SupersededBy { get; init; }
     public DateOnly? LastReviewed { get; init; }
     public IReadOnlyList<string> AclGroups { get; init; } = [];
+    public string? IndexedText { get; init; }
+    public IReadOnlyList<string> SectionPath { get; init; } = [];
+    public string? ParentId { get; init; }
+    public string? ParentText { get; init; }
+    public string? PreviousChunkId { get; init; }
+    public string? NextChunkId { get; set; }
+    public string ChunkingStrategy { get; init; } = "v1-heading-chars";
     public ReadOnlyMemory<float>? Embedding { get; set; }
 }
