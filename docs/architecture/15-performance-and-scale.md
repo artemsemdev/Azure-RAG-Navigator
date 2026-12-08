@@ -118,3 +118,19 @@ The `topK` parameter defaults to 5 and controls how many chunks are included in 
 | 10,000 documents, 50,000 chunks | 1-2 hours | Embedding API rate limits |
 
 For large corpora, incremental indexing (only re-embed changed documents) is essential. The deterministic `DocumentId` based on file name enables change detection.
+
+
+## M2 embedding and vector compression benchmark
+
+On the local PostgreSQL 17 / pgvector 0.8.7 stack, Qwen3-Embedding-0.6B generated 1,024 coordinates per chunk. The same coordinates were truncated to compare Matryoshka sizes. The test used the repository's sample data and architecture docs, 463 chunks, and five golden queries. Each configuration ran ten timed repetitions of each query after warming up. Measurements include hybrid retrieval and exclude embedding generation. Recall@5 measures expected source files found in the first five results. Bytes measure the HNSW index alone via `pg_relation_size`.
+
+| Dimensions | HNSW representation | Source recall@5 | Warm p95 | HNSW bytes |
+|---:|---|---:|---:|---:|
+| 1,024 | Half precision | 100% | 6.83 ms | 1,277,952 |
+| 768 | Half precision | 100% | 5.12 ms | 958,464 |
+| 512 | Half precision | 100% | 4.78 ms | 647,168 |
+| 768 | Binary with full-precision rescoring | 100% | 13.16 ms | 196,608 |
+
+The 768-dimension binary index used about 80% fewer HNSW bytes than 768 half precision. Its table also retains full-precision coordinates for rescoring. Five queries are insufficient to establish a quality trade-off, so 1,024-dimension half precision remains the default. The #119 ablation can extend this comparison.
+
+The local HNSW index uses `m=16`, `ef_construction=96` and `ef_search=100` by default, with strict-order iterative scans for filtered queries. Binary mode searches 150 ACL-filtered Hamming candidates, ranks those candidates again by full-precision cosine distance, then fuses the best 50 with keyword results. Repeat the benchmark with the `CompareVectorProfilesOnGoldenQueries` integration test, using local Ollama and Docker.

@@ -36,6 +36,7 @@ public sealed class AzureSearchIndexService : ISearchIndexService
 
         var fieldBuilder = new FieldBuilder();
         var fields = fieldBuilder.Build(typeof(SearchIndexDocument));
+        fields.Single(field => field.Name == nameof(SearchIndexDocument.ContentVector)).VectorSearchDimensions = _options.VectorDimensions;
 
         var vectorSearch = new VectorSearch();
         vectorSearch.Algorithms.Add(new HnswAlgorithmConfiguration("hnsw-config")
@@ -48,7 +49,25 @@ public sealed class AzureSearchIndexService : ISearchIndexService
                 EfSearch = 500
             }
         });
-        vectorSearch.Profiles.Add(new VectorSearchProfile("vector-profile", "hnsw-config"));
+        var profile = new VectorSearchProfile("vector-profile", "hnsw-config");
+        VectorSearchCompression? compression = _options.VectorCompression switch
+        {
+            "scalar" => new ScalarQuantizationCompression("vector-compression"),
+            "binary" => new BinaryQuantizationCompression("vector-compression"),
+            _ => null,
+        };
+        if (compression is not null)
+        {
+            compression.RescoringOptions = new RescoringOptions
+            {
+                EnableRescoring = true,
+                DefaultOversampling = 3,
+                RescoreStorageMethod = VectorSearchCompressionRescoreStorageMethod.PreserveOriginals,
+            };
+            vectorSearch.Compressions.Add(compression);
+            profile.CompressionName = compression.CompressionName;
+        }
+        vectorSearch.Profiles.Add(profile);
 
         var semanticConfig = new SemanticConfiguration("semantic-config", new SemanticPrioritizedFields
         {
@@ -165,14 +184,14 @@ public sealed class AzureSearchIndexService : ISearchIndexService
         }
     }
 
-    private static SearchIndexDocument MapToIndexDocument(DocumentChunk chunk)
+    private SearchIndexDocument MapToIndexDocument(DocumentChunk chunk)
     {
         var embedding = chunk.Embedding?.ToArray();
-        if (embedding is not null && embedding.Length != SearchIndexDocument.ContentVectorDimensions)
+        if (embedding is not null && embedding.Length != _options.VectorDimensions)
         {
             throw new InvalidOperationException(
                 $"Chunk '{chunk.ChunkId}' has embedding dimension {embedding.Length}, " +
-                $"but the search index expects {SearchIndexDocument.ContentVectorDimensions}.");
+                $"but the search index expects {_options.VectorDimensions}.");
         }
 
         return new SearchIndexDocument

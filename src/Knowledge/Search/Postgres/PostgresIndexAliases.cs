@@ -91,15 +91,28 @@ internal sealed class PostgresIndexAliases(NpgsqlDataSource dataSource) : IIndex
         $$;
         """;
 
-    public async Task<int> BuildAndSwapAsync(CancellationToken cancellationToken)
-    {
-        await using var command = dataSource.CreateCommand("SELECT build_knowledge_index()");
-        return (int)(await command.ExecuteScalarAsync(cancellationToken))!;
-    }
+    public async Task<int> BuildAndSwapAsync(CancellationToken cancellationToken) =>
+        (await ChangeAliasAsync(rollback: false, cancellationToken))!.Value;
 
-    public async Task<int?> RollbackAsync(CancellationToken cancellationToken)
+    public Task<int?> RollbackAsync(CancellationToken cancellationToken) =>
+        ChangeAliasAsync(rollback: true, cancellationToken);
+
+    private async Task<int?> ChangeAliasAsync(bool rollback, CancellationToken token)
     {
-        await using var command = dataSource.CreateCommand("SELECT rollback_knowledge_index()");
-        return await command.ExecuteScalarAsync(cancellationToken) as int?;
+        await using var connection = await dataSource.OpenConnectionAsync(token);
+        await using var transaction = await connection.BeginTransactionAsync(token);
+        await using var command = connection.CreateCommand();
+        command.CommandText = rollback ? "SELECT rollback_knowledge_index()" : "SELECT build_knowledge_index()";
+        var version = await command.ExecuteScalarAsync(token) as int?;
+        if (version is not null)
+        {
+            command.CommandText = rollback
+                ? "UPDATE knowledge_index SET active_profile = previous_profile, previous_profile = active_profile"
+                : "UPDATE knowledge_index SET previous_profile = active_profile";
+            await command.ExecuteNonQueryAsync(token);
+        }
+
+        await transaction.CommitAsync(token);
+        return version;
     }
 }

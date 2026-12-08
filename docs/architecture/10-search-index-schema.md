@@ -169,8 +169,8 @@ The indexed text begins with the document and heading path, while the
 original passage is stored for display and citations. Each child records
 its strategy, section parent and adjacent child IDs. MCP
 `get_chunk` with `expand: "parent"` returns the parent section subject to
-the MCP output limits. Rebuild the index alias before reindexing at a
-different chunking strategy to retain the previous version for comparison.
+the MCP output limits. Use the profile rebuild below to index a different
+chunking strategy and retain the previous version for comparison.
 
 
 ### Contextual retrieval
@@ -180,3 +180,11 @@ Set `Features__ContextualRetrieval=true` to prepend context to the text used for
 PostgreSQL caches context by the document SHA-256, chunk SHA-256 and prompt version, which includes the fast model name. An unchanged ingestion makes no model calls. The ingestion log and trace record actual model calls and reported input and output tokens. Running with the feature disabled drops enrichment on the next ingestion. Offline mode uses a deterministic title-and-section context without a model.
 
 The generated text goes through the same injection screening before indexing. Open-ended quality and cost comparisons on a larger corpus belong to #119.
+
+### Embedding profiles
+
+Set `Ollama__EmbeddingDimensions` to `1024`, `768` or `512`. The latter two use the prefix of the same Qwen3 vector for documents and queries. Set `Postgres__VectorCompression` to `halfvec` or `binary`, and optionally tune `Postgres__HnswEfSearch`. The active alias records the model, dimensions, chunking strategy and compression. Both hosts check this identity before serving requests. Legacy indexes are attributed to the original Qwen3/1024/heading-chars default. If a local database was built using other settings, rebuild it explicitly.
+
+From the repo root, run `dotnet run --project src/Knowledge.Service -- --Knowledge:RebuildProfile=true` with `ConnectionStrings__knowledge` and the desired embedding and chunking settings in the environment. The command embeds the full corpus before publishing a new version. It publishes only if every file succeeded and the active revision stayed the same. Switch both hosts to the new settings after the command succeeds. The existing authenticated rollback endpoint restores the previous physical index and its profile. Restore the corresponding runtime settings after rollback. For an index with an unchanged profile, the authenticated rebuild endpoint makes a new copy of the active index and retains its previous version.
+
+For the Azure target adapter, configure `AzureOpenAI__EmbeddingModel=text-embedding-3-large` (or `text-embedding-3-small`) and match `AzureOpenAI__EmbeddingDimensions` to `AzureSearch__VectorDimensions` on a new Azure index. `AzureSearch__VectorCompression` accepts `none`, `scalar` or `binary`. Compressed profiles retain the original vectors and rescore after 3× oversampling. The M2 checks use SDK mocks.

@@ -67,7 +67,16 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
     .WithHttpHealthCheck("/health");
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
-foreach (var setting in new[] { "Strategy", "TokenizerPath", "TargetTokens", "OverlapTokens" })
+foreach (var setting in new[] { "Chunking:Strategy", "Ollama:EmbeddingDimensions", "Postgres:VectorCompression", "Postgres:HnswEfSearch" })
+{
+    if (builder.Configuration[setting] is { } value)
+    {
+        var variable = setting.Replace(":", "__", StringComparison.Ordinal);
+        web.WithEnvironment(variable, value);
+        knowledgeService.WithEnvironment(variable, value);
+    }
+}
+foreach (var setting in new[] { "TokenizerPath", "TargetTokens", "OverlapTokens" })
 {
     if (builder.Configuration[$"Chunking:{setting}"] is { } value)
         knowledgeService.WithEnvironment($"Chunking__{setting}", value);

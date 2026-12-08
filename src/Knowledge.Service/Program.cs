@@ -6,13 +6,14 @@ using OpenTelemetry.Trace;
 using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Observability;
+using RAGNavigator.Knowledge.Search.Postgres;
 using RAGNavigator.Knowledge.Service.Mcp;
 using RAGNavigator.Knowledge.Services;
 using RAGNavigator.ServiceDefaults;
 
 namespace RAGNavigator.Knowledge.Service;
 
-public static class Program
+public static partial class Program
 {
     public static async Task Main(string[] args)
     {
@@ -41,7 +42,19 @@ public static class Program
             builder.Services.AddHostedService(services => services.GetRequiredService<IngestionQueue>());
         }
 
-        var app = builder.Build();
+        await using var app = builder.Build();
+        if (builder.Configuration.GetValue<bool>("Knowledge:RebuildProfile"))
+        {
+            var folders = app.Services.GetRequiredService<DocumentFolderResolver>().ResolveFolders();
+            if (folders.Error is not null)
+                throw new InvalidOperationException(folders.Error);
+
+            var rebuild = app.Services.GetRequiredService<PostgresProfileRebuild>();
+            var version = await rebuild.RunAsync(folders.Folders, CancellationToken.None);
+            LogPublishedIndex(app.Logger, version);
+            return;
+        }
+
         app.UseExceptionHandler();
         app.MapDefaultEndpoints();
         app.UseAuthentication();
@@ -104,6 +117,9 @@ public static class Program
 
         await app.RunAsync();
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Published Knowledge index version {IndexVersion}")]
+    private static partial void LogPublishedIndex(ILogger logger, int indexVersion);
 
     private static bool IsLoopback(HttpContext context)
     {
