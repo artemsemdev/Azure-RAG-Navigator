@@ -26,3 +26,6 @@ The agent discovers the three Knowledge tools at startup when
 `KNOWLEDGE_ENDPOINT` is set. To test against an offline Aspire instance, set
 `RAGNAV_TEST_KNOWLEDGE_ENDPOINT` to the Knowledge HTTP URL and run
 `uv run pytest tests/test_knowledge.py`.
+
+To exercise the local model providers, pull `qwen3:4b` and `qwen3:8b` into
+Ollama and run `uv run python scripts/smoke_models.py` from this directory.

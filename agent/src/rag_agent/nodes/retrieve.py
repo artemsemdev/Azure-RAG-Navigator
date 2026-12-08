@@ -6,7 +6,8 @@ from rag_agent.graph.state import AgentState
 
 
 class SearchKnowledge(Protocol):
-    async def search(self, request: SearchKnowledgeBaseInput) -> SearchKnowledgeBaseOutput: ...
+    async def search(self, request: SearchKnowledgeBaseInput) -> SearchKnowledgeBaseOutput:
+        raise NotImplementedError
 
 
 def retrieve_node(
