@@ -107,6 +107,7 @@ def main() -> None:
                 "MODEL_CHAT_FAST": "qwen3:4b",
                 "EVAL_REVIEWED_DATASET": str(reviewed),
                 "EVAL_SPLIT": args.split,
+                "EVAL_WITH_JUDGE": "true",
             }
             | VARIANTS[variant]
         )

@@ -47,7 +47,10 @@ jobs:
           uv sync --project agent --locked
           args=()
           mode=retrieval
-          if [[ "$FULL" == true ]]; then mode=full; args+=(--full); fi
+          if [[ "$FULL" == true ]]; then
+            mode=full; args+=(--full)
+            if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then mode=smoke; fi
+          fi
           output="$RUNNER_TEMP/evaluation"
           baseline="$RUNNER_TEMP/baseline"
           mkdir -p "$output" "$baseline"
