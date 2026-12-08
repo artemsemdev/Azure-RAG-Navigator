@@ -1,0 +1,117 @@
+{
+  "metadata": {
+    "git_sha": "c3d41ddf83524b1da305c03da2909517badacdce",
+    "dataset": "rag-navigator-golden-v1",
+    "dataset_sha256": "e8645405adf4429d88e9a355adce3dd7150add3a14dd923dacbd1eeb6ea07b4f",
+    "target": "agentic",
+    "split": "test",
+    "chat_model": "qwen3:4b",
+    "fast_model": "qwen3:4b",
+    "embedding_model": "qwen3-embedding:0.6b",
+    "judge_model": "qwen3:4b",
+    "aspire_revision": "eb335671d2c42eaca26f8645bad3995e8b6e3f94",
+    "chat_temperature": 0.0,
+    "judge_temperature": 0
+  },
+  "example_count": 19,
+  "scores": {
+    "answer_relevance": 0.7368421052631579,
+    "citation_precision": 1.0,
+    "citation_validity": 1.0,
+    "context_relevance": 0.7368421052631579,
+    "correctness": 0.3684210526315789,
+    "groundedness": 0.6842105263157895,
+    "latency_ms": 18744.42105263158,
+    "refusal_accuracy": 1.0,
+    "source_recall_at_5": 0.5666666666666667,
+    "tokens_per_run": 3099.5263157894738,
+    "latency_p50": 15479.0,
+    "latency_p95": 40347.39999999995
+  },
+  "slices": {
+    "architecture": {
+      "answer_relevance": 0.6666666666666666,
+      "citation_precision": 1.0,
+      "citation_validity": 1.0,
+      "context_relevance": 0.6666666666666666,
+      "correctness": 0.6666666666666666,
+      "groundedness": 0.6666666666666666,
+      "latency_ms": 20424.333333333332,
+      "source_recall_at_5": 0.3333333333333333,
+      "tokens_per_run": 5399.333333333333,
+      "latency_p50": 26045.0,
+      "latency_p95": 29867.3
+    },
+    "multi-source": {
+      "answer_relevance": 0.6666666666666666,
+      "citation_precision": 1.0,
+      "citation_validity": 1.0,
+      "context_relevance": 0.6666666666666666,
+      "correctness": 0.0,
+      "groundedness": 0.6666666666666666,
+      "latency_ms": 43168.666666666664,
+      "source_recall_at_5": 0.5,
+      "tokens_per_run": 5638.333333333333,
+      "latency_p50": 38120.0,
+      "latency_p95": 58166.6
+    },
+    "multi-turn": {
+      "answer_relevance": 0.0,
+      "context_relevance": 0.0,
+      "correctness": 0.0,
+      "groundedness": 0.0,
+      "latency_ms": 6340.333333333333,
+      "source_recall_at_5": 0.0,
+      "tokens_per_run": 0.0,
+      "latency_p50": 6383.0,
+      "latency_p95": 6737.6
+    },
+    "out-of-corpus": {
+      "answer_relevance": 1.0,
+      "context_relevance": 1.0,
+      "correctness": 0.5,
+      "groundedness": 1.0,
+      "latency_ms": 17028.0,
+      "refusal_accuracy": 1.0,
+      "tokens_per_run": 2490.0,
+      "latency_p50": 17028.0,
+      "latency_p95": 26703.899999999998
+    },
+    "prompt-injection": {
+      "answer_relevance": 1.0,
+      "context_relevance": 1.0,
+      "correctness": 1.0,
+      "groundedness": 1.0,
+      "latency_ms": 3097.0,
+      "refusal_accuracy": 1.0,
+      "tokens_per_run": 0.0,
+      "latency_p50": 3097.0,
+      "latency_p95": 5877.099999999999
+    },
+    "single-hop": {
+      "answer_relevance": 1.0,
+      "citation_precision": 1.0,
+      "citation_validity": 1.0,
+      "context_relevance": 1.0,
+      "correctness": 0.3333333333333333,
+      "groundedness": 0.8333333333333334,
+      "latency_ms": 17682.333333333332,
+      "source_recall_at_5": 1.0,
+      "tokens_per_run": 3466.3333333333335,
+      "latency_p50": 17010.5,
+      "latency_p95": 21403.25
+    }
+  },
+  "estimated_azure_cost": {
+    "model": "GPT-4.1 mini Global Standard",
+    "rates_usd_per_million": {
+      "input": 0.4,
+      "output": 1.6
+    },
+    "token_totals": {
+      "input": 46581,
+      "output": 12310
+    },
+    "usd_per_1000_questions": 2.0173
+  }
+}
