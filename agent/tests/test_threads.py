@@ -49,7 +49,10 @@ async def test_follow_up_uses_thread_history_after_reopening_storage(postgres: b
         config: RunnableConfig = {"configurable": {"thread_id": str(thread.thread_id)}}
         grade = '{"relevant":true,"reason":"match"}'
         verify = '{"grounded":true,"unsupported_claims":[]}'
-        answer = '{"claims":[{"text":"Database SRE", "chunk_ids":["c1"]}]}'
+        answer = (
+            '{"claims":[{"text":"Database SRE", '
+            '"supports":[{"chunk_id":"c1","source_id":"failover","quote":"database SRE"}]}]}'
+        )
         graph = build_agent_graph(
             knowledge,
             GenericFakeChatModel(messages=iter([answer])),

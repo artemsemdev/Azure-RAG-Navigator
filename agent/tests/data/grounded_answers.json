@@ -1,0 +1,55 @@
+[
+  {
+    "question": "How do we fail over and who approves it?",
+    "source": {
+      "chunkId": "db", "sourceId": "ops", "fileName": "runbook.md", "docType": "runbook",
+      "sectionPath": [], "score": 0.02, "content": "Promote the replica after checking replication lag."
+    },
+    "draft": {
+      "disposition": "partially_answered", "missing": "The approval owner is not documented.",
+      "claims": [
+        {"text": "Check replication lag before promoting the replica.", "supports": [
+          {"chunk_id": "db", "source_id": "ops", "quote": "after checking replication lag"}
+        ]}
+      ]
+    },
+    "expectedDisposition": "partially_answered",
+    "expectedText": "The approval owner is not documented."
+  },
+  {
+    "question": "When was the old event streaming decision superseded?",
+    "source": {
+      "chunkId": "old", "sourceId": "adr-001", "fileName": "adr-001.md",
+      "title": "ADR-001", "docType": "adr", "status": "superseded",
+      "supersededBy": "ADR-002", "documentDate": "2025-02-01",
+      "sectionPath": [], "score": 0.02, "content": "We previously chose Kafka for domain events."
+    },
+    "draft": {
+      "disposition": "answered",
+      "claims": [
+        {"text": "Kafka was used for domain events.", "section": "decision", "supports": [
+          {"chunk_id": "old", "source_id": "adr-001", "quote": "chose Kafka for domain events"}
+        ]}
+      ]
+    },
+    "expectedDisposition": "answered",
+    "expectedText": "superseded by ADR-002"
+  },
+  {
+    "question": "How long is audit data kept?",
+    "source": {
+      "chunkId": "logs", "sourceId": "std", "fileName": "logging.md", "docType": "standard",
+      "sectionPath": [], "score": 0.02, "content": "Review the audit configuration quarterly."
+    },
+    "draft": {
+      "disposition": "answered",
+      "claims": [
+        {"text": "Audit data is retained for 90 days.", "supports": [
+          {"chunk_id": "logs", "source_id": "std", "quote": "Keep data for 90 days"}
+        ]}
+      ]
+    },
+    "expectedDisposition": "insufficient_context",
+    "expectedText": "I don't have enough evidence"
+  }
+]

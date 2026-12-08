@@ -28,12 +28,19 @@ async def test_generation_returns_structured_citation_and_messages() -> None:
         }
     )
     model = GenericFakeChatModel(
-        messages=iter(['{"claims":[{"text":"Check the replica","chunk_ids":["c1"]}]}'])
+        messages=iter(
+            [
+                (
+                    '{"claims":[{"text":"Check the replica",'
+                    '"supports":[{"chunk_id":"c1","source_id":"s1","quote":"Check the replica"}]}]}'
+                )
+            ]
+        )
     )
     graph = build_agent_graph(Knowledge([chunk]), model)
 
     result = await graph.ainvoke({"question": "What do I check?"})
-    assert result["answer"] == "Check the replica [1]"
+    assert result["answer"] == "1. Check the replica [1]"
     assert result["citations"][0].source_id == "s1"
     assert result["messages"][-1].content == result["answer"]
     assert graph.get_graph().draw_mermaid()

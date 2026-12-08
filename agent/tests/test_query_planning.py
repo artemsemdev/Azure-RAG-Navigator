@@ -60,7 +60,14 @@ async def test_simple_question_does_not_invoke_the_planner() -> None:
         )
     )
     reasoning = GenericFakeChatModel(
-        messages=iter(['{"claims":[{"text":"Database evidence","chunk_ids":["db"]}]}'])
+        messages=iter(
+            [
+                (
+                    '{"claims":[{"text":"Database evidence",'
+                    '"supports":[{"chunk_id":"db","source_id":"db","quote":"Evidence"}]}]}'
+                )
+            ]
+        )
     )
     graph = build_agent_graph(ParallelKnowledge(), reasoning, model, plan_queries=True)
     result = await graph.ainvoke({"question": "How does database failover work?"})

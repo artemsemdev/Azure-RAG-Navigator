@@ -124,6 +124,12 @@ class Status1(StrEnum):
     abstained = "abstained"
 
 
+class Disposition(StrEnum):
+    answered = "answered"
+    partially_answered = "partially_answered"
+    insufficient_context = "insufficient_context"
+
+
 class Route1(StrEnum):
     baseline = "baseline"
     agentic = "agentic"
@@ -612,6 +618,7 @@ class RunResult(BaseModel):
     run_id: Annotated[UUID, Field(alias="runId")]
     thread_id: Annotated[UUID, Field(alias="threadId")]
     status: Status1
+    disposition: Disposition | None = None
     answer: str
     citations: Annotated[list[Citation], Field(max_length=50)]
     route: Route1 | None = None

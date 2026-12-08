@@ -191,6 +191,7 @@ def initial_state(request: RunRequest) -> AgentState:
         "filters": request.filters or Filters(),
         "intent": "",
         "verification": None,
+        "disposition": None,
         "packed_chunks": None,
         "context_tokens": 0,
         "context_truncated": False,
@@ -359,6 +360,7 @@ async def _run_graph(
         trace_id=run.trace_id,
         groundedness=float(verdict.grounded) if verdict is not None else None,
         verification=verdict,
+        disposition=values.get("disposition"),
         duration_ms=int((perf_counter() - started) * 1000),
         retrieved_chunks=(values.get("packed_chunks") or values.get("retrieved_chunks"))
         if run.request.debug
