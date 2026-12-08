@@ -15,7 +15,10 @@ from evals.sync_dataset import ROOT, load_reviewed_examples
 VARIANTS: dict[str, dict[str, str]] = {
     "current": {},
     "chunking-v2": {"Chunking__Strategy": "v2-structure-tokens"},
-    "contextual-retrieval": {"Features__ContextualRetrieval": "true"},
+    "contextual-retrieval": {
+        "Features__ContextualRetrieval": "true",
+        "EVAL_INGESTION_TIMEOUT_SECONDS": "3600",
+    },
     "embedding-768": {"Ollama__EmbeddingDimensions": "768"},
     "embedding-512": {"Ollama__EmbeddingDimensions": "512"},
     "binary": {"Postgres__VectorCompression": "binary"},

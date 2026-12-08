@@ -88,11 +88,13 @@ for ((attempt=0; attempt<180; attempt++)); do
     fi
     sleep 2
 done
-[[ "$installed" == true ]]
+if [[ "$installed" != true ]]; then printf '%s\n' 'The Ollama models are not available' >&2; exit 1; fi
 printf '%s\n' 'Ingesting the repository corpus'
 job=$(curl -kfSs -X POST "$EVAL_KNOWLEDGE_ENDPOINT/admin/ingestions" -H "X-Admin-Key: $admin" | jq -er '.jobId // .id')
 indexed=false
-for ((attempt=0; attempt<300; attempt++)); do
+# Contextual retrieval calls the chat model once per chunk, so allow a longer wait.
+ingestion_attempts=$(( ${EVAL_INGESTION_TIMEOUT_SECONDS:-600} / 2 ))
+for ((attempt=0; attempt<ingestion_attempts; attempt++)); do
     ingestion=$(curl -kfSs "$EVAL_KNOWLEDGE_ENDPOINT/admin/ingestions/$job" -H "X-Admin-Key: $admin")
     case $(jq -r .state <<<"$ingestion") in
         completed) jq -e '.summary.filesFailed == 0 and .summary.chunksIndexed > 0' <<<"$ingestion" > /dev/null; indexed=true; break ;;
@@ -100,7 +102,8 @@ for ((attempt=0; attempt<300; attempt++)); do
     esac
     sleep 2
 done
-[[ "$indexed" == true ]]
+# bash 3.2 does not apply errexit to a failed [[ ]], so exit explicitly.
+if [[ "$indexed" != true ]]; then printf '%s\n' 'Ingestion did not complete' >&2; exit 1; fi
 reviewed=()
 if [[ -n ${EVAL_REVIEWED_DATASET:-} ]]; then reviewed+=(--reviewed "$EVAL_REVIEWED_DATASET"); fi
 retrieval_split=all
