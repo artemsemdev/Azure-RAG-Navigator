@@ -83,7 +83,6 @@ var agent = AddAgent(builder)
     .WaitFor(checkpoints)
     .WithEnvironment("KNOWLEDGE_ENDPOINT", knowledgeService.GetEndpoint("http"))
     .WithEnvironment("KNOWLEDGE_MCP_TOKEN", mcpToken)
-    .WithEnvironment("KNOWLEDGE_ADMIN_KEY", adminKey)
     .WithEnvironment("AGENT_API_TOKEN", agentToken)
     .WaitFor(knowledgeService);
 builder.AddLangfuse(agent);

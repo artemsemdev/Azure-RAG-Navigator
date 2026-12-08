@@ -31,6 +31,7 @@ from rag_agent.graph.reliability import BudgetExceeded, retryable
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.generate import INSUFFICIENT_CONTEXT
 from rag_agent.settings import Settings
+from rag_agent.trace_context import inject_trace_context, preserve_aspire_context
 from rag_agent.tracing import RunTracing
 
 _LOG = logging.getLogger("rag_agent.runs")
@@ -203,13 +204,15 @@ def initial_state(request: RunRequest) -> AgentState:
 
 
 async def _baseline(run: Run, settings: Settings) -> RunResult:
-    if settings.knowledge_endpoint is None or settings.knowledge_admin_key is None:
+    if settings.knowledge_endpoint is None or settings.knowledge_mcp_token is None:
         raise RunFailure(503, Code.upstream_unavailable, "The Baseline endpoint is unavailable.")
-    async with httpx.AsyncClient(timeout=45) as client:
+    async with httpx.AsyncClient(
+        timeout=45, event_hooks={"request": [inject_trace_context]}
+    ) as client:
         response = await client.post(
             str(settings.knowledge_endpoint).rstrip("/")
             + f"/internal/baseline/threads/{run.thread_id}/runs",
-            headers={"X-Admin-Key": settings.knowledge_admin_key.get_secret_value()},
+            headers={"Authorization": f"Bearer {settings.knowledge_mcp_token.get_secret_value()}"},
             json=run.request.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
         response.raise_for_status()
@@ -230,7 +233,7 @@ async def execute(
             if tracing is not None
             else nullcontext()
         )
-        with observation as callback:
+        with preserve_aspire_context(), observation as callback:
             async with asyncio.timeout(settings.agent_run_timeout_seconds):
                 if run.request.route is Route.baseline and settings.ragnav_mode != "offline":
                     result = await _baseline(run, settings)
