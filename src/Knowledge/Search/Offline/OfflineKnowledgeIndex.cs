@@ -27,19 +27,17 @@ internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folde
             throw new InvalidOperationException(resolution.Error);
 
         var chunks = new List<IndexedChunk>();
-        foreach (var folder in resolution.Folders.Where(Directory.Exists))
+        var files = resolution.Folders.Where(Directory.Exists)
+            .SelectMany(folder => Directory.EnumerateFiles(folder))
+            .Where(path => Path.GetExtension(path) is ".md" or ".txt")
+            .Order(StringComparer.Ordinal)
+            .Select(path => new FileInfo(path));
+        foreach (var file in files)
         {
-            var files = Directory.EnumerateFiles(folder)
-                .Where(path => Path.GetExtension(path) is ".md" or ".txt")
-                .Order(StringComparer.Ordinal);
-            foreach (var path in files)
-            {
-                var text = await File.ReadAllTextAsync(path, cancellationToken);
-                var title = text.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("# ", StringComparison.Ordinal));
-                var name = Path.GetFileName(path);
-                var documentChunks = chunker.Chunk(text, name, title is null ? Path.GetFileNameWithoutExtension(name) : title[2..]);
-                chunks.AddRange(documentChunks.Select(IndexChunk));
-            }
+            var text = await File.ReadAllTextAsync(file.FullName, cancellationToken);
+            var title = text.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("# ", StringComparison.Ordinal));
+            var documentChunks = chunker.Chunk(text, file.Name, title is null ? Path.GetFileNameWithoutExtension(file.Name) : title[2..]);
+            chunks.AddRange(documentChunks.Select(IndexChunk));
         }
 
         _chunks = chunks.ToArray();
