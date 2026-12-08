@@ -291,8 +291,15 @@ class SearchKnowledgeBaseInput(BaseModel):
     ] = None
     top: Annotated[
         int | None,
-        Field(description="Number of chunks to return after reranking.", ge=1, le=20),
+        Field(description="Number of chunks to return after reranking.", ge=1, le=50),
     ] = 8
+    metadata_only: Annotated[
+        bool | None,
+        Field(
+            alias="metadataOnly",
+            description="Omit excerpts for retrieval evaluation. Required for top values above 20.",
+        ),
+    ] = None
     filters: Filters1 | None = None
 
 
@@ -456,7 +463,7 @@ class SearchKnowledgeBaseOutput(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    results: Annotated[list[ChunkHit], Field(max_length=20)]
+    results: Annotated[list[ChunkHit], Field(max_length=50)]
     index_version: Annotated[
         str,
         Field(

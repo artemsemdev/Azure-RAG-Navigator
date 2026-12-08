@@ -11,7 +11,7 @@ public sealed record ChunkHit(
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SearchKnowledgeBaseInput(
-    string Query, int? Top = null, SearchFilters? Filters = null, string? EmbeddingQuery = null);
+    string Query, int? Top = null, SearchFilters? Filters = null, string? EmbeddingQuery = null, bool? MetadataOnly = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SearchFilters(
