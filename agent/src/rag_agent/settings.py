@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     langfuse_environment: str = "local"
     langfuse_sample_rate: float = Field(default=1, ge=0, le=1)
     langfuse_hide_payloads: bool = False
+    langfuse_prompt_label: str = "production"
+    langfuse_prompt_version: int | None = Field(default=None, ge=1)
     ollama_endpoint: AnyHttpUrl = AnyHttpUrl("http://127.0.0.1:11434")
     model_chat_reasoning: str = "qwen3:8b"
     model_chat_fast: str = "qwen3:4b"

@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable
 from typing import Literal
 
 from langchain_core.language_models import BaseChatModel
+from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
 from rag_agent.api.contracts import ChunkHit, Citation, Disposition, DocType, Status
@@ -83,7 +84,9 @@ def _format(
     return "\n\n".join(paragraphs)
 
 
-def generate_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[AgentState]]:
+def generate_node(
+    model: BaseChatModel, prompt: ChatPromptTemplate = ANSWER_PROMPT
+) -> Callable[[AgentState], Awaitable[AgentState]]:
     async def generate(state: AgentState) -> AgentState:
         chunks = state.get("packed_chunks")
         if chunks is None:
@@ -98,14 +101,16 @@ def generate_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[Agen
             raise BudgetExceeded
         feedback = state.get("verification")
         question = state.get("question", "")
-        messages = ANSWER_PROMPT.format_messages(
+        messages = prompt.format_messages(
             question=json.dumps(question, ensure_ascii=False),
             evidence=evidence(chunks),
             feedback=json.dumps(
                 [claim.root for claim in feedback.unsupported_claims] if feedback else []
             ),
         )
-        result = await ask(model, AnswerWithCitations, messages)
+        result = await ask(
+            model, AnswerWithCitations, messages, config={"metadata": prompt.metadata or {}}
+        )
         hits = {chunk.chunk_id: chunk for chunk in chunks}
         citations: dict[tuple[str, str], Citation] = {}
         supported: list[tuple[Claim, str]] = []

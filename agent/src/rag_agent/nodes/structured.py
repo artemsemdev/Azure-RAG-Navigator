@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from langchain_core.language_models import BaseChatModel
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel
 
 from rag_agent.api.contracts import ModelTierUsage, TierUsage, Usage
@@ -47,7 +48,11 @@ def _combine(rows: list[ModelTierUsage]) -> ModelTierUsage | None:
 
 
 async def ask[T: BaseModel](
-    model: BaseChatModel, schema: type[T], messages: list[BaseMessage]
+    model: BaseChatModel,
+    schema: type[T],
+    messages: list[BaseMessage],
+    *,
+    config: RunnableConfig | None = None,
 ) -> ModelResult[T]:
     if isinstance(model, OfflineChatModel):
         return ModelResult(
@@ -55,10 +60,12 @@ async def ask[T: BaseModel](
             Usage(input_tokens=0, output_tokens=0, model_calls=0),
         )
     if isinstance(model, GenericFakeChatModel):
-        message = await model.ainvoke(messages)
+        message = await model.ainvoke(messages, config=config)
         value = schema.model_validate_json(message.text)
     else:
-        response = await model.with_structured_output(schema, include_raw=True).ainvoke(messages)
+        response = await model.with_structured_output(schema, include_raw=True).ainvoke(
+            messages, config=config
+        )
         if not isinstance(response, dict) or response.get("parsed") is None:
             raise ValueError(f"The model could not produce {schema.__name__}.")
         value = schema.model_validate(response["parsed"])

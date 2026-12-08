@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -15,6 +16,7 @@ from rag_agent.api.runs import RunRegistry
 from rag_agent.api.threads import open_thread_store
 from rag_agent.graph.build import build_agent_graph
 from rag_agent.models import create_models
+from rag_agent.prompts.answer import resolve_prompt
 from rag_agent.settings import Settings
 from rag_agent.tools.knowledge import KnowledgeTools
 from rag_agent.tracing import RunTracing
@@ -67,9 +69,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.threads = threads
                 app.state.checkpointer = checkpointer
                 app.state.runs = RunRegistry()
-                app.state.tracing = RunTracing.configure(config)
+                tracing = RunTracing.configure(config)
+                app.state.tracing = tracing
                 if knowledge is not None:
                     models = app.state.models
+                    answer_prompt = await asyncio.to_thread(
+                        resolve_prompt,
+                        tracing.client if tracing else None,
+                        config.langfuse_prompt_label,
+                        config.langfuse_prompt_version,
+                    )
                     app.state.graph = build_agent_graph(
                         knowledge,
                         models.reasoning,
@@ -85,6 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         context_per_source=config.agent_context_per_source,
                         context_expand=config.agent_context_expand,
                         context_compress=config.agent_context_compress,
+                        answer_prompt=answer_prompt,
                     )
                 try:
                     yield
