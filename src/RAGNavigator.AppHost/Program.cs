@@ -67,11 +67,11 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
     .WithHttpHealthCheck("/health");
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
-foreach (var setting in new[] { "Strategy", "TokenizerPath", "TargetTokens", "OverlapTokens" })
-{
-    if (builder.Configuration[$"Chunking:{setting}"] is { } value)
-        knowledgeService.WithEnvironment($"Chunking__{setting}", value);
-}
+string[] chunkingNames = ["Strategy", "TokenizerPath", "TargetTokens", "OverlapTokens"];
+var chunkingSettings = chunkingNames.Select(name => (Name: name, Value: builder.Configuration[$"Chunking:{name}"]))
+    .Where(setting => setting.Value is not null);
+foreach (var (name, value) in chunkingSettings)
+    knowledgeService.WithEnvironment($"Chunking__{name}", value);
 web.WithReference(knowledge)
     .WithEnvironment("Knowledge__Endpoint", knowledgeService.GetEndpoint("http"))
     .WaitFor(knowledgeService);
