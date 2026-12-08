@@ -76,6 +76,14 @@ def test_sync_and_stream_share_the_contract_and_preserve_turns() -> None:
         assert {"node.started", "node.completed", "retrieval.results", "token", "citations"} <= {
             item["type"] for item in events
         }
+        packed = next(
+            event
+            for event in events
+            if event["type"] == "retrieval.results"
+            and isinstance(event["data"], dict)
+            and event["data"].get("packed")
+        )
+        assert isinstance(packed["data"], dict) and packed["data"]["contextTokens"] > 0
         assert [event["seq"] for event in events] == list(range(len(events)))
 
         schema = json.loads((ROOT / "run-events.schema.json").read_text())

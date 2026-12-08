@@ -24,7 +24,9 @@ class AnswerWithCitations(BaseModel):
 
 def generate_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[AgentState]]:
     async def generate(state: AgentState) -> AgentState:
-        chunks = state.get("graded_chunks", state.get("retrieved_chunks", []))
+        chunks = state.get("packed_chunks")
+        if chunks is None:
+            chunks = state.get("graded_chunks", state.get("retrieved_chunks", []))
         if not chunks:
             return {"answer": INSUFFICIENT_CONTEXT, "citations": []}
         if budget_exhausted(state):

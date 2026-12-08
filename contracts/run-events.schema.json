@@ -79,6 +79,9 @@
           "required": ["query", "results"],
           "properties": {
             "query": { "description": "The query actually sent to search, after rewriting.", "type": "string", "maxLength": 2000 },
+            "packed": { "type": "boolean", "description": "True for the selected generation context." },
+            "contextTokens": { "type": "integer", "minimum": 0 },
+            "truncated": { "type": "boolean" },
             "attempt": { "type": "integer", "minimum": 1 },
             "results": { "type": "array", "items": { "$ref": "schemas/chunk-hit.schema.json" }, "maxItems": 50 }
           }

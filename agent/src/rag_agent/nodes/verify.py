@@ -30,7 +30,9 @@ def verify_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[AgentS
                     skipped_reason=SkippedReason.budget_exceeded,
                 )
             }
-        chunks = state.get("graded_chunks", state.get("retrieved_chunks", []))
+        chunks = state.get("packed_chunks")
+        if chunks is None:
+            chunks = state.get("graded_chunks", state.get("retrieved_chunks", []))
         by_id = {hit.chunk_id: hit for hit in chunks}
         citations = state.get("citations", [])
         valid = [

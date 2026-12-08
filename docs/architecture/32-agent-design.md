@@ -77,3 +77,17 @@ Set `AGENT_QUERY_PLANNING=false` for direct retrieval. Paraphrase expansion
 (`AGENT_QUERY_PARAPHRASE`) and hypothetical embedding text (`AGENT_QUERY_HYDE`)
 default to false. HyDE changes only the vector input; the lexical query and
 citation evidence remain grounded in the original retrieval path.
+
+## Context packing
+
+Before generation the graph removes near duplicates, applies maximal marginal
+relevance to balance rank and diversity, and caps chunks per source. It can
+expand the top two chunks through Knowledge and can use one relevant sentence
+per excerpt for ablation. The highest-ranked hit opens the context, and the
+second-highest retained hit closes it.
+
+The JSON evidence block is bounded using UTF-8 byte count as a conservative
+estimate for the tokenizer. Model input also includes the prompt and question.
+Debug SSE carries the actual packed chunks, the bound used and whether content
+was truncated. Configure the budget, per-source cap, expansion mode and
+compression through the `AGENT_CONTEXT_*` environment settings.

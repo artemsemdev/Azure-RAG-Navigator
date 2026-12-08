@@ -39,3 +39,6 @@ class AgentState(TypedDict, total=False):
     output_usd_per_million: float
     query_plan: list[str]
     retrieval_batches: Annotated[list[RetrievalBatch], add]
+    packed_chunks: list[ChunkHit] | None
+    context_tokens: int
+    context_truncated: bool

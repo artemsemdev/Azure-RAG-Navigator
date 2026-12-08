@@ -79,6 +79,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         paraphrase=config.agent_query_paraphrase,
                         hyde=config.agent_query_hyde,
                         top=config.agent_query_top_k,
+                        context_budget=config.agent_context_budget,
+                        context_per_source=config.agent_context_per_source,
+                        context_expand=config.agent_context_expand,
+                        context_compress=config.agent_context_compress,
                     )
                 try:
                     yield

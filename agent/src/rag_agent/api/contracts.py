@@ -588,6 +588,11 @@ class Data3(BaseModel):
             max_length=2000,
         ),
     ]
+    packed: Annotated[
+        bool | None, Field(description="True for the selected generation context.")
+    ] = None
+    context_tokens: Annotated[int | None, Field(alias="contextTokens", ge=0)] = None
+    truncated: bool | None = None
     attempt: Annotated[int | None, Field(ge=1)] = None
     results: Annotated[list[ChunkHit], Field(max_length=50)]
 

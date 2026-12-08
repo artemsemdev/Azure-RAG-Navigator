@@ -6,13 +6,14 @@ from langgraph.graph import END, START, StateGraph  # pyright: ignore[reportMiss
 from langgraph.graph.state import CompiledStateGraph  # pyright: ignore[reportMissingTypeStubs]
 from langgraph.types import Send  # pyright: ignore[reportMissingTypeStubs]
 
-from rag_agent.api.contracts import Filters
+from rag_agent.api.contracts import Expand, Filters
 from rag_agent.graph.reliability import retry_policy
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.contextualize import contextualize_node
 from rag_agent.nodes.corrective import grade_node, rewrite_node
 from rag_agent.nodes.finalize import finalize
 from rag_agent.nodes.generate import generate_node
+from rag_agent.nodes.pack import pack_node
 from rag_agent.nodes.plan import fuse_node, plan_node, search_plan_node, should_plan
 from rag_agent.nodes.retrieve import SearchKnowledge, retrieve_node
 from rag_agent.nodes.route import route_node
@@ -51,6 +52,10 @@ def build_agent_graph(
     paraphrase: bool = False,
     hyde: bool = False,
     top: int = 5,
+    context_budget: int | None = None,
+    context_per_source: int = 2,
+    context_expand: Expand = Expand.none,
+    context_compress: bool = False,
 ) -> CompiledStateGraph[AgentState, None, AgentState, AgentState]:
     search = retrieve_node(knowledge, top)
     answer = generate_node(reasoning)
@@ -164,8 +169,27 @@ def build_agent_graph(
         graph.add_edge(START, "contextualize")
     else:
         graph.add_conditional_edges(START, choose_retrieval, retrieval_paths)
+    generate_start: Literal["pack_context", "generate"] = "generate"
+    if context_budget is not None:
+        pack_evidence = pack_node(
+            knowledge, context_budget, context_per_source, context_expand, context_compress
+        )
+
+        async def pack_context(state: AgentState) -> AgentState:
+            return await pack_evidence(state)
+
+        graph.add_node(  # pyright: ignore[reportUnknownMemberType]
+            "pack_context",
+            pack_context,
+            input_schema=AgentState,
+            retry_policy=retry,
+            timeout=node_timeout,
+        )
+        graph.add_edge("pack_context", "generate")
+        generate_start = "pack_context"
+
     if fast is None:
-        graph.add_edge("retrieve", "generate")
+        graph.add_edge("retrieve", generate_start)
         graph.add_edge("generate", "finalize")
     else:
         grade_documents = grade_node(fast)
@@ -193,9 +217,11 @@ def build_agent_graph(
                 return "generate"
             return "finalize"
 
-        def after_grading(state: AgentState) -> Literal["generate", "rewrite", "finalize"]:
+        def after_grading(
+            state: AgentState,
+        ) -> Literal["generate", "pack_context", "rewrite", "finalize"]:
             if state.get("relevant_count", 0) >= min_relevant:
-                return "generate"
+                return generate_start
             return "rewrite" if state.get("attempts", 0) < max_attempts else "finalize"
 
         graph.add_node(  # pyright: ignore[reportUnknownMemberType]
@@ -205,7 +231,7 @@ def build_agent_graph(
             "rewrite", rewrite, input_schema=AgentState, retry_policy=retry, timeout=node_timeout
         )
         graph.add_edge("retrieve", "grade")
-        graph.add_conditional_edges("grade", after_grading)
+        graph.add_conditional_edges("grade", after_grading, [generate_start, "rewrite", "finalize"])
         graph.add_edge("rewrite", "retrieve")
         graph.add_node(  # pyright: ignore[reportUnknownMemberType]
             "verify", verify, input_schema=AgentState, retry_policy=retry, timeout=node_timeout
