@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "git_sha": "300a27a97dacc976a0184c31955c51bed1a543df",
+    "dataset": "rag-navigator-golden-v1",
+    "dataset_sha256": "e8645405adf4429d88e9a355adce3dd7150add3a14dd923dacbd1eeb6ea07b4f",
+    "target": "baseline",
+    "split": "dev",
+    "limit": 1,
+    "chat_model": "qwen3:4b",
+    "fast_model": "qwen3:4b",
+    "embedding_model": "qwen3-embedding:0.6b",
+    "judge_model": "qwen3:4b"
+  },
+  "experiment": "local-smoke-baseline - 2026-12-08T13:35:38.522832Z",
+  "dataset_run_id": "00668009d371635d",
+  "scores": {
+    "answer_relevance": 1.0,
+    "citation_precision": 1.0,
+    "citation_validity": 1.0,
+    "context_relevance": 1.0,
+    "correctness": 0.0,
+    "groundedness": 1.0,
+    "latency_ms": 18208.0,
+    "source_recall_at_5": 1.0,
+    "tokens_per_run": 1537.0,
+    "latency_p50": 18208.0,
+    "latency_p95": 18208.0
+  },
+  "slices": {
+    "single-hop": {
+      "answer_relevance": 1.0,
+      "citation_precision": 1.0,
+      "citation_validity": 1.0,
+      "context_relevance": 1.0,
+      "correctness": 0.0,
+      "groundedness": 1.0,
+      "latency_ms": 18208.0,
+      "source_recall_at_5": 1.0,
+      "tokens_per_run": 1537.0,
+      "latency_p50": 18208.0,
+      "latency_p95": 18208.0
+    }
+  },
+  "results": [
+    {
+      "id": "database-failover-runbook",
+      "category": "single-hop",
+      "trace_id": "c5c34e7d96e0033b873ac1083921c3b3",
+      "scores": {
+        "source_recall_at_5": 1.0,
+        "citation_validity": 1.0,
+        "citation_precision": 1.0,
+        "latency_ms": 18208.0,
+        "tokens_per_run": 1537.0,
+        "correctness": 0.0,
+        "groundedness": 1.0,
+        "answer_relevance": 1.0,
+        "context_relevance": 1.0
+      }
+    }
+  ]
+}
