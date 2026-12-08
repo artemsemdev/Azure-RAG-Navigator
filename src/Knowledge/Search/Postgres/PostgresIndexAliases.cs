@@ -18,8 +18,29 @@ internal sealed class PostgresIndexAliases(NpgsqlDataSource dataSource) : IIndex
             revision bigint NOT NULL
         );
         INSERT INTO knowledge_index VALUES (true, 1, NULL, 2, 0);
+        """ + BuildFunction + """
+        CREATE FUNCTION rollback_knowledge_index() RETURNS integer
+        LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+        DECLARE
+            catalog knowledge_index%ROWTYPE;
+        BEGIN
+            SELECT * INTO STRICT catalog FROM knowledge_index FOR UPDATE;
+            IF catalog.previous_version IS NULL THEN
+                RETURN NULL;
+            END IF;
 
-        CREATE FUNCTION build_knowledge_index() RETURNS integer
+            EXECUTE format('CREATE OR REPLACE VIEW chunk AS SELECT * FROM %I', format('chunk_v%s', catalog.previous_version));
+            EXECUTE format('CREATE OR REPLACE VIEW knowledge_document AS SELECT * FROM %I',
+                format('knowledge_document_v%s', catalog.previous_version));
+            UPDATE knowledge_index SET active_version = catalog.previous_version,
+                previous_version = catalog.active_version, revision = catalog.revision + 1;
+            RETURN catalog.previous_version;
+        END;
+        $$;
+        """;
+
+    internal const string BuildFunction = """
+        CREATE OR REPLACE FUNCTION build_knowledge_index() RETURNS integer
         LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
         DECLARE
             catalog knowledge_index%ROWTYPE;
@@ -29,6 +50,7 @@ internal sealed class PostgresIndexAliases(NpgsqlDataSource dataSource) : IIndex
             old_documents text;
             copied bigint;
             expected bigint;
+            copied_columns text;
         BEGIN
             SELECT * INTO STRICT catalog FROM knowledge_index FOR UPDATE;
             next_chunks := format('chunk_v%s', catalog.next_version);
@@ -38,12 +60,10 @@ internal sealed class PostgresIndexAliases(NpgsqlDataSource dataSource) : IIndex
 
             EXECUTE format('CREATE TABLE %I (LIKE %I INCLUDING ALL)', next_chunks, old_chunks);
             EXECUTE format('CREATE TABLE %I (LIKE %I INCLUDING ALL)', next_documents, old_documents);
-            EXECUTE format('INSERT INTO %I
-                (chunk_id, source_id, file_name, title, section, chunk_index, content, doc_type, status,
-                 acl_groups, embedding, last_indexed_at, document_date, document_owner)
-                SELECT chunk_id, source_id, file_name, title, section, chunk_index, content, doc_type, status,
-                       acl_groups, embedding, last_indexed_at, document_date, document_owner
-                FROM chunk', next_chunks);
+            SELECT string_agg(quote_ident(attname), ', ' ORDER BY attnum) INTO copied_columns
+            FROM pg_attribute WHERE attrelid = to_regclass(old_chunks)
+                AND attnum > 0 AND NOT attisdropped AND attgenerated = '';
+            EXECUTE format('INSERT INTO %I (%s) SELECT %s FROM chunk', next_chunks, copied_columns, copied_columns);
             GET DIAGNOSTICS copied = ROW_COUNT;
             SELECT count(*) INTO expected FROM chunk;
             IF copied <> expected THEN
@@ -67,25 +87,6 @@ internal sealed class PostgresIndexAliases(NpgsqlDataSource dataSource) : IIndex
                 previous_version = catalog.active_version, next_version = catalog.next_version + 1,
                 revision = catalog.revision + 1;
             RETURN catalog.next_version;
-        END;
-        $$;
-
-        CREATE FUNCTION rollback_knowledge_index() RETURNS integer
-        LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
-        DECLARE
-            catalog knowledge_index%ROWTYPE;
-        BEGIN
-            SELECT * INTO STRICT catalog FROM knowledge_index FOR UPDATE;
-            IF catalog.previous_version IS NULL THEN
-                RETURN NULL;
-            END IF;
-
-            EXECUTE format('CREATE OR REPLACE VIEW chunk AS SELECT * FROM %I', format('chunk_v%s', catalog.previous_version));
-            EXECUTE format('CREATE OR REPLACE VIEW knowledge_document AS SELECT * FROM %I',
-                format('knowledge_document_v%s', catalog.previous_version));
-            UPDATE knowledge_index SET active_version = catalog.previous_version,
-                previous_version = catalog.active_version, revision = catalog.revision + 1;
-            RETURN catalog.previous_version;
         END;
         $$;
         """;

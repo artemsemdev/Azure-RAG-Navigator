@@ -16,7 +16,7 @@ public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IM
                 WHERE chunk_id = @id AND acl_groups = '{}'
             )
             SELECT c.chunk_id, c.source_id, c.file_name, c.title, c.section, c.doc_type, c.content,
-                   c.chunk_id = t.chunk_id AS is_target
+                   c.chunk_id = t.chunk_id AS is_target, c.status, c.superseded_by, c.document_date, c.last_reviewed
             FROM chunk AS c JOIN target AS t USING (source_id)
             WHERE c.acl_groups = '{}' AND
                 (c.chunk_id = t.chunk_id OR
@@ -38,7 +38,10 @@ public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IM
                 reader.GetString(0), reader.GetString(1), reader.GetString(2),
                 RetrievalContractMapping.GetSectionPath(title, section),
                 RetrievalContractMapping.DocTypeForContract(reader.GetString(5)), reader.GetString(6),
-                Score: 0, Title: title);
+                Score: 0, Title: title, Status: reader.GetString(8),
+                SupersededBy: reader.IsDBNull(9) ? null : reader.GetString(9),
+                DocumentDate: reader.IsDBNull(10) ? null : reader.GetFieldValue<DateOnly>(10),
+                LastReviewed: reader.IsDBNull(11) ? null : reader.GetFieldValue<DateOnly>(11));
             if (reader.GetBoolean(7))
                 primary = hit;
             else
@@ -70,7 +73,7 @@ public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IM
             documents.Add(new KnowledgeDocument(
                 reader.GetString(0), reader.GetString(1), reader.GetString(2),
                 RetrievalContractMapping.DocTypeForContract(reader.GetString(3)),
-                reader.GetString(4), reader.GetInt32(5), reader.GetDateTime(6)));
+                RetrievalContractMapping.StatusForDocumentList(reader.GetString(4)), reader.GetInt32(5), reader.GetDateTime(6)));
         }
 
         var cursor = documents.Count <= limit ? null : documents[limit - 1].SourceId;

@@ -38,14 +38,16 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
     {
         command.CommandText = """
             INSERT INTO chunk (chunk_id, source_id, file_name, title, section, chunk_index, content,
-                               doc_type, status, document_date, document_owner, acl_groups, embedding)
+                               doc_type, status, document_date, document_owner, document_reference, superseded_by, last_reviewed, acl_groups, embedding)
             VALUES (@id, @source, @file, @title, @section, @position, @content,
-                    @type, @status, @date, @owner, @groups, @embedding::halfvec)
+                    @type, @status, @date, @owner, @reference, @successor, @reviewed, @groups, @embedding::halfvec)
             ON CONFLICT (chunk_id) DO UPDATE SET
                 source_id = excluded.source_id, file_name = excluded.file_name,
                 title = excluded.title, section = excluded.section, chunk_index = excluded.chunk_index,
                 content = excluded.content, doc_type = excluded.doc_type, status = excluded.status,
                 document_date = excluded.document_date, document_owner = excluded.document_owner,
+                document_reference = excluded.document_reference, superseded_by = excluded.superseded_by,
+                last_reviewed = excluded.last_reviewed,
                 acl_groups = excluded.acl_groups, embedding = excluded.embedding, last_indexed_at = now();
             """;
         foreach (var chunk in chunks)
@@ -65,6 +67,9 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
             command.Parameters.AddWithValue("status", chunk.Status);
             command.Parameters.AddWithValue("date", NpgsqlDbType.Date, (object?)chunk.DocumentDate ?? DBNull.Value);
             command.Parameters.AddWithValue("owner", NpgsqlDbType.Text, (object?)chunk.DocumentOwner ?? DBNull.Value);
+            command.Parameters.AddWithValue("reference", NpgsqlDbType.Text, (object?)chunk.DocumentReference ?? DBNull.Value);
+            command.Parameters.AddWithValue("successor", NpgsqlDbType.Text, (object?)chunk.SupersededBy ?? DBNull.Value);
+            command.Parameters.AddWithValue("reviewed", NpgsqlDbType.Date, (object?)chunk.LastReviewed ?? DBNull.Value);
             command.Parameters.AddWithValue("groups", chunk.AclGroups.ToArray());
             command.Parameters.AddWithValue("embedding", embedding.ToArray());
             await command.ExecuteNonQueryAsync(cancellationToken);

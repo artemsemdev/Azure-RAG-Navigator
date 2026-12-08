@@ -31,6 +31,7 @@ public sealed class RankedRetrievalBackend(
                 Score = hit.Score,
                 RerankerScore = scores[index],
                 Caption = hit.Caption,
+                Supersedes = hit.Supersedes,
             }).ToArray();
         }
 

@@ -5,7 +5,9 @@ namespace RAGNavigator.Contracts;
 public sealed record ChunkHit(
     string ChunkId, string SourceId, string FileName, IReadOnlyList<string> SectionPath,
     string DocType, string Content, double Score, string? Title = null,
-    string? Caption = null, double? RerankerScore = null);
+    string? Caption = null, double? RerankerScore = null, string? Status = null,
+    string? SupersededBy = null, DateOnly? DocumentDate = null, DateOnly? LastReviewed = null,
+    IReadOnlyList<string>? Supersedes = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SearchKnowledgeBaseInput(string Query, int? Top = null, SearchFilters? Filters = null);

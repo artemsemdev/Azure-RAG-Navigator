@@ -5,7 +5,7 @@ namespace RAGNavigator.Knowledge.Search.Postgres;
 internal static class PostgresSchema
 {
     public const int Dimensions = 1024;
-    private const int Version = 4;
+    private const int Version = 5;
 
     private const string InitialMigration = """
         CREATE EXTENSION IF NOT EXISTS vector;
@@ -31,6 +31,28 @@ internal static class PostgresSchema
         CREATE INDEX chunk_search_terms_gin ON chunk USING gin (search_terms);
         CREATE INDEX chunk_acl_groups_gin ON chunk USING gin (acl_groups);
         """;
+
+    private const string LifecycleMigration = """
+        DO $migration$
+        DECLARE
+            version_number integer;
+            current_table text;
+        BEGIN
+            FOR version_number IN
+                SELECT active_version FROM knowledge_index
+                UNION SELECT previous_version FROM knowledge_index WHERE previous_version IS NOT NULL
+            LOOP
+                current_table := format('chunk_v%s', version_number);
+                EXECUTE format('ALTER TABLE %I ADD COLUMN document_reference text,
+                    ADD COLUMN superseded_by text, ADD COLUMN last_reviewed date', current_table);
+                EXECUTE format('CREATE INDEX ON %I (superseded_by) WHERE superseded_by IS NOT NULL', current_table);
+            END LOOP;
+
+            SELECT format('chunk_v%s', active_version) INTO current_table FROM knowledge_index;
+            EXECUTE format('CREATE OR REPLACE VIEW chunk AS SELECT * FROM %I', current_table);
+        END;
+        $migration$;
+        """ + PostgresIndexAliases.BuildFunction;
 
     public static async Task ApplyAsync(NpgsqlDataSource dataSource, CancellationToken cancellationToken)
     {
@@ -80,6 +102,14 @@ internal static class PostgresSchema
             command.CommandText = PostgresIndexAliases.Migration;
             await command.ExecuteNonQueryAsync(cancellationToken);
             command.CommandText = "INSERT INTO knowledge_schema (version) VALUES (4)";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (current < 5)
+        {
+            command.CommandText = LifecycleMigration;
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            command.CommandText = "INSERT INTO knowledge_schema (version) VALUES (5)";
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 

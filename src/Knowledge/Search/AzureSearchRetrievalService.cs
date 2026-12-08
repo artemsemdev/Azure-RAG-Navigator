@@ -67,10 +67,12 @@ public sealed class AzureSearchRetrievalService : IRetrievalService, IRetrievalB
         {
             Size = topK,
             Filter = filter,
+            ScoringProfile = AzureSearchIndexService.LifecycleProfileName,
+            ScoringParameters = { "preferredStatus-accepted" },
             Select =
             {
                 "ChunkId", "DocumentId", "DocumentTitle",
-                "FileName", "Section", "ChunkIndex", "Content", "DocType", "Status", "DocumentDate", "DocumentOwner"
+                "FileName", "Section", "ChunkIndex", "Content", "DocType", "Status", "DocumentDate", "DocumentOwner", "SupersededBy", "LastReviewed"
             },
             QueryType = SearchQueryType.Semantic,
             SemanticSearch = new SemanticSearchOptions
@@ -128,6 +130,8 @@ public sealed class AzureSearchRetrievalService : IRetrievalService, IRetrievalB
             Status = doc.Status,
             DocumentDate = doc.DocumentDate is { } date ? DateOnly.FromDateTime(date.UtcDateTime) : null,
             DocumentOwner = doc.DocumentOwner,
+            SupersededBy = doc.SupersededBy,
+            LastReviewed = doc.LastReviewed is { } reviewed ? DateOnly.FromDateTime(reviewed.UtcDateTime) : null,
         };
     }
 }
