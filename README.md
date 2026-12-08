@@ -195,6 +195,7 @@ All architecture documents are indexed as part of the RAG corpus — the assista
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (see `global.json`)
 - [Aspire CLI](https://learn.microsoft.com/dotnet/aspire/cli/install)
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Python agent (installs Python 3.13 when needed)
 
 ```bash
 git clone https://github.com/artemsemdev/Azure-RAG-Navigator.git
@@ -207,7 +208,8 @@ ASPIRE_CLI_TELEMETRY_OPTOUT=1 aspire run
 Open the dashboard URL printed by Aspire and follow the Web resource's endpoint.
 The dashboard collects OpenTelemetry logs, traces and metrics. The Web resource
 reports readiness at `/health` and liveness at `/alive`. Aspire generates the
-local indexing key in the AppHost user secrets on first run.
+local indexing key in the AppHost user secrets on first run. The Agent resource
+reports readiness at `/health`. See [agent development](agent/README.md).
 
 For a run without Docker, Ollama or credentials, start
 `RAGNAV_MODE=offline aspire run`. The two local services load the sample and

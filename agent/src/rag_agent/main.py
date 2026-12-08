@@ -1,0 +1,70 @@
+import json
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+from rag_agent.settings import Settings
+
+
+class JsonFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        return json.dumps(
+            {
+                "level": record.levelname,
+                "logger": record.name,
+                "message": record.getMessage(),
+                "timestamp": self.formatTime(record),
+            }
+        )
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    config = settings or Settings()
+    provider = None
+    if config.otel_exporter_otlp_endpoint:
+        provider = TracerProvider(
+            resource=Resource.create({"service.name": config.otel_service_name})
+        )
+        provider.add_span_processor(
+            BatchSpanProcessor(
+                OTLPSpanExporter(
+                    endpoint=f"{str(config.otel_exporter_otlp_endpoint).rstrip('/')}/v1/traces"
+                )
+            )
+        )
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        logger = logging.getLogger("rag_agent")
+        handler = logging.StreamHandler()
+        handler.setFormatter(JsonFormatter())
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+        logger.info("Agent is ready (%s)", config.ragnav_mode)
+        try:
+            yield
+        finally:
+            logger.removeHandler(handler)
+            if provider is not None:
+                provider.shutdown()
+
+    application = FastAPI(title="RAG Navigator Agent", lifespan=lifespan)
+
+    @application.get("/health")
+    async def health() -> dict[str, str]:
+        return {"status": "healthy"}
+
+    if provider is not None:
+        FastAPIInstrumentor.instrument_app(application, tracer_provider=provider)
+    return application
+
+
+app = create_app()

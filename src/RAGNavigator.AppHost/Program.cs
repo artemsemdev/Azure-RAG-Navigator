@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Python;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Configuration;
 using RAGNavigator.Knowledge.Search.Postgres;
@@ -16,12 +17,17 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
         .WithHttpEndpoint(name: "http")
         .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
         .WithHttpHealthCheck("/health");
-    builder.AddProject<Projects.RAGNavigator_Knowledge_Service>("knowledge-service")
+    var offlineKnowledge = builder.AddProject<Projects.RAGNavigator_Knowledge_Service>("knowledge-service")
         .WithEnvironment("RAGNAV_MODE", "offline")
         .WithEnvironment("Features__ContextualRetrieval", contextual ? "true" : "false")
         .WithHttpEndpoint(name: "http")
         .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
         .WithHttpHealthCheck("/health");
+
+    AddAgent(builder)
+        .WithEnvironment("RAGNAV_MODE", "offline")
+        .WithEnvironment("KNOWLEDGE_ENDPOINT", offlineKnowledge.GetEndpoint("http"))
+        .WaitFor(offlineKnowledge);
 
     await builder.Build().RunAsync();
     return;
@@ -65,6 +71,10 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
     .WithHttpEndpoint(name: "http")
     .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
     .WithHttpHealthCheck("/health");
+var agent = AddAgent(builder)
+    .WithEnvironment("KNOWLEDGE_ENDPOINT", knowledgeService.GetEndpoint("http"))
+    .WithEnvironment("KNOWLEDGE_MCP_TOKEN", mcpToken)
+    .WaitFor(knowledgeService);
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
 string[] sharedNames = ["Chunking:Strategy", "Ollama:EmbeddingDimensions", "Postgres:VectorCompression", "Postgres:HnswEfSearch"];
@@ -130,6 +140,7 @@ if (builder.Configuration.GetValue("Ollama:UseContainer", OperatingSystem.IsLinu
     foreach (var model in new[] { reasoning, fast, embeddings }.Distinct(StringComparer.Ordinal))
         ollama.AddModel(model);
 
+    agent.WithEnvironment("OLLAMA_ENDPOINT", ollama.Resource.PrimaryEndpoint);
     web.WithEnvironment("OLLAMA_ENDPOINT", ollama.Resource.PrimaryEndpoint);
     knowledgeService.WithEnvironment("OLLAMA_ENDPOINT", ollama.Resource.PrimaryEndpoint);
 }
@@ -137,8 +148,22 @@ else
 {
     var endpoint = builder.AddParameter(
         "ollama-endpoint", builder.Configuration["OLLAMA_ENDPOINT"] ?? "http://127.0.0.1:11434");
+    agent.WithEnvironment("OLLAMA_ENDPOINT", endpoint);
     web.WithEnvironment("OLLAMA_ENDPOINT", endpoint);
     knowledgeService.WithEnvironment("OLLAMA_ENDPOINT", endpoint);
 }
 
 await builder.Build().RunAsync();
+
+
+static IResourceBuilder<UvicornAppResource> AddAgent(IDistributedApplicationBuilder app)
+{
+    var agent = app.AddUvicornApp("agent", "../../agent", "rag_agent.main:app")
+        .WithUv(args: ["sync", "--locked"])
+        .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
+        .WithHttpHealthCheck("/health");
+    if (app.Configuration["ASPIRE_DASHBOARD_OTLP_HTTP_ENDPOINT_URL"] is not null)
+        agent.WithOtlpExporter(OtlpProtocol.HttpProtobuf);
+
+    return agent;
+}
