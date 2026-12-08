@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-kind=${1:?expected retrieval or full}
+kind=${1:?expected retrieval, smoke or full}
 output=${2:?expected artifact directory}
-case "$kind" in retrieval|full) ;; *) exit 2 ;; esac
+case "$kind" in retrieval|smoke|full) ;; *) exit 2 ;; esac
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
 apphost=src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj
@@ -13,7 +13,7 @@ export MODEL_EMBEDDINGS=qwen3-embedding:0.6b MODEL_TEMPERATURE=0 AGENT_DEBUG=tru
 export MODEL_CHAT_REASONING=qwen3:1.7b MODEL_CHAT_FAST=qwen3:1.7b
 export AGENT_NODE_TIMEOUT_SECONDS=120 AGENT_RUN_TIMEOUT_SECONDS=270
 export Features__LlmOps=false
-if [[ "$kind" == full ]]; then export Features__LlmOps=true; fi
+if [[ "$kind" != retrieval ]]; then export Features__LlmOps=true; fi
 
 admin=$(openssl rand -hex 32)
 export AGENT_API_TOKEN=$(openssl rand -hex 32)
@@ -55,6 +55,8 @@ wait_for_url() {
     return 1
 }
 
+printf "Waiting for Knowledge and Ollama
+"
 EVAL_KNOWLEDGE_ENDPOINT=$(wait_for_url knowledge-service /health)
 OLLAMA_ENDPOINT=$(wait_for_url ollama /api/tags)
 export EVAL_KNOWLEDGE_ENDPOINT OLLAMA_ENDPOINT
@@ -68,6 +70,8 @@ for ((attempt=0; attempt<180; attempt++)); do
     sleep 2
 done
 [[ "$installed" == true ]]
+printf "Ingesting the repository corpus
+"
 job=$(curl -kfSs -X POST "$EVAL_KNOWLEDGE_ENDPOINT/admin/ingestions" -H "X-Admin-Key: $admin" | jq -er '.jobId // .id')
 indexed=false
 for ((attempt=0; attempt<300; attempt++)); do
@@ -80,11 +84,20 @@ for ((attempt=0; attempt<300; attempt++)); do
 done
 [[ "$indexed" == true ]]
 uv run --project agent --locked python -m evals.retrieval_eval --split all --output "$output/retrieval.json"
-if [[ "$kind" == full ]]; then
+if [[ "$kind" != retrieval ]]; then
     LANGFUSE_HOST=$(wait_for_url langfuse /api/public/health)
     EVAL_AGENT_ENDPOINT=$(wait_for_url agent /health)
     export LANGFUSE_HOST EVAL_AGENT_ENDPOINT
+    printf "Running the %s Agentic evaluation
+" "$kind"
+    profile=()
+    if [[ ${EVAL_WITH_JUDGE:-false} != true ]]; then profile+=(--deterministic-only); fi
+    if [[ "$kind" == smoke ]]; then profile+=(--ci-smoke); fi
     uv run --project agent --locked python -m evals.sync_dataset
     uv run --project agent --locked python -m evals.run_experiment --target agentic --prefix "ci-${GITHUB_RUN_ID:-local}" \
-        --judge-model "$MODEL_CHAT_FAST" --aspire-dev-tls --output "$output/agentic.json"
+        --aspire-dev-tls --output "$output/agentic.json" "${profile[@]}"
+    if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+        jq 'del(.dataset_run_id, .results[].trace_id)' "$output/agentic.json" > "$output/agentic.tmp"
+        mv "$output/agentic.tmp" "$output/agentic.json"
+    fi
 fi
