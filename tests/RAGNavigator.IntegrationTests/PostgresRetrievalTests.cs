@@ -140,7 +140,8 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var container = BuildContainer();
         await container.StartAsync(cancellationToken);
-        await using var services = CreateServices(container);
+        var rerankerEndpoint = Environment.GetEnvironmentVariable("RAGNAV_TEST_RERANKER_ENDPOINT");
+        await using var services = CreateServices(container, rerankerEndpoint: rerankerEndpoint);
         await services.GetRequiredService<ISearchIndexService>().CreateOrUpdateIndexAsync(cancellationToken);
         var corpus = FindRepoRoot();
         var summary = await services.GetRequiredService<DocumentProcessor>().IngestDocumentsAsync(
@@ -150,13 +151,15 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
 
         var embeddings = services.GetRequiredService<IEmbeddingService>();
         var backend = services.GetRequiredService<IRetrievalBackend>();
+        var hybrid = services.GetRequiredService<PostgresRetrievalBackend>();
         var observations = new List<double>();
+        var rerankedObservations = new List<double>();
         var failures = new List<string>();
         foreach (var question in GoldenQuestionCatalog.All)
         {
             var vector = await embeddings.GenerateEmbeddingAsync(question.Question, cancellationToken);
             var query = new RetrievalQuery(question.Question, vector, Limit: 5);
-            var first = await backend.RetrieveAsync(query, cancellationToken);
+            var first = await hybrid.RetrieveAsync(query, cancellationToken);
             var evaluation = RetrievalEvaluator.EvaluateSourceRecall(question, first.Results);
             var files = string.Join(", ", first.Results.Select(result => result.Chunk.FileName));
             output.WriteLine($"{question.Id}: {evaluation.SourceRecall:F2}, top five: {files}");
@@ -166,10 +169,24 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             for (var iteration = 0; iteration < 10; iteration++)
             {
                 var started = Stopwatch.GetTimestamp();
-                await backend.RetrieveAsync(query, cancellationToken);
+                await hybrid.RetrieveAsync(query, cancellationToken);
                 observations.Add(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             }
+
+            if (rerankerEndpoint is not null)
+            {
+                var started = Stopwatch.GetTimestamp();
+                var reranked = await backend.RetrieveAsync(query, cancellationToken);
+                rerankedObservations.Add(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                Assert.Equal(50, reranked.CandidateCount);
+                var after = RetrievalEvaluator.EvaluateSourceRecall(question, reranked.Results);
+                output.WriteLine($"{question.Id} after reranking: {after.SourceRecall:F2}, top five: " +
+                    string.Join(", ", reranked.Results.Select(result => $"{result.Chunk.FileName} ({result.RerankerScore:F2})")));
+            }
         }
+
+        if (rerankedObservations.Count > 0)
+            output.WriteLine($"Reranked retrieval slowest: {rerankedObservations.Max():F2} ms");
 
         observations.Sort();
         var p95 = observations[(int)Math.Ceiling(observations.Count * 0.95) - 1];
@@ -189,11 +206,14 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             })
             .Build();
 
-    private static ServiceProvider CreateServices(PostgreSqlContainer container, IEmbeddingService? embeddings = null)
+    private static ServiceProvider CreateServices(PostgreSqlContainer container, IEmbeddingService? embeddings = null,
+        string? rerankerEndpoint = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:knowledge"] = container.GetConnectionString(),
+            ["Features:Reranker"] = (rerankerEndpoint is not null).ToString(),
+            ["Reranker:Endpoint"] = rerankerEndpoint,
         }).Build();
 
         var services = new ServiceCollection();

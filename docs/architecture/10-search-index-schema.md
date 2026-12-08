@@ -48,6 +48,20 @@ an index on `doc_type`. Startup migrates the schema on existing local
 databases. Reindex when you want the new metadata populated on existing
 chunks. The Azure field definitions describe the target index.
 
+## Candidate and relevance scores
+
+PostgreSQL fuses 50 vector and 50 full-text candidates using RRF with
+`k = 60`. When the reranker is enabled it scores the first
+`Rag:CandidatePoolSize` fused candidates (50 by default). Apply
+`Rag:MinimumRerankerScore` to that score, then take `Rag:TopK`.
+The fused score stays available for diagnostics. With reranking disabled,
+use the fused order without applying a score cutoff.
+
+Start the optional CPU reranker with `Features__Reranker=true aspire run`.
+Aspire pins the CPU Text Embeddings Inference image and the MiniLM
+cross-encoder revision. The local adapter uses scores from 0 to 1.
+The Azure target uses semantic-ranker scores from 0 to 4.
+
 ## Field Design Rationale
 
 ### ChunkId (Key)

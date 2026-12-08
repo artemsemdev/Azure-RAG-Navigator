@@ -47,8 +47,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDocumentChunker, MarkdownDocumentChunker>();
         services.AddSingleton<ISearchIndexService, AzureSearchIndexService>();
         services.AddSingleton<AzureSearchRetrievalService>();
-        services.AddSingleton<IRetrievalBackend>(sp => sp.GetRequiredService<AzureSearchRetrievalService>());
-        services.AddSingleton<IRetrievalService>(sp => sp.GetRequiredService<AzureSearchRetrievalService>());
 
         services.AddSingleton<DocumentProcessor>();
     }

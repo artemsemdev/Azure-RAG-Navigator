@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.Configuration;
 using RAGNavigator.Knowledge.Search.Postgres;
 
@@ -46,6 +47,33 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
 web.WithReference(knowledge)
     .WithEnvironment("Knowledge__Endpoint", knowledgeService.GetEndpoint("http"))
     .WaitFor(knowledgeService);
+
+if (builder.Configuration.GetValue("Features:Reranker", false))
+{
+    const string defaultModel = "cross-encoder/ms-marco-MiniLM-L6-v2";
+    var model = builder.Configuration["RERANKER_MODEL"] ?? defaultModel;
+    var revision = builder.Configuration["RERANKER_REVISION"] ??
+        (model == defaultModel ? "233902d25c440f23af6f7d6e94d2946bac0bee0a" : null);
+    if (revision is null)
+        throw new InvalidOperationException("Set RERANKER_REVISION when using a custom reranker model.");
+
+    var arm = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
+    var tei = builder.AddContainer("reranker", "huggingface/text-embeddings-inference")
+        .WithImageRegistry("ghcr.io")
+        .WithImageTag(arm ? "cpu-arm64-1.10" : "cpu-1.10")
+        .WithImageSHA256(arm
+            ? "87deff984691099dd5339bfb9dea0da0cd70536915fd4b7369cc6fdf01163f81"
+            : "65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f")
+        .WithVolume("rag-navigator-local-tei", "/data")
+        .WithArgs("--model-id", model, "--revision", revision, "--auto-truncate")
+        .WithEnvironment("HF_HUB_DISABLE_TELEMETRY", "1")
+        .WithHttpEndpoint(targetPort: 80, name: "http")
+        .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
+        .WithHttpHealthCheck("/health");
+    web.WithEnvironment("Features__Reranker", "true").WithEnvironment("Reranker__Endpoint", tei.GetEndpoint("http")).WaitFor(tei);
+    knowledgeService.WithEnvironment("Features__Reranker", "true")
+        .WithEnvironment("Reranker__Endpoint", tei.GetEndpoint("http")).WaitFor(tei);
+}
 
 var reasoning = builder.Configuration["MODEL_CHAT_REASONING"] ?? "qwen3:4b";
 var fast = builder.Configuration["MODEL_CHAT_FAST"] ?? "qwen3:4b";
