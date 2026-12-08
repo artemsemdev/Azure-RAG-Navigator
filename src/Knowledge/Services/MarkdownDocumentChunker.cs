@@ -175,7 +175,7 @@ public sealed partial class MarkdownDocumentChunker : IDocumentChunker
         return sentenceBreak >= 0 ? tail[(sentenceBreak + 1)..].TrimStart() : tail;
     }
 
-    private static string GenerateDocumentId(string fileName)
+    internal static string GenerateDocumentId(string fileName)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(fileName));
         return Convert.ToHexString(hash)[..12].ToLowerInvariant();

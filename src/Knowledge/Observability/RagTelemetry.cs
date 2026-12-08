@@ -53,6 +53,12 @@ public static class RagTelemetry
     private static readonly Counter<long> IndexedFiles =
         Meter.CreateCounter<long>("ragnavigator.index.files_processed");
 
+    private static readonly Counter<long> SkippedFiles =
+        Meter.CreateCounter<long>("ragnavigator.index.files_unchanged");
+
+    private static readonly Counter<long> EmbeddedChunks =
+        Meter.CreateCounter<long>("ragnavigator.index.chunks_embedded");
+
     private static readonly Counter<long> IndexErrorCount =
         Meter.CreateCounter<long>("ragnavigator.index.error_count");
 
@@ -115,6 +121,12 @@ public static class RagTelemetry
         IndexDuration.Record(totalDurationMs, tags);
         IndexedChunks.Add(summary.ChunksIndexed, tags);
         IndexedFiles.Add(summary.FilesProcessed, tags);
+    }
+
+    public static void RecordIncrementalIndexing(int skipped, int embeddedChunks)
+    {
+        SkippedFiles.Add(skipped);
+        EmbeddedChunks.Add(embeddedChunks);
     }
 
     public static void RecordIngestionError(double totalDurationMs, string exceptionType)

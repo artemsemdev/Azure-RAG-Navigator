@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Observability;
 using RAGNavigator.Knowledge.Service.Mcp;
 using RAGNavigator.ServiceDefaults;
 
@@ -13,6 +16,9 @@ public static class Program
     {
         var builder = WebApplication.CreateBuilder(args);
         builder.AddServiceDefaults();
+        builder.Services.AddOpenTelemetry()
+            .WithMetrics(metrics => metrics.AddMeter(RagTelemetry.MeterName))
+            .WithTracing(tracing => tracing.AddSource(RagTelemetry.ActivitySourceName, RagTelemetry.ModelSourceName));
         builder.Services.AddProblemDetails();
         builder.Services.AddKnowledgeTools();
         builder.Services.AddHttpContextAccessor();
@@ -50,6 +56,19 @@ public static class Program
 
         admin.MapGet("/{id:guid}", (Guid id, [FromServices] IngestionQueue queue) =>
             queue.Get(id) is { } job ? Results.Ok(job) : Results.NotFound());
+
+        var aliases = app.MapGroup("/admin/index").AddEndpointFilter<AdminKeyFilter>();
+        aliases.MapPost("/rebuild", async ([FromServices] IIndexAliasManager? index, CancellationToken token) =>
+            index is null
+                ? Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable)
+                : Results.Ok(new { version = await index.BuildAndSwapAsync(token) }));
+        aliases.MapPost("/rollback", async ([FromServices] IIndexAliasManager? index, CancellationToken token) =>
+        {
+            if (index is null)
+                return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            return await index.RollbackAsync(token) is { } version ? Results.Ok(new { version }) : Results.NotFound();
+        });
 
         var docs = app.MapGroup("/documents").AddEndpointFilter<AdminKeyFilter>();
         docs.MapGet("", async (ISearchIndexService index, CancellationToken token) =>

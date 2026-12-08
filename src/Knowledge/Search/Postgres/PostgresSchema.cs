@@ -5,7 +5,7 @@ namespace RAGNavigator.Knowledge.Search.Postgres;
 internal static class PostgresSchema
 {
     public const int Dimensions = 1024;
-    private const int Version = 3;
+    private const int Version = 4;
 
     private const string InitialMigration = """
         CREATE EXTENSION IF NOT EXISTS vector;
@@ -72,6 +72,14 @@ internal static class PostgresSchema
                 CREATE INDEX chunk_doc_type ON chunk (doc_type);
                 INSERT INTO knowledge_schema (version) VALUES (3);
                 """;
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (current < 4)
+        {
+            command.CommandText = PostgresIndexAliases.Migration;
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            command.CommandText = "INSERT INTO knowledge_schema (version) VALUES (4)";
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 

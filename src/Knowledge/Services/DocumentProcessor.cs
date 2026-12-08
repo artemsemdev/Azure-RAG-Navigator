@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
@@ -16,6 +18,7 @@ public sealed class DocumentProcessor
     private readonly IEmbeddingService _embeddingService;
     private readonly ISearchIndexService _indexService;
     private readonly ILogger<DocumentProcessor> _logger;
+    private readonly IIncrementalSearchIndex? _incremental;
 
     // Azure OpenAI embeddings API supports batches of up to 16 inputs
     private const int EmbeddingBatchSize = 16;
@@ -24,12 +27,14 @@ public sealed class DocumentProcessor
         IDocumentChunker chunker,
         IEmbeddingService embeddingService,
         ISearchIndexService indexService,
-        ILogger<DocumentProcessor> logger)
+        ILogger<DocumentProcessor> logger,
+        IIncrementalSearchIndex? incremental = null)
     {
         _chunker = chunker;
         _embeddingService = embeddingService;
         _indexService = indexService;
         _logger = logger;
+        _incremental = incremental;
     }
 
     public Task<IngestionSummary> IngestDocumentsAsync(
@@ -47,10 +52,12 @@ public sealed class DocumentProcessor
         try
         {
             var files = new List<string>();
+            var completeCorpus = folderPaths.Count != 0;
             foreach (var folderPath in folderPaths)
             {
                 if (!Directory.Exists(folderPath))
                 {
+                    completeCorpus = false;
                     _logger.LogWarning("Folder not found, skipping: {FolderPath}", folderPath);
                     continue;
                 }
@@ -62,7 +69,7 @@ public sealed class DocumentProcessor
 
             files.Sort(StringComparer.OrdinalIgnoreCase);
 
-            if (files.Count == 0)
+            if (files.Count == 0 && (_incremental is null || !completeCorpus))
             {
                 _logger.LogWarning("No .md or .txt files found in any configured folder");
                 var emptySummary = new IngestionSummary
@@ -85,13 +92,21 @@ public sealed class DocumentProcessor
             _logger.LogInformation("Found {FileCount} files to process across {FolderCount} folders",
                 files.Count, folderPaths.Count);
 
-            // Clear existing documents before re-indexing, then ensure the index
-            // exists before upload. The current infrastructure implementation clears
-            // by deleting the index, so create/update must happen after clearing.
-            await _indexService.DeleteAllDocumentsAsync(cancellationToken);
-            await _indexService.CreateOrUpdateIndexAsync(cancellationToken);
+            IndexManifest? manifest = null;
+            if (_incremental is not null)
+            {
+                manifest = await _incremental.ReadManifestAsync(cancellationToken);
+            }
+            else
+            {
+                await _indexService.DeleteAllDocumentsAsync(cancellationToken);
+                await _indexService.CreateOrUpdateIndexAsync(cancellationToken);
+            }
 
             var allChunks = new List<DocumentChunk>();
+            var changes = new List<IndexedDocumentUpdate>();
+            var seenSources = new HashSet<string>(StringComparer.Ordinal);
+            var skipped = 0;
 
             var filesProcessed = 0;
             var filesFailed = 0;
@@ -105,13 +120,33 @@ public sealed class DocumentProcessor
                 var failuresBeforeFile = filesFailed;
                 try
                 {
+                    var sourceId = MarkdownDocumentChunker.GenerateDocumentId(fileName);
+                    if (manifest is not null && !seenSources.Add(sourceId))
+                        throw new InvalidDataException("A document with this source name was already found.");
+
                     var content = await File.ReadAllTextAsync(filePath, cancellationToken);
+                    string? hash = null;
+                    if (manifest is not null)
+                    {
+                        hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+                        if (manifest.ContentHashes.TryGetValue(sourceId, out var existingHash)
+                            && string.Equals(hash, existingHash, StringComparison.Ordinal))
+                        {
+                            skipped++;
+                            filesProcessed++;
+                            reportProgress?.Invoke(new(files.Count, filesProcessed, filesFailed));
+                            continue;
+                        }
+                    }
+
                     var title = ExtractTitle(content, fileName);
 
                     _logger.LogInformation("Chunking {FileName} ({Length} chars)", fileName, content.Length);
 
                     var chunks = _chunker.Chunk(content, fileName, title);
                     allChunks.AddRange(chunks);
+                    if (hash is not null)
+                        changes.Add(new IndexedDocumentUpdate(sourceId, hash, chunks));
                     filesProcessed++;
 
                     _logger.LogInformation("Produced {ChunkCount} chunks from {FileName}", chunks.Count, fileName);
@@ -174,8 +209,12 @@ public sealed class DocumentProcessor
                     i + 1, Math.Min(i + EmbeddingBatchSize, allChunks.Count), allChunks.Count);
             }
 
-            // Upload to search index
-            if (allChunks.Count > 0)
+            if (manifest is not null)
+            {
+                await _incremental!.ApplyAsync(manifest.Revision, changes, completeCorpus ? seenSources : null, cancellationToken);
+                RagTelemetry.RecordIncrementalIndexing(skipped, allChunks.Count);
+            }
+            else if (allChunks.Count > 0)
             {
                 _logger.LogInformation("Uploading {ChunkCount} chunks to search index", allChunks.Count);
                 await _indexService.UploadChunksAsync(allChunks, cancellationToken);

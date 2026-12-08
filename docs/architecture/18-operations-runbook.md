@@ -190,3 +190,36 @@ The current implementation only supports full reindex. To update a single docume
 2. Run a full reindex.
 
 For production, implement incremental indexing based on file modification timestamps.
+
+## Incremental indexing and index aliases
+
+Knowledge hashes each document in the configured corpus. An unchanged hash
+reuses the existing chunks and makes zero embedding calls. The service commits
+changed chunks, their hashes and orphan cleanup together. A failed file keeps
+its previous chunks. If a configured directory is unavailable, the service
+skips orphan cleanup for that run. Observe
+`ragnavigator.index.files_unchanged` and `ragnavigator.index.chunks_embedded`
+in Aspire.
+
+The PostgreSQL views `chunk` and `knowledge_document` point to an active pair of
+versioned tables. To test a cutover locally, use the Knowledge Service
+loopback endpoint and the admin key:
+
+1. POST `/admin/index/rebuild`. The service builds and populates fresh tables,
+   verifies both row counts and switches the two views in one transaction.
+2. Run the normal retrieval smoke test against the active views. If the
+   cutover is rejected, POST `/admin/index/rollback` to restore the previous
+   pair. This restores the saved version of the data as well as its alias.
+3. Keep the previous pair for rollback. The next successful rebuild reclaims
+   the superseded pair. An ingestion that started against an earlier revision
+   must be retried after a cutover.
+
+For a new schema, prepare the replacement tables and indexes before changing
+either view. Validate the replacement against the corpus, then switch the
+pair in one transaction. Rebuilds and ingestions take the same writer lock.
+Readers continue to use the active views while the replacement is built.
+
+In the Azure target design, use versioned indices named `rag-navigator-vN`.
+Validate the new index, then point the existing search alias at it using
+the current alias ETag. Restore the alias to the previous version to roll
+back. The target adapter is exercised with a mock SDK client.
