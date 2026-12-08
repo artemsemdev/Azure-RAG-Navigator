@@ -1,4 +1,7 @@
-namespace RAGNavigator.Knowledge.Service;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+
+namespace RAGNavigator.Knowledge.Services;
 
 public sealed partial class DocumentFolderResolver
 {

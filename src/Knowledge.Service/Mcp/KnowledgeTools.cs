@@ -45,8 +45,9 @@ internal static class KnowledgeTools
             SourceIds = input.Filters?.SourceIds ?? [],
             IncludeSuperseded = input.Filters?.IncludeSuperseded ?? false,
         }, token);
-        var model = services.GetRequiredService<IConfiguration>()["MODEL_EMBEDDINGS"] ?? "qwen3-embedding:0.6b";
-        var indexVersion = $"{model}.md-sections-v1";
+        var config = services.GetRequiredService<IConfiguration>();
+        var model = config["MODEL_EMBEDDINGS"] ?? "qwen3-embedding:0.6b";
+        var indexVersion = config["RAGNAV_MODE"] == "offline" ? "offline-bm25.md-sections-v1" : $"{model}.md-sections-v1";
         return new SearchKnowledgeBaseOutput(page.Results.Select(hit =>
             hit.ToChunkHit(hit.Chunk.DocType, RetrievalContractMapping.GetSectionPath(hit.Chunk.DocumentTitle, hit.Chunk.Section)))
             .ToArray(), indexVersion, page.CandidateCount);

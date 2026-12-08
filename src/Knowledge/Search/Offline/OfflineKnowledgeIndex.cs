@@ -1,0 +1,162 @@
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Hosting;
+using RAGNavigator.Contracts;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
+using RAGNavigator.Knowledge.Services;
+
+namespace RAGNavigator.Knowledge.Search.Offline;
+
+internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folders, IDocumentChunker chunker) :
+    IHostedService, ISearchIndexService, IRetrievalBackend, IRetrievalService, IMcpKnowledgeReader, IDocumentChunkReader
+{
+    private static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
+    {
+        "a", "an", "and", "are", "do", "does", "during", "for", "how", "in", "is", "it",
+        "of", "on", "our", "the", "to", "was", "we", "what", "why", "with",
+    };
+
+    private IndexedChunk[] _chunks = [];
+    private Dictionary<string, int> _frequency = new(StringComparer.Ordinal);
+    private double _averageLength = 1;
+
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        var resolution = folders.ResolveFolders();
+        if (resolution.Error is not null)
+            throw new InvalidOperationException(resolution.Error);
+
+        var chunks = new List<IndexedChunk>();
+        foreach (var folder in resolution.Folders.Where(Directory.Exists))
+        {
+            foreach (var path in Directory.EnumerateFiles(folder).Order(StringComparer.Ordinal))
+            {
+                if (Path.GetExtension(path) is not (".md" or ".txt"))
+                    continue;
+
+                var text = await File.ReadAllTextAsync(path, cancellationToken);
+                var title = text.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("# ", StringComparison.Ordinal));
+                var name = Path.GetFileName(path);
+                foreach (var chunk in chunker.Chunk(text, name, title is null ? Path.GetFileNameWithoutExtension(name) : title[2..]))
+                {
+                    var terms = Terms($"{chunk.DocumentTitle} {chunk.Section} {chunk.Content}");
+                    chunks.Add(new IndexedChunk(chunk, terms.GroupBy(term => term, StringComparer.Ordinal)
+                        .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal), terms.Length));
+                }
+            }
+        }
+
+        _chunks = chunks.ToArray();
+        _averageLength = chunks.Count == 0 ? 1 : Math.Max(1, chunks.Average(chunk => chunk.Length));
+        _frequency = chunks.SelectMany(chunk => chunk.Terms.Keys).GroupBy(term => term, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task<RetrievalPage> RetrieveAsync(RetrievalQuery query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var terms = Terms(query.Text).Distinct(StringComparer.Ordinal).ToArray();
+        var ranked = _chunks.Where(item =>
+                (query.SourceIds.Count == 0 || query.SourceIds.Contains(item.Chunk.DocumentId, StringComparer.Ordinal)) &&
+                (query.DocTypes.Count == 0 || query.DocTypes.Contains(item.Chunk.DocType, StringComparer.Ordinal)) &&
+                (query.IncludeSuperseded || item.Chunk.Status != "superseded"))
+            .Select(item => new RetrievalResult { Chunk = item.Chunk, Score = Score(item, terms) })
+            .Where(item => item.Score > 0).OrderByDescending(item => item.Score)
+            .ThenBy(item => item.Chunk.ChunkId, StringComparer.Ordinal).ToArray();
+
+        return Task.FromResult(new RetrievalPage(ranked.Take(query.Limit).ToArray(), ranked.Length));
+    }
+
+    private double Score(IndexedChunk item, string[] terms)
+    {
+        const double k1 = 1.2;
+        const double b = 0.75;
+        var lengthFactor = k1 * (1 - b + b * item.Length / _averageLength);
+        var score = 0.0;
+        foreach (var term in terms)
+        {
+            if (!item.Terms.TryGetValue(term, out var frequency))
+                continue;
+            var documents = _frequency[term];
+            var idf = Math.Log(1 + (_chunks.Length - documents + 0.5) / (documents + 0.5));
+            score += idf * frequency * (k1 + 1) / (frequency + lengthFactor);
+        }
+
+        return score;
+    }
+
+    public async Task<IReadOnlyList<RetrievalResult>> SearchAsync(
+        string query, ReadOnlyMemory<float> queryEmbedding, int topK = 5, CancellationToken cancellationToken = default) =>
+        (await RetrieveAsync(new RetrievalQuery(query, queryEmbedding, topK), cancellationToken)).Results;
+
+    public Task<GetChunkOutput?> FetchPublicChunkAsync(GetChunkInput request, CancellationToken cancellationToken)
+    {
+        var target = _chunks.FirstOrDefault(item => item.Chunk.ChunkId == request.ChunkId)?.Chunk;
+        if (target is null)
+            return Task.FromResult<GetChunkOutput?>(null);
+
+        var expanded = _chunks.Select(item => item.Chunk)
+            .Where(chunk => chunk.DocumentId == target.DocumentId && chunk.ChunkId != target.ChunkId &&
+                (request.Expand == "parent" && chunk.Section == target.Section ||
+                 request.Expand == "neighbors" && Math.Abs(chunk.ChunkIndex - target.ChunkIndex) <= 1))
+            .OrderBy(chunk => chunk.ChunkIndex).Take(10).Select(ToHit).ToArray();
+        return Task.FromResult<GetChunkOutput?>(new GetChunkOutput(ToHit(target), expanded));
+    }
+
+    public Task<ListDocumentsOutput> ListPublicDocumentsAsync(
+        IReadOnlyList<string> docTypes, int limit, string afterSourceId, CancellationToken cancellationToken)
+    {
+        var page = _chunks.Select(item => item.Chunk)
+            .Where(chunk => string.CompareOrdinal(chunk.DocumentId, afterSourceId) > 0 &&
+                (docTypes.Count == 0 || docTypes.Contains(chunk.DocType, StringComparer.Ordinal)))
+            .GroupBy(chunk => chunk.DocumentId, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Take(limit + 1).Select(group =>
+            {
+                var chunk = group.First();
+                return new KnowledgeDocument(chunk.DocumentId, chunk.FileName, chunk.DocumentTitle,
+                    RetrievalContractMapping.DocTypeForContract(chunk.DocType), chunk.Status, group.Count(), DateTime.UnixEpoch);
+            }).ToArray();
+
+        return Task.FromResult(new ListDocumentsOutput(page.Take(limit).ToArray(), page.Length > limit ? page[limit - 1].SourceId : null));
+    }
+
+    public async Task<IReadOnlyList<SourceDocument>> GetIndexedDocumentsAsync(CancellationToken cancellationToken = default)
+    {
+        var documents = await ListPublicDocumentsAsync([], int.MaxValue - 1, string.Empty, cancellationToken);
+        return documents.Documents.Select(document => new SourceDocument
+        {
+            DocumentId = document.SourceId,
+            FileName = document.FileName,
+            Title = document.Title,
+            ChunkCount = document.ChunkCount,
+        }).ToArray();
+    }
+
+    public Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadAsync(string sourceId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Interfaces.IndexedChunk>>(_chunks.Select(item => item.Chunk)
+            .Where(chunk => chunk.DocumentId == sourceId).OrderBy(chunk => chunk.ChunkIndex)
+            .Select(chunk => new Interfaces.IndexedChunk(chunk.ChunkId, chunk.ChunkIndex, chunk.Section, chunk.Content)).ToArray());
+
+    public Task CreateOrUpdateIndexAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task UploadChunksAsync(IReadOnlyList<DocumentChunk> chunks, CancellationToken cancellationToken = default) =>
+        Task.FromException(new NotSupportedException("The offline index is loaded from the local corpus at startup."));
+
+    public Task DeleteAllDocumentsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromException(new NotSupportedException("The offline index is read-only."));
+
+    private static ChunkHit ToHit(DocumentChunk chunk) =>
+        new RetrievalResult { Chunk = chunk, Score = 0 }.ToChunkHit(chunk.DocType,
+            RetrievalContractMapping.GetSectionPath(chunk.DocumentTitle, chunk.Section));
+
+    internal static string[] Terms(string text) => Word().Matches(text.ToLowerInvariant())
+        .Select(match => match.Value).Where(term => !StopWords.Contains(term)).Select(term =>
+            term.Length > 4 && term.EndsWith('s') ? term[..^1] : term).ToArray();
+
+    [GeneratedRegex(@"[\p{L}\p{N}]+", RegexOptions.CultureInvariant)]
+    private static partial Regex Word();
+
+    private sealed record IndexedChunk(DocumentChunk Chunk, IReadOnlyDictionary<string, int> Terms, int Length);
+}

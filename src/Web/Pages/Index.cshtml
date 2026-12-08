@@ -3,9 +3,10 @@
 @inject IConfiguration Configuration
 @{
     Layout = "_Layout";
+    var offline = string.Equals(Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
 }
 
-@if (!string.Equals(Configuration["Security:AuthMode"], "Bearer", StringComparison.OrdinalIgnoreCase))
+@if (!offline && !string.Equals(Configuration["Security:AuthMode"], "Bearer", StringComparison.OrdinalIgnoreCase))
 {
     <dialog id="ingestion-key-dialog" aria-labelledby="ingestion-key-title">
         <form method="dialog">
@@ -26,14 +27,21 @@
         <div class="sidebar-header">
             <h1 class="logo">RAG Navigator</h1>
             <p class="tagline">Engineering Knowledge Assistant</p>
+            @if (offline)
+            {
+                <p class="tagline" id="runtime-mode">Offline demo · canned answers</p>
+            }
         </div>
 
         <div class="sidebar-section">
             <div class="sidebar-section-header">
                 <h2>Indexed Documents</h2>
-                <button id="btn-reindex" class="btn btn-sm" title="Re-index sample data">
-                    <span class="btn-icon">&#x21bb;</span> Reindex
-                </button>
+                @if (!offline)
+                {
+                    <button id="btn-reindex" class="btn btn-sm" title="Re-index sample data">
+                        <span class="btn-icon">&#x21bb;</span> Reindex
+                    </button>
+                }
             </div>
             <div id="document-list" class="document-list">
                 <p class="muted">Loading...</p>
@@ -48,8 +56,14 @@
         </div>
 
         <div class="sidebar-footer">
-            <p class="muted">Azure OpenAI + AI Search</p>
-            <p class="muted">Hybrid RAG Demo</p>
+            @if (offline)
+            {
+                <p class="muted">In-memory keyword search</p>
+            }
+            else
+            {
+                <p class="muted">Hybrid RAG Demo</p>
+            }
         </div>
     </aside>
 

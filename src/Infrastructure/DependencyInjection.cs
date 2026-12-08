@@ -2,17 +2,26 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using RAGNavigator.Application.Configuration;
+using RAGNavigator.Application.Interfaces;
 using RAGNavigator.Application.Services;
 using RAGNavigator.Infrastructure.AI;
 using RAGNavigator.Infrastructure.Configuration;
 using RAGNavigator.Knowledge;
 using RAGNavigator.Knowledge.Search;
 using RAGNavigator.Knowledge.Search.Postgres;
+using RAGNavigator.Knowledge.Search.Offline;
 
 namespace RAGNavigator.Infrastructure;
 
 public static class DependencyInjection
 {
+    public static void AddOfflineServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOfflineKnowledge();
+        services.AddSingleton<IChatCompletionService, OfflineChatService>();
+        services.AddBaseline(configuration);
+    }
+
     public static void AddLocalModelServices(
         this IServiceCollection services, IConfiguration configuration, bool ownsIngestion = true)
     {

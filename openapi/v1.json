@@ -274,6 +274,12 @@
                 "$ref": "#/components/schemas/DebugInfo"
               }
             ]
+          },
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

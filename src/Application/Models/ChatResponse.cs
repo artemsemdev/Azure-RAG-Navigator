@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace RAGNavigator.Application.Models;
 
 /// <summary>
@@ -8,6 +10,8 @@ public sealed record ChatResponse
     public required string Answer { get; init; }
     public required IReadOnlyList<Citation> Citations { get; init; }
     public DebugInfo? Debug { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Mode { get; init; }
 }
 
 public sealed class Citation
