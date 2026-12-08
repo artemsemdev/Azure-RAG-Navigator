@@ -75,6 +75,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         checkpointer=checkpointer,
                         route_queries=True,
                         node_timeout=config.agent_node_timeout_seconds,
+                        plan_queries=config.agent_query_planning,
+                        paraphrase=config.agent_query_paraphrase,
+                        hyde=config.agent_query_hyde,
+                        top=config.agent_query_top_k,
                     )
                 try:
                     yield

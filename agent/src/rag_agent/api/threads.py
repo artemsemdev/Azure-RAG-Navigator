@@ -13,6 +13,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from rag_agent.api import contracts
 from rag_agent.api.contracts import Thread
+from rag_agent.graph.state import RetrievalBatch
 
 _KEYS = {
     "host": "host",
@@ -117,6 +118,7 @@ async def open_thread_store(
         for value in vars(contracts).values()
         if isinstance(value, type) and value.__module__ == contracts.__name__
     ]
+    allowed.append((RetrievalBatch.__module__, RetrievalBatch.__name__))
     serializer = JsonPlusSerializer(allowed_msgpack_modules=allowed)
     async with AsyncConnectionPool[AsyncConnection[DictRow]](
         postgres_conninfo(connection),

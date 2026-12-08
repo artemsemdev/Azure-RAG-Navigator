@@ -1,4 +1,5 @@
 import json
+import re
 
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import BaseMessage
@@ -30,6 +31,12 @@ class OfflineChatModel(GenericFakeChatModel):
                     "",
                 )
                 payload = {"query": f"{previous} {question['question']}".strip()[:2000]}
+            case "QueryPlan":
+                query = json.loads(user_text)
+                queries = re.split(r"\b(?:relate to|versus|and)\b", query, maxsplit=1, flags=re.I)
+                payload = {"queries": [part.strip(" ?") for part in queries if part.strip(" ?")]}
+            case "HypotheticalEvidence":
+                payload = {"text": json.loads(user_text)}
             case "RoutingDecision":
                 payload = {"intent": "knowledge_question"}
             case "DocumentGrade":

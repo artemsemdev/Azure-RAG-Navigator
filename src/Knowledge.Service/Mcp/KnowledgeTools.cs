@@ -36,10 +36,23 @@ internal static class KnowledgeTools
             throw new McpToolInputException();
         }
 
+        var embeddingText = query;
+        if (input.EmbeddingQuery is { } alternative)
+        {
+            var screened = InputSanitizer.Sanitize(alternative);
+            if (screened.IsSuspicious || screened.SanitizedInput.Length == 0 || alternative.Any(char.IsControl) ||
+                !string.Equals(alternative.Trim(), screened.SanitizedInput, StringComparison.Ordinal))
+            {
+                throw new McpToolInputException();
+            }
+
+            embeddingText = screened.SanitizedInput;
+        }
+
         var embeddings = services.GetRequiredService<IEmbeddingService>();
         var backend = services.GetRequiredService<IRetrievalBackend>();
 
-        var embedding = await embeddings.GenerateEmbeddingAsync(query, token);
+        var embedding = await embeddings.GenerateEmbeddingAsync(embeddingText, token);
         var page = await backend.RetrieveAsync(new RetrievalQuery(query, embedding, input.Top ?? 8)
         {
             DocTypes = RetrievalContractMapping.ExpandContractDocTypes(input.Filters?.DocTypes),
