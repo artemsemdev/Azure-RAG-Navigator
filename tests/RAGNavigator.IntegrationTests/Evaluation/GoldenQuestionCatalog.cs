@@ -1,38 +1,32 @@
+using System.Text.Json;
+
 namespace RAGNavigator.Tests.Evaluation;
 
 public static class GoldenQuestionCatalog
 {
-    public static IReadOnlyList<GoldenQuestion> All { get; } =
-    [
-        new()
+    public static IReadOnlyList<GoldenQuestion> All { get; } = Load();
+
+    private static List<GoldenQuestion> Load()
+    {
+        using var stream = typeof(GoldenQuestionCatalog).Assembly.GetManifestResourceStream("GoldenDataset")
+            ?? throw new InvalidOperationException("The golden evaluation dataset is missing.");
+        using var reader = new StreamReader(stream);
+        var questions = new List<GoldenQuestion>();
+        while (reader.ReadLine() is { } line)
         {
-            Id = "database-failover-runbook",
-            Question = "How do we handle database failovers?",
-            ExpectedSourceFiles = ["runbook-database-failover.md"]
-        },
-        new()
-        {
-            Id = "february-api-outage",
-            Question = "What happened during the February API outage?",
-            ExpectedSourceFiles = ["postmortem-2024-02-api-outage.md"]
-        },
-        new()
-        {
-            Id = "event-driven-architecture",
-            Question = "Why did we choose an event-driven architecture?",
-            ExpectedSourceFiles = ["adr-001-event-driven-architecture.md"]
-        },
-        new()
-        {
-            Id = "api-design-guidelines",
-            Question = "What are our API design guidelines?",
-            ExpectedSourceFiles = ["standard-api-design-guidelines.md"]
-        },
-        new()
-        {
-            Id = "rag-query-sequence",
-            Question = "How does the RAG query pipeline work?",
-            ExpectedSourceFiles = ["06-query-sequence.md"]
+            using var json = JsonDocument.Parse(line);
+            var row = json.RootElement;
+            if (!row.TryGetProperty("legacy_retrieval", out var legacy) || !legacy.GetBoolean())
+                continue;
+
+            questions.Add(new GoldenQuestion
+            {
+                Id = row.GetProperty("id").GetString()!,
+                Question = row.GetProperty("question").GetString()!,
+                ExpectedSourceFiles = row.GetProperty("expected_sources").EnumerateArray()
+                    .Select(source => source.GetString()!).ToArray()
+            });
         }
-    ];
+        return questions;
+    }
 }
