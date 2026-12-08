@@ -181,3 +181,9 @@ Following security best practices:
 - Full LLM prompts are available only in debug mode, not in standard logs.
 - API keys and credentials are never logged.
 - Document content beyond metadata is not logged.
+
+## Correlate Agent, Knowledge and Langfuse
+
+MCP requests propagate W3C `traceparent` and `tracestate` from the Agent server's OpenTelemetry context. Aspire shows infrastructure spans, including the Knowledge MCP handler and its PostgreSQL calls. The Agent's Langfuse observation tree uses the same trace ID and records the model, graph, and tool observations. Use the `traceId` in the run response to search Aspire and open `/project/rag-navigator-local/traces/{traceId}` on the local Langfuse instance.
+
+The local profile exports directly from each service to the Aspire dashboard and from the Agent SDK to Langfuse. A Collector could fan out selected .NET spans to Langfuse, at the cost of another container and a second ingestion path on the laptop. For the Azure target the infrastructure destination is Azure Monitor.

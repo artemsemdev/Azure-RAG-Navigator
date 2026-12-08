@@ -94,12 +94,12 @@ async def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         )
         started = perf_counter()
         response = await tools.search(
-            SearchKnowledgeBaseInput(query=query, top=50, metadata_only=True)
+            SearchKnowledgeBaseInput(query=query, metadata_top=50)
         )
         elapsed = (perf_counter() - started) * 1000
         ranking = [section(hit) for hit in response.results]
         if any(hit.content for hit in response.results):
-            raise ValueError("Knowledge did not honor metadataOnly")
+            raise ValueError("Knowledge did not honor metadataTop")
         grades = {
             (label["file"], label["section"]): label["grade"]
             for label in qrels[example["id"]]
