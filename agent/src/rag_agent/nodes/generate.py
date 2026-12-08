@@ -1,11 +1,18 @@
 import json
 import re
 from collections.abc import Awaitable, Callable
-from typing import Literal
+from typing import Literal, cast
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate
-from pydantic import BaseModel, Field
+from pydantic import (
+    BaseModel,
+    Field,
+    PrivateAttr,
+    ValidationError,
+    ValidatorFunctionWrapHandler,
+    model_validator,
+)
 
 from rag_agent.api.contracts import ChunkHit, Citation, Disposition, DocType, Status
 from rag_agent.graph.reliability import BudgetExceeded, budget_exhausted
@@ -39,10 +46,42 @@ class Claim(BaseModel):
     section: Section | None = None
 
 
+MAX_CLAIMS = 12
+
+
 class AnswerWithCitations(BaseModel):
-    claims: list[Claim] = Field(max_length=12)
+    claims: list[Claim] = Field(max_length=MAX_CLAIMS)
     disposition: Disposition = Disposition.answered
     missing: str | None = Field(default=None, max_length=500)
+    _dropped_claims: int = PrivateAttr(default=0)
+
+    @property
+    def dropped_claims(self) -> int:
+        return self._dropped_claims
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _keep_complete_claims(
+        cls, data: object, handler: ValidatorFunctionWrapHandler
+    ) -> "AnswerWithCitations":
+        # A completion cut off by the output token cap ends in an incomplete claim; keep the
+        # claims that validate so the answer degrades to partial instead of failing the run.
+        if not isinstance(data, dict):
+            return handler(data)
+        fields = cast(dict[str, object], data)
+        drafted = fields.get("claims")
+        if not isinstance(drafted, list):
+            return handler(data)
+        claims = cast(list[object], drafted)
+        kept: list[Claim] = []
+        for claim in claims[:MAX_CLAIMS]:
+            try:
+                kept.append(Claim.model_validate(claim))
+            except ValidationError:
+                continue
+        answer = handler({**fields, "claims": kept})
+        answer._dropped_claims = len(claims) - len(kept)
+        return answer
 
 
 def _format(
@@ -156,7 +195,11 @@ def generate_node(
             answer = _format(
                 supported, [hits[item.chunk_id] for item in citations.values()], question
             )
-            if len(supported) != len(claims) or disposition == Disposition.partially_answered:
+            if (
+                len(supported) != len(claims)
+                or result.value.dropped_claims
+                or disposition == Disposition.partially_answered
+            ):
                 disposition = Disposition.partially_answered
                 missing = (
                     result.value.missing
