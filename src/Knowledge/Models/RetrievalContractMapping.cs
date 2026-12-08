@@ -9,6 +9,8 @@ public static class RetrievalContractMapping
             ? [title]
             : [title, section];
 
+    public static string StatusForDocumentList(string status) => status == "proposed" ? "draft" : status;
+
     public static string DocTypeForContract(string docType) => docType == "onboarding" ? "guide" : docType;
 
     public static IReadOnlyList<string> ExpandContractDocTypes(IReadOnlyList<string>? types) =>
@@ -21,6 +23,8 @@ public static class RetrievalContractMapping
 
         return new ChunkHit(
             chunk.ChunkId, chunk.DocumentId, chunk.FileName, sectionPath, DocTypeForContract(docType), chunk.Content, result.Score,
-            chunk.DocumentTitle, result.Caption, result.RerankerScore);
+            chunk.DocumentTitle, result.Caption, result.RerankerScore,
+            chunk.Status == "current" ? null : chunk.Status, chunk.SupersededBy, chunk.DocumentDate, chunk.LastReviewed,
+            result.Supersedes.Count == 0 ? null : result.Supersedes);
     }
 }

@@ -49,4 +49,24 @@ public sealed class DocumentMetadataTests
         Assert.Equal("Platform Engineering", chunk.DocumentOwner);
         Assert.DoesNotContain("owner:", chunk.Content, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void ReadsStatusSuccessorAndReviewDateFromAdrHeader()
+    {
+        const string input = """
+            # ADR-001: Resilience
+
+            **Status:** Superseded
+            **Last Reviewed:** 2026-03-01
+            > Superseded by [ADR-002](adr-002.md).
+
+            The decision previously described how failover worked before the platform adopted automated recovery and introduced explicit traffic handoff checks.
+            """;
+        var chunk = Assert.Single(new MarkdownDocumentChunker().Chunk(input, "adr-001.md", "ADR-001: Resilience"));
+
+        Assert.Equal("superseded", chunk.Status);
+        Assert.Equal("ADR-001", chunk.DocumentReference);
+        Assert.Equal("ADR-002", chunk.SupersededBy);
+        Assert.Equal(new DateOnly(2026, 3, 1), chunk.LastReviewed);
+    }
 }

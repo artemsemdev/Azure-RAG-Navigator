@@ -28,6 +28,7 @@ public static partial class PromptBuilder
         - Base your answer strictly on the provided context. Do not use prior knowledge.
         - Cite every claim using the provided source id format, for example [S1].
         - If multiple sources support a point, cite all of them.
+        - When metadata identifies a superseded decision, explain the supersession and cite the successor when it is present.
         - If the provided context does not contain enough information to answer the question,
           say: "I don't have enough information in the indexed documents to answer this question."
         - Be concise, accurate, and professional.
@@ -50,6 +51,13 @@ public static partial class PromptBuilder
         {
             var result = retrievalResults[i];
             sb.AppendLine(CultureInfo.InvariantCulture, $"--- [S{i + 1}] {result.Chunk.FileName} | Section: {result.Chunk.Section} ---");
+            if (result.Chunk.Status != "current")
+                sb.AppendLine("Document status: " + EscapePromptText(result.Chunk.Status));
+            if (result.Chunk.SupersededBy is { } successor)
+                sb.AppendLine("Superseded by: " + EscapePromptText(successor));
+            if (result.Supersedes.Count > 0)
+                sb.AppendLine("Supersedes: " + EscapePromptText(string.Join(", ", result.Supersedes)));
+
             sb.AppendLine(result.Chunk.Content);
             sb.AppendLine();
         }

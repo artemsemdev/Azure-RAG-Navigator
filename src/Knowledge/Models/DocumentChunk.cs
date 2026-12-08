@@ -17,6 +17,9 @@ public sealed class DocumentChunk
     public string Status { get; init; } = "current";
     public DateOnly? DocumentDate { get; init; }
     public string? DocumentOwner { get; init; }
+    public string? DocumentReference { get; init; }
+    public string? SupersededBy { get; init; }
+    public DateOnly? LastReviewed { get; init; }
     public IReadOnlyList<string> AclGroups { get; init; } = [];
     public ReadOnlyMemory<float>? Embedding { get; set; }
 }

@@ -41,9 +41,24 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource) : IRet
             FROM ranks GROUP BY chunk_id
         )
         SELECT c.chunk_id, c.source_id, c.title, c.file_name, c.section, c.chunk_index, c.content,
-               c.doc_type, c.status, c.document_date, c.document_owner, f.score, count(*) OVER ()::integer AS candidate_count
+               c.doc_type, c.status, c.document_date, c.document_owner, f.score, count(*) OVER ()::integer AS candidate_count,
+               c.superseded_by, c.last_reviewed, history.predecessors
         FROM fused AS f JOIN chunk AS c USING (chunk_id)
-        ORDER BY f.score DESC, c.chunk_id
+        LEFT JOIN LATERAL (
+            SELECT array_agg(item.document_reference ORDER BY item.document_reference) AS predecessors
+            FROM (
+                SELECT DISTINCT older.document_reference
+                FROM chunk AS older
+                WHERE older.superseded_by = c.document_reference AND older.source_id <> c.source_id
+                  AND older.document_reference IS NOT NULL AND older.status = 'superseded'
+                  AND (older.acl_groups = '{}' OR older.acl_groups && @caller_groups)
+                ORDER BY older.document_reference LIMIT 20
+            ) AS item
+        ) AS history ON c.document_reference IS NOT NULL
+        ORDER BY f.score *
+            CASE c.status WHEN 'accepted' THEN 1.10 WHEN 'deprecated' THEN 0.80 WHEN 'superseded' THEN 0.55 ELSE 1.0 END *
+            CASE WHEN COALESCE(c.last_reviewed, c.document_date) BETWEEN CURRENT_DATE - 180 AND CURRENT_DATE
+                 THEN 1.05 ELSE 1.0 END DESC, c.chunk_id
         LIMIT @limit;
         """;
 
@@ -83,8 +98,11 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource) : IRet
                     Status = reader.GetString(8),
                     DocumentDate = reader.IsDBNull(9) ? null : reader.GetFieldValue<DateOnly>(9),
                     DocumentOwner = reader.IsDBNull(10) ? null : reader.GetString(10),
+                    SupersededBy = reader.IsDBNull(13) ? null : reader.GetString(13),
+                    LastReviewed = reader.IsDBNull(14) ? null : reader.GetFieldValue<DateOnly>(14),
                 },
                 Score = reader.GetDouble(11),
+                Supersedes = reader.IsDBNull(15) ? [] : reader.GetFieldValue<string[]>(15),
             });
             candidates = reader.GetInt32(12);
         }

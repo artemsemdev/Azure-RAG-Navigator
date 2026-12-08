@@ -56,6 +56,9 @@ public sealed partial class MarkdownDocumentChunker : IDocumentChunker
                     Status = metadata.Status,
                     DocumentDate = metadata.Date,
                     DocumentOwner = metadata.Owner,
+                    DocumentReference = metadata.DocumentReference,
+                    SupersededBy = metadata.SupersededBy,
+                    LastReviewed = metadata.LastReviewed,
                 });
                 chunkIndex++;
             }
@@ -77,6 +80,9 @@ public sealed partial class MarkdownDocumentChunker : IDocumentChunker
                 Status = metadata.Status,
                 DocumentDate = metadata.Date,
                 DocumentOwner = metadata.Owner,
+                DocumentReference = metadata.DocumentReference,
+                SupersededBy = metadata.SupersededBy,
+                LastReviewed = metadata.LastReviewed,
             });
         }
 

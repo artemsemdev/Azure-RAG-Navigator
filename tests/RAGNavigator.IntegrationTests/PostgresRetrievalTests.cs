@@ -3,6 +3,7 @@ using System.Diagnostics.Metrics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using RAGNavigator.Application.Services;
 using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
@@ -134,6 +135,38 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task SupersededAdrQuestionPrefersVisibleSuccessor()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var container = BuildContainer();
+        await container.StartAsync(token);
+        await using var services = CreateServices(container);
+        var index = services.GetRequiredService<ISearchIndexService>();
+        var backend = services.GetRequiredService<IRetrievalBackend>();
+
+        await index.CreateOrUpdateIndexAsync(token);
+        await index.UploadChunksAsync([
+            Chunk("old-adr", "How we handle database failover", Vector(0), "adr",
+                status: "superseded", reference: "ADR-001", successor: "ADR-002"),
+            Chunk("private-adr", "Database failover", Vector(0), "adr", status: "superseded",
+                groups: ["operators"], reference: "ADR-003", successor: "ADR-002"),
+            Chunk("new-adr", "How we handle database failover", Vector(0), "adr",
+                status: "accepted", reference: "ADR-002"),
+        ], token);
+
+        var question = new RetrievalQuery("What is the current ADR for database failover?", Vector(0));
+        var active = await backend.RetrieveAsync(question, token);
+        var successor = Assert.Single(active.Results);
+        Assert.Equal("new-adr", successor.Chunk.DocumentId);
+        Assert.Equal(["ADR-001"], successor.Supersedes);
+        Assert.Contains("Supersedes: ADR-001", PromptBuilder.BuildUserPrompt(question.Text, active.Results), StringComparison.Ordinal);
+
+        var history = await backend.RetrieveAsync(question with { IncludeSuperseded = true }, token);
+        Assert.Equal(["new-adr", "old-adr"], history.Results.Select(result => result.Chunk.DocumentId));
+        Assert.Equal("ADR-002", history.Results[1].Chunk.SupersededBy);
+    }
+
+    [Fact]
     [Trait("Category", "LocalModel")]
     public async Task DocsCorpusMeetsGoldenQuestionsAndLatencyBudget()
     {
@@ -225,7 +258,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
     }
 
     private static DocumentChunk Chunk(
-        string id, string heading, float[] vector, string type, string status = "current", string[]? groups = null) =>
+        string id, string heading, float[] vector, string type, string status = "current", string[]? groups = null, string? reference = null, string? successor = null) =>
         new()
         {
             ChunkId = id,
@@ -241,6 +274,8 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             AclGroups = groups ?? [],
             DocumentDate = new DateOnly(2026, 1, 25),
             DocumentOwner = "Operations",
+            DocumentReference = reference,
+            SupersededBy = successor,
         };
 
     private static float[] Vector(int position)

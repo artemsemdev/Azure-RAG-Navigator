@@ -6,7 +6,8 @@ using YamlDotNet.RepresentationModel;
 namespace RAGNavigator.Knowledge.Services;
 
 internal sealed partial record MarkdownMetadata(
-    string Body, string Title, string DocType, string Status, DateOnly? Date, string? Owner)
+    string Body, string Title, string DocType, string Status, DateOnly? Date, string? Owner,
+    string? DocumentReference, string? SupersededBy, DateOnly? LastReviewed)
 {
     internal static MarkdownMetadata Read(string content, string fileName, string fallbackTitle)
     {
@@ -28,7 +29,10 @@ internal sealed partial record MarkdownMetadata(
                     .ToDictionary(pair => ((YamlScalarNode)pair.Key).Value ?? string.Empty,
                         pair => ((YamlScalarNode)pair.Value).Value, StringComparer.OrdinalIgnoreCase)
                 : new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-            return Create(content[(end.Index + end.Length)..], fileName, fallbackTitle, fields);
+            var body = content[(end.Index + end.Length)..];
+            foreach (var (key, value) in ReadLegacyFields(body))
+                fields.TryAdd(key, value);
+            return Create(body, fileName, fallbackTitle, fields);
         }
         catch (YamlException exception)
         {
@@ -49,15 +53,24 @@ internal sealed partial record MarkdownMetadata(
         }
 
         var status = Value(fields, "status")?.ToLowerInvariant();
-        if (status is not ("accepted" or "superseded" or "deprecated" or "draft"))
+        if (status is not ("accepted" or "superseded" or "deprecated" or "draft" or "proposed"))
             status = "current";
 
-        var dateText = Value(fields, "date") ?? Value(fields, "last updated");
-        DateOnly? date = DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        var date = ParseDate(Value(fields, "date") ?? Value(fields, "last updated"));
+        var reviewed = ParseDate(Value(fields, "lastReviewed") ?? Value(fields, "last reviewed"));
+        var successor = FindAdrReference(Value(fields, "supersededBy") ?? Value(fields, "superseded by"));
+        var reference = FindAdrReference(title) ?? FindAdrReference(fileName);
+        return new MarkdownMetadata(body, title, type, status, date, Value(fields, "owner"), reference, successor, reviewed);
+    }
+
+    private static DateOnly? ParseDate(string? value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsed) ? parsed : null;
 
-        return new MarkdownMetadata(body, title, type, status, date, Value(fields, "owner"));
-    }
+    private static string? FindAdrReference(string? value) =>
+        value is not null && AdrReference().Match(value) is { Success: true } match
+            ? match.Value.ToUpperInvariant()
+            : null;
 
     private static Dictionary<string, string?> ReadLegacyFields(string content)
     {
@@ -70,6 +83,8 @@ internal sealed partial record MarkdownMetadata(
             var match = LegacyField().Match(line);
             if (match.Success)
                 fields.TryAdd(match.Groups[1].Value, match.Groups[2].Value);
+            if (SuccessorHeader().Match(line) is { Success: true } successor)
+                fields.TryAdd("superseded by", successor.Groups[1].Value);
         }
 
         return fields;
@@ -87,6 +102,12 @@ internal sealed partial record MarkdownMetadata(
     [GeneratedRegex(@"^[0-9]+-", RegexOptions.CultureInvariant)]
     private static partial Regex NumberedArchitectureFile();
 
-    [GeneratedRegex(@"^\*\*(status|date|owner|last updated):\*\*\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\*\*(status|date|owner|last updated|last reviewed|superseded by):\*\*\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LegacyField();
+
+    [GeneratedRegex(@"ADR-[0-9]{1,5}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AdrReference();
+
+    [GeneratedRegex(@"^>\s*\*{0,2}Superseded by\*{0,2}:?\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SuccessorHeader();
 }

@@ -66,12 +66,24 @@ public sealed class AzureSearchIndexService : ISearchIndexService
         var index = new SearchIndex(_options.IndexName, fields)
         {
             VectorSearch = vectorSearch,
-            SemanticSearch = semanticSearch
+            SemanticSearch = semanticSearch,
+            ScoringProfiles = { LifecycleProfile() },
         };
 
         await _indexClient.CreateOrUpdateIndexAsync(index, cancellationToken: cancellationToken);
         _logger.LogInformation("Search index '{IndexName}' is ready", _options.IndexName);
     }
+
+    internal const string LifecycleProfileName = "document-lifecycle";
+
+    private static ScoringProfile LifecycleProfile() => new(LifecycleProfileName)
+    {
+        Functions =
+        {
+            new FreshnessScoringFunction(nameof(SearchIndexDocument.LastReviewed), 1.05, new FreshnessScoringParameters(TimeSpan.FromDays(180))),
+            new TagScoringFunction(nameof(SearchIndexDocument.LifecycleTags), 1.1, new TagScoringParameters("preferredStatus")),
+        },
+    };
 
     public async Task UploadChunksAsync(IReadOnlyList<DocumentChunk> chunks, CancellationToken cancellationToken = default)
     {
@@ -176,6 +188,11 @@ public sealed class AzureSearchIndexService : ISearchIndexService
             Status = chunk.Status,
             DocumentDate = chunk.DocumentDate is { } date ? new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)) : null,
             DocumentOwner = chunk.DocumentOwner,
+            SupersededBy = chunk.SupersededBy,
+            LastReviewed = (chunk.LastReviewed ?? chunk.DocumentDate) is { } reviewed
+                ? new DateTimeOffset(reviewed.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc))
+                : null,
+            LifecycleTags = [chunk.Status],
             AclGroups = chunk.AclGroups,
             ContentVector = embedding
         };

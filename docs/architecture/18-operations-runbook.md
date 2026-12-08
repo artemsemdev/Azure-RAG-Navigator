@@ -223,3 +223,17 @@ In the Azure target design, use versioned indices named `rag-navigator-vN`.
 Validate the new index, then point the existing search alias at it using
 the current alias ETag. Restore the alias to the previous version to roll
 back. The target adapter is exercised with a mock SDK client.
+
+### Refresh the local corpus after pulling
+
+Run `scripts/knowledge/reindex-changed.sh` with `KNOWLEDGE_ENDPOINT` set to the
+Knowledge Service loopback address and `ADMIN_API_KEY` set to the local
+ingestion key. The script compares the clean corpus checkout with the
+last successfully indexed commit, queues a job only when the corpus has
+changed, and polls it to completion. The index hashes documents and embeds
+only changed content. The commit stamp is stored in this Git checkout.
+
+Lifecycle rankings prefer accepted and recently reviewed sources. An older
+ADR marked superseded stays out of normal retrieval. Use the MCP
+`includeSuperseded` filter for historical questions. Citations to successors
+carry the references of visible ADRs they supersede.

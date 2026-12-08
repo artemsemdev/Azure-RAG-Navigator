@@ -19,6 +19,11 @@
     "content": { "type": "string", "maxLength": 12000 },
     "caption": { "description": "Semantic ranker caption, when available.", "type": "string", "maxLength": 1000 },
     "score": { "description": "Fused hybrid (RRF) score. Use for ordering only, never as a relevance threshold.", "type": "number", "minimum": 0 },
-    "rerankerScore": { "description": "Semantic ranker score, 0 to 4. Relevance thresholds apply to this value.", "type": "number", "minimum": 0, "maximum": 4 }
+    "rerankerScore": { "description": "Semantic ranker score, 0 to 4. Relevance thresholds apply to this value.", "type": "number", "minimum": 0, "maximum": 4 },
+    "status": { "type": "string", "enum": ["current", "proposed", "accepted", "superseded", "deprecated", "draft"] },
+    "supersededBy": { "type": "string", "pattern": "^ADR-[0-9]{1,5}$" },
+    "documentDate": { "type": "string", "format": "date" },
+    "lastReviewed": { "type": "string", "format": "date" },
+    "supersedes": { "type": "array", "items": { "type": "string", "pattern": "^ADR-[0-9]{1,5}$" }, "maxItems": 20 }
   }
 }

@@ -45,6 +45,15 @@ public sealed class SearchIndexDocument
     public string? DocumentOwner { get; set; }
 
     [SimpleField(IsFilterable = true)]
+    public string? SupersededBy { get; set; }
+
+    [SimpleField(IsFilterable = true, IsSortable = true)]
+    public DateTimeOffset? LastReviewed { get; set; }
+
+    [SimpleField(IsFilterable = true)]
+    public IReadOnlyList<string> LifecycleTags { get; set; } = [];
+
+    [SimpleField(IsFilterable = true)]
     public IReadOnlyList<string> AclGroups { get; set; } = [];
 
     /// <summary>

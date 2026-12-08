@@ -9,4 +9,5 @@ public sealed class RetrievalResult
     public required double Score { get; init; }
     public double? RerankerScore { get; init; }
     public string? Caption { get; init; }
+    public IReadOnlyList<string> Supersedes { get; init; } = [];
 }
