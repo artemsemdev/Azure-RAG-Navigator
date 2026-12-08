@@ -52,8 +52,13 @@ public sealed class RankedRetrievalBackendTests
     {
         Chunk = new DocumentChunk
         {
-            ChunkId = $"chunk-{index}", DocumentId = "test", FileName = "test.md",
-            DocumentTitle = "Test", Section = "Test", ChunkIndex = index, Content = "Chunk",
+            ChunkId = $"chunk-{index}",
+            DocumentId = "test",
+            FileName = "test.md",
+            DocumentTitle = "Test",
+            Section = "Test",
+            ChunkIndex = index,
+            Content = "Chunk",
         },
         Score = 1.0 / (61 + index),
     };
