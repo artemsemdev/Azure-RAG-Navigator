@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddOllamaModels(configuration);
         if (configuration.GetConnectionString("knowledge") is { Length: > 0 } connectionString)
         {
+            services.AddSingleton(PostgresRetrievalOptions.FromConfiguration(configuration));
             services.AddPostgresKnowledge(connectionString, ownsIngestion, PostgresEmbeddingProfile.FromConfiguration(configuration),
                 configuration.GetValue("Postgres:HnswEfSearch", 100));
             if (ownsIngestion)

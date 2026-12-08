@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     agent_query_paraphrase: bool = False
     agent_query_hyde: bool = False
     agent_query_top_k: int = Field(default=5, ge=1, le=20)
+    agent_context_engineering: bool = True
     agent_context_budget: int = Field(default=16000, ge=500, le=100000)
     agent_context_per_source: int = Field(default=2, ge=1, le=10)
     agent_context_expand: Expand = Expand.parent

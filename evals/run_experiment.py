@@ -16,7 +16,13 @@ from rag_agent.tracing import make_mask
 
 from evals.judge import Judge, require_loopback
 from evals.metrics import aggregate, score_example
-from evals.sync_dataset import DATASETS, NAME, ROOT, load_examples
+from evals.sync_dataset import (
+    DATASETS,
+    NAME,
+    ROOT,
+    load_examples,
+    load_reviewed_examples,
+)
 
 
 def run_answer(
@@ -50,10 +56,14 @@ def run_answer(
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
+    dataset_file = args.reviewed or DATASETS / "golden.jsonl"
+    catalog = (
+        load_reviewed_examples(args.reviewed) if args.reviewed else load_examples()
+    )
+    if args.reviewed:
+        args.dataset = "rag-navigator-golden-v2"
     requested = [
-        row
-        for row in load_examples()
-        if args.split == "all" or row["split"] == args.split
+        row for row in catalog if args.split == "all" or row["split"] == args.split
     ]
     if args.ci_smoke:
         negatives = [row for row in requested if not row["expected_sources"]]
@@ -98,9 +108,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     metadata = {
         "git_sha": revision,
         "dataset": args.dataset,
-        "dataset_sha256": hashlib.sha256(
-            (DATASETS / "golden.jsonl").read_bytes()
-        ).hexdigest(),
+        "dataset_sha256": hashlib.sha256(dataset_file.read_bytes()).hexdigest(),
         "target": args.target,
         "split": args.split,
         "limit": args.limit,
@@ -177,6 +185,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 "category": input_row["category"],
                 "trace_id": item.trace_id,
                 "scores": scores,
+                "token_usage": {
+                    "input": (item.output.get("usage") or {}).get("inputTokens", 0),
+                    "output": (item.output.get("usage") or {}).get("outputTokens", 0),
+                },
             }
         )
     return {
@@ -193,6 +205,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", choices=["agentic", "baseline"], required=True)
     parser.add_argument("--dataset", default=NAME)
+    parser.add_argument("--reviewed", type=Path)
     parser.add_argument("--prefix", required=True)
     parser.add_argument("--judge-model", default="qwen3:4b")
     parser.add_argument("--split", choices=["dev", "test", "all"], default="test")

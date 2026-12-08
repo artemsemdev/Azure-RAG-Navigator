@@ -7,7 +7,7 @@ case "$kind" in retrieval|smoke|full) ;; *) exit 2 ;; esac
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
 apphost=src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj
-export ASPIRE_CLI_TELEMETRY_OPTOUT=1
+export ASPIRE_CLI_TELEMETRY_OPTOUT=1 RAGNAV_MODE=local
 export Postgres__Persist=false Ollama__UseContainer=true Langfuse__Profile=ci
 export MODEL_EMBEDDINGS=qwen3-embedding:0.6b MODEL_TEMPERATURE=0 AGENT_DEBUG=true
 chat_model=qwen3:1.7b
@@ -34,12 +34,12 @@ if [[ ${GITHUB_ACTIONS:-} == true ]]; then
 fi
 
 stop() { aspire stop --apphost "$apphost" > /dev/null 2>&1 || true; }
-trap stop EXIT
 
 env "Parameters__local-admin-key=$admin" "Parameters__local-agent-token=$AGENT_API_TOKEN" \
     "Parameters__local-mcp-token=$KNOWLEDGE_MCP_TOKEN" "Parameters__langfuse-public-key=$public" \
     "Parameters__langfuse-secret-key=$secret" "Parameters__langfuse-mask-salt=$LANGFUSE_MASK_SALT" \
     aspire run --apphost "$apphost" --detach --non-interactive > "$output/aspire-start.log" 2>&1
+trap stop EXIT
 
 resource_url() {
     local resource=$1
@@ -95,9 +95,11 @@ if [[ "$kind" != retrieval ]]; then
     profile=()
     if [[ ${EVAL_WITH_JUDGE:-false} != true ]]; then profile+=(--deterministic-only); fi
     if [[ "$kind" == smoke ]]; then profile+=(--ci-smoke); fi
-    uv run --project agent --locked python -m evals.sync_dataset
+    reviewed=()
+    if [[ -n ${EVAL_REVIEWED_DATASET:-} ]]; then reviewed+=(--reviewed "$EVAL_REVIEWED_DATASET"); fi
+    uv run --project agent --locked python -m evals.sync_dataset "${reviewed[@]}"
     uv run --project agent --locked python -m evals.run_experiment --target agentic --prefix "ci-${GITHUB_RUN_ID:-local}" \
-        --aspire-dev-tls --output "$output/agentic.json" "${profile[@]}"
+        --aspire-dev-tls --split "${EVAL_SPLIT:-test}" --output "$output/agentic.json" "${profile[@]}" "${reviewed[@]}"
     if [[ ${GITHUB_ACTIONS:-} == true ]]; then
         jq 'del(.dataset_run_id, .results[].trace_id)' "$output/agentic.json" > "$output/agentic.tmp"
         mv "$output/agentic.tmp" "$output/agentic.json"

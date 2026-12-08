@@ -24,7 +24,7 @@ jobs:
   evaluation:
     if: github.event.action != 'labeled' || github.event.label.name == 'run-evals'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 120 }}
     env:
       FULL: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-evals') }}
     steps:
