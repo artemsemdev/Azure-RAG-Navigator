@@ -178,7 +178,17 @@ def trace_id(candidate: dict[str, Any]) -> str:
     return uuid5(NAMESPACE_URL, f"{QUEUE}/{candidate['id']}").hex
 
 
+def review_batch(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows = load_examples() + candidates
+    if len({row["id"] for row in rows}) != len(rows):
+        raise ValueError(
+            "Review requires unique IDs across original and synthetic examples"
+        )
+    return rows
+
+
 def queue(candidates: list[dict[str, Any]]) -> None:
+    rows = review_batch(candidates)
     client = review_client()
     queues = client.api.annotation_queues
     selected = find_queue(client)
@@ -196,19 +206,8 @@ def queue(candidates: list[dict[str, Any]]) -> None:
         selected = queues.create_queue(
             name=QUEUE,
             score_config_ids=[score.id],
-            description="Review the source chunks and reference answer before accepting a synthetic example.",
+            description="Verify the supporting sources and reference answer before accepting an evaluation example.",
         )
-    trace_ids = []
-    for row in candidates:
-        trace = trace_id(row)
-        with client.start_as_current_observation(
-            name="synthetic-testset-review",
-            trace_context={"trace_id": trace},
-            input={"question": row["question"], "chunk_ids": row["source_chunk_ids"]},
-            output=row,
-        ):
-            trace_ids.append(trace)
-    client.flush()
     known = set()
     page = 1
     while True:
@@ -217,13 +216,29 @@ def queue(candidates: list[dict[str, Any]]) -> None:
         if len(items) < 100:
             break
         page += 1
+    trace_ids = []
+    for row in rows:
+        trace = trace_id(row)
+        if trace in known:
+            continue
+        with client.start_as_current_observation(
+            name="testset-review",
+            trace_context={"trace_id": trace},
+            input={
+                "question": row["question"],
+                "chunk_ids": row.get("source_chunk_ids", []),
+            },
+            output=row,
+        ):
+            trace_ids.append(trace)
+    client.flush()
     for trace in trace_ids:
-        if trace not in known:
-            queues.create_queue_item(selected.id, object_id=trace, object_type="TRACE")
-    print(f"Queued {len(trace_ids)} pending examples in {selected.name}")
+        queues.create_queue_item(selected.id, object_id=trace, object_type="TRACE")
+    print(f"Queued {len(trace_ids)} new examples in {selected.name}")
 
 
 def promote(candidates: list[dict[str, Any]], output: Path, reviewer: str) -> None:
+    rows = review_batch(candidates)
     client = review_client()
     selected = find_queue(client)
     if selected is None:
@@ -238,10 +253,9 @@ def promote(candidates: list[dict[str, Any]], output: Path, reviewer: str) -> No
         if len(items) < 100:
             break
         page += 1
-    base = load_examples()
     approved = []
     name = "rag-navigator-golden-v2"
-    for row in candidates:
+    for row in rows:
         trace = trace_id(row)
         if trace not in reviewed:
             continue
@@ -254,17 +268,14 @@ def promote(candidates: list[dict[str, Any]], output: Path, reviewer: str) -> No
         ).data
         if scores and scores[0].value is True:
             approved.append(row | {"review_status": "approved", "reviewer": reviewer})
-    if len(base) + len(approved) < 150 or {row["split"] for row in approved} != {
-        "dev",
-        "test",
-    }:
+    if len(approved) < 150 or {row["split"] for row in approved} != {"dev", "test"}:
         raise ValueError(
-            f"Only {len(approved)} additional examples have completed and approved review"
+            f"Only {len(approved)} examples have completed and approved review"
         )
     client.create_dataset(
         name=name, description="Golden examples with human-reviewed synthetic additions"
     )
-    for row in base + approved:
+    for row in approved:
         client.create_dataset_item(
             dataset_name=name,
             id=f"{name}:{row['id']}",
@@ -281,6 +292,7 @@ def promote(candidates: list[dict[str, Any]], output: Path, reviewer: str) -> No
                     "slice",
                     "source_chunk_ids",
                     "reviewer",
+                    "review_status",
                     "generation",
                 )
                 if key in row
@@ -288,10 +300,10 @@ def promote(candidates: list[dict[str, Any]], output: Path, reviewer: str) -> No
         )
     output.parent.mkdir(exist_ok=True, parents=True)
     output.write_text(
-        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in base + approved),
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in approved),
         encoding="utf-8",
     )
-    print(f"Published {len(base) + len(approved)} rows to {name}")
+    print(f"Published {len(approved)} rows to {name}")
 
 
 def main() -> None:
@@ -299,13 +311,19 @@ def main() -> None:
     parser.add_argument("--model", default="qwen3:4b")
     parser.add_argument("--seed", type=int, default=410)
     parser.add_argument("--count", type=int, default=108)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument(
+    parser.add_argument("--output", type=Path)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument(
         "--queue",
         action="store_true",
-        help="Send generated candidates to the local review queue",
+        help="Send original and newly generated examples to the local review queue",
     )
-    parser.add_argument(
+    action.add_argument(
+        "--queue-existing",
+        type=Path,
+        help="Queue original examples and candidates from an existing JSONL file",
+    )
+    action.add_argument(
         "--promote",
         type=Path,
         help="Read candidate JSONL and publish only completed approvals",
@@ -314,14 +332,19 @@ def main() -> None:
         "--reviewer", help="Maintainer review reference recorded for published rows"
     )
     args = parser.parse_args()
-    if args.promote is not None:
-        if not args.reviewer:
-            parser.error("--promote requires --reviewer")
+    if args.queue_existing is None and args.output is None:
+        parser.error("Generation and promotion require --output")
+    if candidates_file := args.queue_existing or args.promote:
         candidates = [
             json.loads(line)
-            for line in args.promote.read_text(encoding="utf-8").splitlines()
+            for line in candidates_file.read_text(encoding="utf-8").splitlines()
         ]
-        promote(candidates, args.output, args.reviewer)
+        if args.queue_existing is not None:
+            queue(candidates)
+        else:
+            if not args.reviewer:
+                parser.error("--promote requires --reviewer")
+            promote(candidates, args.output, args.reviewer)
         return
     if args.count < 1:
         parser.error("--count must be positive")
