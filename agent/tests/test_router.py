@@ -19,12 +19,33 @@ async def test_router_preserves_explicit_doc_types() -> None:
     result = await route_node(fake)(
         {
             "question": "Find the deployment runbook",
-            "filters": Filters(doc_types=[DocType.runbook]),
+            "filters": Filters(doc_types=[DocType.runbook, DocType.runbook]),
         }
     )
     assert result.get("route") == Route1.agentic
     assert "filters" in result
     assert result["filters"].doc_types == [DocType.runbook]
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("How do we handle database failovers?", None),
+        ("Which runbooks cover database failover?", [DocType.runbook]),
+    ],
+)
+async def test_router_only_infers_named_unique_types(
+    question: str, expected: list[DocType] | None
+) -> None:
+    fake = GenericFakeChatModel(
+        messages=iter(
+            ['{"intent":"knowledge_question","doc_types":["standard","runbook","runbook"]}']
+        )
+    )
+    result = await route_node(fake)({"question": question})
+    assert result.get("route") == Route1.agentic
+    assert "filters" in result
+    assert result["filters"].doc_types == expected
 
 
 async def test_router_rejects_prompt_override_before_model_invocation() -> None:
