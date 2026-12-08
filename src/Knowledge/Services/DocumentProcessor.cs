@@ -209,9 +209,9 @@ public sealed class DocumentProcessor
                     i + 1, Math.Min(i + EmbeddingBatchSize, allChunks.Count), allChunks.Count);
             }
 
-            if (manifest is not null && _incremental is not null)
+            if (manifest is not null)
             {
-                await _incremental.ApplyAsync(manifest.Revision, changes, completeCorpus ? seenSources : null, cancellationToken);
+                await _incremental!.ApplyAsync(manifest.Revision, changes, completeCorpus ? seenSources : null, cancellationToken);
                 RagTelemetry.RecordIncrementalIndexing(skipped, allChunks.Count);
             }
             else if (allChunks.Count > 0)
