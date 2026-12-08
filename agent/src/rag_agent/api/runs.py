@@ -1,7 +1,7 @@
 import asyncio
 import logging
 from collections import OrderedDict
-from collections.abc import AsyncIterator, Callable, Coroutine
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
 from contextlib import nullcontext
 from datetime import UTC, datetime
 from time import perf_counter
@@ -221,7 +221,11 @@ async def _baseline(run: Run, settings: Settings) -> RunResult:
 
 
 async def execute(
-    run: Run, graph: CompiledAgent, settings: Settings, tracing: RunTracing | None = None
+    run: Run,
+    graph: CompiledAgent,
+    settings: Settings,
+    tracing: RunTracing | None = None,
+    save_trace: Callable[[RunResult], Awaitable[None]] | None = None,
 ) -> None:
     start = perf_counter()
     run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
@@ -239,6 +243,11 @@ async def execute(
                     result = await _baseline(run, settings)
                 else:
                     result = await _run_graph(run, graph, start, settings, callback)
+        if save_trace is not None:
+            try:
+                await save_trace(result)
+            except Exception:
+                _LOG.warning("Could not store the run trace reference")
         if result.answer:
             for offset in range(0, len(result.answer), 120):
                 run.emit("token", {"delta": result.answer[offset : offset + 120]})

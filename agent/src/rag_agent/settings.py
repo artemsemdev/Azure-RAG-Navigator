@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     langfuse_mask_salt: SecretStr | None = None
     langfuse_tracing_enabled: bool = False
     langfuse_environment: str = "local"
+    langfuse_online_sample_rate: float = Field(default=0.1, ge=0, le=1)
     langfuse_sample_rate: float = Field(default=1, ge=0, le=1)
     langfuse_hide_payloads: bool = False
     langfuse_prompt_label: str = "production"

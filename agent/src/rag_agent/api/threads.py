@@ -1,4 +1,5 @@
 import re
+from collections import OrderedDict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -50,6 +51,7 @@ class ThreadStore:
     def __init__(self, pool: AsyncConnectionPool[AsyncConnection[DictRow]] | None = None) -> None:
         self._pool = pool
         self._threads: dict[UUID, tuple[str, Thread]] = {}
+        self._traces: OrderedDict[UUID, tuple[str, str]] = OrderedDict()
 
     async def create(self, owner: str) -> Thread:
         thread = Thread(thread_id=uuid4(), created_at=datetime.now(UTC), messages=[])
@@ -103,6 +105,32 @@ class ThreadStore:
                     (title, thread_id, owner),
                 )
 
+    async def save_trace(self, owner: str, thread_id: UUID, run_id: UUID, trace_id: str) -> None:
+        if self._pool is None:
+            self._traces[run_id] = (owner, trace_id)
+            if len(self._traces) > 500:
+                self._traces.popitem(last=False)
+            return
+        async with self._pool.connection() as conn:
+            await conn.execute(
+                "INSERT INTO agent_run_trace (run_id, thread_id, trace_id) VALUES (%s, %s, %s) "
+                "ON CONFLICT (run_id) DO NOTHING",
+                (run_id, thread_id, trace_id),
+            )
+
+    async def get_trace(self, owner: str, run_id: UUID) -> str | None:
+        if self._pool is None:
+            saved = self._traces.get(run_id)
+            return saved[1] if saved is not None and saved[0] == owner else None
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                "SELECT trace_id FROM agent_run_trace JOIN agent_thread USING (thread_id) "
+                "WHERE run_id=%s AND owner=%s",
+                (run_id, owner),
+            )
+            row = await result.fetchone()
+        return str(row["trace_id"]) if row else None
+
 
 @asynccontextmanager
 async def open_thread_store(
@@ -139,6 +167,14 @@ async def open_thread_store(
                         owner text NOT NULL,
                         created_at timestamptz NOT NULL,
                         title text
+                    )
+                    """)
+                await conn.execute("""
+                    CREATE TABLE IF NOT EXISTS agent_run_trace (
+                        run_id uuid PRIMARY KEY,
+                        thread_id uuid NOT NULL
+                            REFERENCES agent_thread(thread_id) ON DELETE CASCADE,
+                        trace_id text NOT NULL
                     )
                     """)
                 await conn.execute("""

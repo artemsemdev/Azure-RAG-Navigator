@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from langchain_core.messages import AIMessage, HumanMessage
 
 from rag_agent.api.contracts import Citation, Code, Message, Role, RunRequest, RunResult, Thread
+from rag_agent.api.feedback import Feedback, FeedbackRequest
 from rag_agent.api.runs import Run, RunFailure, execute, graph_config
 from rag_agent.settings import Settings
 
@@ -105,8 +106,15 @@ async def _begin(
     graph = _graph(request)
     await request.app.state.threads.set_title(owner, thread_id, body.question)
 
+    async def store(result: RunResult) -> None:
+        await request.app.state.threads.save_trace(owner, thread_id, result.run_id, result.trace_id)
+        feedback: Feedback | None = request.app.state.feedback
+        if feedback is not None:
+            feedback.record_groundedness(result)
+
     async def work(run: Run) -> None:
-        await execute(run, graph, settings, request.app.state.tracing)
+        tracing = request.app.state.tracing
+        await execute(run, graph, settings, tracing, store if tracing is not None else None)
 
     return request.app.state.runs.begin(owner, thread_id, body, work, after)
 
@@ -140,6 +148,19 @@ async def stream_run(
 @router.post("/runs/{run_id}/cancel", status_code=202)
 async def cancel_run(request: Request, run_id: UUID) -> Response:
     request.app.state.runs.cancel(_owner(request), run_id)
+    return Response(status_code=202)
+
+
+@router.post("/runs/{run_id}/feedback", status_code=202)
+async def write_feedback(request: Request, run_id: UUID, body: FeedbackRequest) -> Response:
+    owner = _owner(request)
+    feedback: Feedback | None = request.app.state.feedback
+    if feedback is None:
+        raise RunFailure(503, Code.upstream_unavailable, "Feedback requires local Langfuse.")
+    trace_id = await request.app.state.threads.get_trace(owner, run_id)
+    if trace_id is None:
+        raise RunFailure(404, Code.not_found, "The completed run is unavailable.")
+    await feedback.write(owner, run_id, trace_id, body)
     return Response(status_code=202)
 
 
