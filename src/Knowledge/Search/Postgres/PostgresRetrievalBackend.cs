@@ -4,7 +4,8 @@ using RAGNavigator.Knowledge.Models;
 
 namespace RAGNavigator.Knowledge.Search.Postgres;
 
-public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, PostgresEmbeddingProfile profile) : IRetrievalBackend, IRetrievalService
+public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, PostgresEmbeddingProfile profile,
+    PostgresRetrievalOptions? options = null) : IRetrievalBackend, IRetrievalService
 {
     private const string HybridQuery = """
         WITH keyword_query AS (
@@ -22,9 +23,9 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
         keywords AS (
             SELECT chunk_id, ts_rank_cd(indexed_terms, query, 1) AS relevance
             FROM visible CROSS JOIN keyword_query
-            WHERE indexed_terms @@ query
+            WHERE @use_keywords AND indexed_terms @@ query
             ORDER BY relevance DESC, chunk_id
-            LIMIT 50
+            LIMIT @candidate_limit
         ),
         ranks AS (
             SELECT chunk_id, row_number() OVER (ORDER BY distance, chunk_id) AS rank FROM vectors
@@ -50,10 +51,10 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
                 ORDER BY older.document_reference LIMIT 20
             ) AS item
         ) AS history ON c.document_reference IS NOT NULL
-        ORDER BY f.score *
+        ORDER BY f.score * CASE WHEN @rank_lifecycle THEN
             CASE c.status WHEN 'accepted' THEN 1.10 WHEN 'deprecated' THEN 0.80 WHEN 'superseded' THEN 0.55 ELSE 1.0 END *
             CASE WHEN COALESCE(c.last_reviewed, c.document_date) BETWEEN CURRENT_DATE - 180 AND CURRENT_DATE
-                 THEN 1.05 ELSE 1.0 END DESC, c.chunk_id
+                 THEN 1.05 ELSE 1.0 END ELSE 1.0 END DESC, c.chunk_id
         LIMIT @limit;
         """;
 
@@ -63,30 +64,31 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
         var candidates = profile.UsesBinary
             ? FormattableString.Invariant($"""
                 approximate AS MATERIALIZED (
-                    SELECT chunk_id, embedding_full FROM visible
+                    SELECT chunk_id, embedding_full FROM visible WHERE @use_vectors
                     ORDER BY binary_quantize(embedding_full)::bit({dimensions})
                         <~> binary_quantize(@embedding::vector)::bit({dimensions})
-                    LIMIT 150
+                    LIMIT @approximate_limit
                 ),
                 vectors AS (
                     SELECT chunk_id, embedding_full <=> @embedding::vector AS distance
                     FROM approximate
                     ORDER BY distance, chunk_id
-                    LIMIT 50
+                    LIMIT @candidate_limit
                 ),
                 """)
             : FormattableString.Invariant($"""
                 vectors AS (
                     SELECT chunk_id, embedding::halfvec({dimensions}) <=> @embedding::halfvec AS distance
-                    FROM visible
+                    FROM visible WHERE @use_vectors
                     ORDER BY embedding::halfvec({dimensions}) <=> @embedding::halfvec
-                    LIMIT 50
+                    LIMIT @candidate_limit
                 ),
                 """);
         return HybridQuery.Replace("VECTOR_CANDIDATES", candidates, StringComparison.Ordinal);
     }
 
     private readonly string _hybridQuery = BuildHybridQuery(profile);
+    private readonly PostgresRetrievalOptions _options = options ?? new();
 
     public async Task<RetrievalPage> RetrieveAsync(RetrievalQuery query, CancellationToken cancellationToken = default)
     {
@@ -107,6 +109,11 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
         command.Parameters.AddWithValue("doc_types", query.DocTypes.ToArray());
         command.Parameters.AddWithValue("include_superseded", query.IncludeSuperseded);
         command.Parameters.AddWithValue("limit", query.Limit);
+        command.Parameters.AddWithValue("candidate_limit", _options.CandidatePool);
+        command.Parameters.AddWithValue("approximate_limit", 3 * _options.CandidatePool);
+        command.Parameters.AddWithValue("use_vectors", _options.Mode != "keyword");
+        command.Parameters.AddWithValue("use_keywords", _options.Mode != "vector");
+        command.Parameters.AddWithValue("rank_lifecycle", _options.RankLifecycle);
 
         var results = new List<RetrievalResult>();
         var candidates = 0;

@@ -7,10 +7,11 @@ case "$kind" in retrieval|full) ;; *) exit 2 ;; esac
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
 apphost=src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj
-export ASPIRE_CLI_TELEMETRY_OPTOUT=1
+export ASPIRE_CLI_TELEMETRY_OPTOUT=1 RAGNAV_MODE=local
 export Postgres__Persist=false Ollama__UseContainer=true Langfuse__Profile=ci
 export MODEL_EMBEDDINGS=qwen3-embedding:0.6b MODEL_TEMPERATURE=0 AGENT_DEBUG=true
-export MODEL_CHAT_REASONING=qwen3:1.7b MODEL_CHAT_FAST=qwen3:1.7b
+export MODEL_CHAT_REASONING=${MODEL_CHAT_REASONING:-qwen3:1.7b}
+export MODEL_CHAT_FAST=${MODEL_CHAT_FAST:-qwen3:1.7b}
 export AGENT_NODE_TIMEOUT_SECONDS=120 AGENT_RUN_TIMEOUT_SECONDS=270
 export Features__LlmOps=false
 if [[ "$kind" == full ]]; then export Features__LlmOps=true; fi
@@ -84,7 +85,10 @@ if [[ "$kind" == full ]]; then
     LANGFUSE_HOST=$(wait_for_url langfuse /api/public/health)
     EVAL_AGENT_ENDPOINT=$(wait_for_url agent /health)
     export LANGFUSE_HOST EVAL_AGENT_ENDPOINT
-    uv run --project agent --locked python -m evals.sync_dataset
+    reviewed=()
+    if [[ -n ${EVAL_REVIEWED_DATASET:-} ]]; then reviewed+=(--reviewed "$EVAL_REVIEWED_DATASET"); fi
+    uv run --project agent --locked python -m evals.sync_dataset "${reviewed[@]}"
     uv run --project agent --locked python -m evals.run_experiment --target agentic --prefix "ci-${GITHUB_RUN_ID:-local}" \
-        --judge-model "$MODEL_CHAT_FAST" --aspire-dev-tls --output "$output/agentic.json"
+        --judge-model "$MODEL_CHAT_FAST" --aspire-dev-tls --split "${EVAL_SPLIT:-test}" \
+        --output "$output/agentic.json" "${reviewed[@]}"
 fi
