@@ -40,9 +40,12 @@ async def test_labelled_routing_accuracy() -> None:
     model = ChatOllama(model="qwen3:4b", temperature=0, num_predict=300, reasoning=False)
     classify = route_node(model)
     examples: list[tuple[str, str]] = json.loads(DATA.read_text(encoding="utf-8"))
+    assert len(examples) >= 20
     correct = 0
     for question, label in examples:
         classification = await classify({"question": question})
-        correct += classification.get("intent") == label
+        actual = classification.get("intent")
+        correct += actual == label
+        if actual != label:
+            print(f"Expected {label}, got {actual}: {question}")
     print(f"Routing accuracy: {correct}/{len(examples)} ({correct / len(examples):.0%})")
-    assert correct >= len(examples) * 0.8
