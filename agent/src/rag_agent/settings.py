@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import AliasChoices, AnyHttpUrl, Field, SecretStr
+from pydantic import AliasChoices, AnyHttpUrl, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from rag_agent.api.contracts import Expand
@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     model_temperature: float = Field(default=0.2, ge=0, le=2)
     model_reasoning_max_tokens: int = Field(default=1200, gt=0, le=16384)
     model_fast_max_tokens: int = Field(default=300, gt=0, le=4096)
+    # Ollama sizes the KV cache from num_ctx. Without it, recent Ollama versions pick
+    # a window from available memory: 262,144 tokens on a 64 GB Mac, which is about
+    # 42 GB for qwen3:4b. Keep room for the packed context plus the answer.
+    model_context_window: int = Field(default=20480, ge=2048, le=262144)
     azure_openai_endpoint: AnyHttpUrl | None = None
     azure_openai_reasoning_deployment: str | None = None
     azure_openai_fast_deployment: str | None = None
@@ -58,3 +62,13 @@ class Settings(BaseSettings):
     agent_context_per_source: int = Field(default=2, ge=1, le=10)
     agent_context_expand: Expand = Expand.parent
     agent_context_compress: bool = False
+
+    @model_validator(mode="after")
+    def _context_fits_window(self) -> "Settings":
+        needed = self.agent_context_budget + self.model_reasoning_max_tokens
+        if self.ragnav_mode == "local" and needed > self.model_context_window:
+            raise ValueError(
+                "MODEL_CONTEXT_WINDOW must hold AGENT_CONTEXT_BUDGET plus "
+                "MODEL_REASONING_MAX_TOKENS."
+            )
+        return self

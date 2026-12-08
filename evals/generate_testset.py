@@ -20,7 +20,7 @@ from rag_agent.settings import Settings
 from rag_agent.tools.knowledge import KnowledgeTools
 from rag_agent.tracing import make_mask
 
-from evals.judge import require_loopback
+from evals.judge import CONTEXT_WINDOW, require_loopback
 from evals.sync_dataset import load_examples
 
 Slice = Literal[
@@ -81,6 +81,7 @@ def generate(args: argparse.Namespace) -> list[dict[str, Any]]:
         temperature=0,
         seed=args.seed,
         num_predict=2400,
+        num_ctx=CONTEXT_WINDOW,
         reasoning=False if args.model.startswith("qwen3:") else None,
     ).with_structured_output(ProposalBatch)
     known = {" ".join(row["question"].casefold().split()) for row in load_examples()}

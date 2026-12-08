@@ -39,6 +39,10 @@ def require_loopback(endpoint: str) -> str:
     return endpoint.rstrip("/")
 
 
+# An explicit window keeps Ollama from sizing the KV cache from free memory.
+CONTEXT_WINDOW = 20480
+
+
 class Judge:
     def __init__(self, endpoint: str, model: str) -> None:
         self._model = ChatOllama(
@@ -46,6 +50,7 @@ class Judge:
             model=model,
             temperature=0,
             num_predict=200,
+            num_ctx=CONTEXT_WINDOW,
             reasoning=False if model.startswith("qwen3:") else None,
             client_kwargs={"timeout": 120},
         ).with_structured_output(Verdict)
