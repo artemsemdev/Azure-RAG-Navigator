@@ -25,7 +25,7 @@ def retrieve_node(
             raise ValueError("A retrieval query is required.")
         result = await knowledge.search(
             SearchKnowledgeBaseInput(
-                query=query,
+                query=" ".join(query.split())[:1000],
                 top=top,
                 filters=search_filters,
             )

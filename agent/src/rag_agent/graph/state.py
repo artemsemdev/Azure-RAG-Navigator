@@ -1,9 +1,18 @@
+from dataclasses import dataclass
+from operator import add
 from typing import Annotated, TypedDict
 
 from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages  # pyright: ignore[reportMissingTypeStubs]
 
 from rag_agent.api.contracts import ChunkHit, Citation, Filters, Route1, Usage, VerificationReport
+
+
+@dataclass(frozen=True)
+class RetrievalBatch:
+    query: str
+    chunks: list[ChunkHit]
+    usage: Usage | None = None
 
 
 class AgentState(TypedDict, total=False):
@@ -28,3 +37,5 @@ class AgentState(TypedDict, total=False):
     cost_budget_usd: float
     input_usd_per_million: float
     output_usd_per_million: float
+    query_plan: list[str]
+    retrieval_batches: Annotated[list[RetrievalBatch], add]

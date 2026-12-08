@@ -35,3 +35,7 @@ class Settings(BaseSettings):
     agent_cost_budget_usd: float = Field(default=0.10, gt=0, le=10)
     agent_input_usd_per_million: float = Field(default=0, ge=0)
     agent_output_usd_per_million: float = Field(default=0, ge=0)
+    agent_query_planning: bool = True
+    agent_query_paraphrase: bool = False
+    agent_query_hyde: bool = False
+    agent_query_top_k: int = Field(default=5, ge=1, le=20)

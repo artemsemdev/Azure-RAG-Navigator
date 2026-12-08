@@ -10,7 +10,8 @@ public sealed record ChunkHit(
     IReadOnlyList<string>? Supersedes = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record SearchKnowledgeBaseInput(string Query, int? Top = null, SearchFilters? Filters = null);
+public sealed record SearchKnowledgeBaseInput(
+    string Query, int? Top = null, SearchFilters? Filters = null, string? EmbeddingQuery = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SearchFilters(

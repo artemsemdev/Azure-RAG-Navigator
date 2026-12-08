@@ -274,6 +274,15 @@ class SearchKnowledgeBaseInput(BaseModel):
             min_length=1,
         ),
     ]
+    embedding_query: Annotated[
+        str | None,
+        Field(
+            alias="embeddingQuery",
+            description="Optional experimental text for vector embedding only.",
+            max_length=1000,
+            min_length=1,
+        ),
+    ] = None
     top: Annotated[
         int | None,
         Field(description="Number of chunks to return after reranking.", ge=1, le=20),

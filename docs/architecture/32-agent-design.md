@@ -65,3 +65,15 @@ The checked-in local routing evaluation contains 24 labeled questions. The
 Qwen3 4B classifier and deterministic guards matched 19 labels (79%) in
 the recorded run. Most mismatches were unrelated questions sent to
 retrieval. The retrieval and citation checks still constrain their answers.
+
+## Query planning
+
+A simple question bypasses the planner. Compound questions can produce up to
+four standalone queries. LangGraph sends them to concurrent Knowledge calls
+with the same filters and fuses results by reciprocal rank, deduplicating
+by chunk ID. A later corrective rewrite still makes one bounded retrieval.
+
+Set `AGENT_QUERY_PLANNING=false` for direct retrieval. Paraphrase expansion
+(`AGENT_QUERY_PARAPHRASE`) and hypothetical embedding text (`AGENT_QUERY_HYDE`)
+default to false. HyDE changes only the vector input; the lexical query and
+citation evidence remain grounded in the original retrieval path.

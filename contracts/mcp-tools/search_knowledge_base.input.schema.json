@@ -7,6 +7,7 @@
   "required": ["query"],
   "properties": {
     "query": { "description": "A self-contained search query. Resolve pronouns from the conversation before calling.", "type": "string", "minLength": 1, "maxLength": 1000 },
+    "embeddingQuery": { "description": "Optional experimental text for vector embedding only.", "type": "string", "minLength": 1, "maxLength": 1000 },
     "top": { "description": "Number of chunks to return after reranking.", "type": "integer", "minimum": 1, "maximum": 20, "default": 8 },
     "filters": {
       "type": "object",
