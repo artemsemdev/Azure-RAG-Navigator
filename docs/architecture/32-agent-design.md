@@ -60,3 +60,8 @@ owner and takes its title from the first question. The contextualize node
 gives the fast model up to six recent messages, limiting each excerpt to
 400 characters. It runs only when a checkpointed graph has conversation history.
 The offline profile uses an in-memory saver and thread store.
+
+The checked-in local routing evaluation contains 24 labeled questions. The
+Qwen3 4B classifier and deterministic guards matched 19 labels (79%) in
+the recorded run. Most mismatches were unrelated questions sent to
+retrieval. The retrieval and citation checks still constrain their answers.
