@@ -29,11 +29,11 @@ internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folde
         var chunks = new List<IndexedChunk>();
         foreach (var folder in resolution.Folders.Where(Directory.Exists))
         {
-            foreach (var path in Directory.EnumerateFiles(folder).Order(StringComparer.Ordinal))
+            var files = Directory.EnumerateFiles(folder)
+                .Where(path => Path.GetExtension(path) is ".md" or ".txt")
+                .Order(StringComparer.Ordinal);
+            foreach (var path in files)
             {
-                if (Path.GetExtension(path) is not (".md" or ".txt"))
-                    continue;
-
                 var text = await File.ReadAllTextAsync(path, cancellationToken);
                 var title = text.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("# ", StringComparison.Ordinal));
                 var name = Path.GetFileName(path);
@@ -58,10 +58,10 @@ internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folde
     {
         ArgumentNullException.ThrowIfNull(query);
         var terms = Terms(query.Text).Distinct(StringComparer.Ordinal).ToArray();
-        var ranked = _chunks.Where(item =>
-                (query.SourceIds.Count == 0 || query.SourceIds.Contains(item.Chunk.DocumentId, StringComparer.Ordinal)) &&
-                (query.DocTypes.Count == 0 || query.DocTypes.Contains(item.Chunk.DocType, StringComparer.Ordinal)) &&
-                (query.IncludeSuperseded || item.Chunk.Status != "superseded"))
+        var ranked = _chunks
+            .Where(item => query.SourceIds.Count == 0 || query.SourceIds.Contains(item.Chunk.DocumentId, StringComparer.Ordinal))
+            .Where(item => query.DocTypes.Count == 0 || query.DocTypes.Contains(item.Chunk.DocType, StringComparer.Ordinal))
+            .Where(item => query.IncludeSuperseded || item.Chunk.Status != "superseded")
             .Select(item => new RetrievalResult { Chunk = item.Chunk, Score = Score(item, terms) })
             .Where(item => item.Score > 0).OrderByDescending(item => item.Score)
             .ThenBy(item => item.Chunk.ChunkId, StringComparer.Ordinal).ToArray();
@@ -75,10 +75,9 @@ internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folde
         const double b = 0.75;
         var lengthFactor = k1 * (1 - b + b * item.Length / _averageLength);
         var score = 0.0;
-        foreach (var term in terms)
+        foreach (var term in terms.Where(item.Terms.ContainsKey))
         {
-            if (!item.Terms.TryGetValue(term, out var frequency))
-                continue;
+            var frequency = item.Terms[term];
             var documents = _frequency[term];
             var idf = Math.Log(1 + (_chunks.Length - documents + 0.5) / (documents + 0.5));
             score += idf * frequency * (k1 + 1) / (frequency + lengthFactor);
@@ -98,9 +97,13 @@ internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folde
             return Task.FromResult<GetChunkOutput?>(null);
 
         var expanded = _chunks.Select(item => item.Chunk)
-            .Where(chunk => chunk.DocumentId == target.DocumentId && chunk.ChunkId != target.ChunkId &&
-                (request.Expand == "parent" && chunk.Section == target.Section ||
-                 request.Expand == "neighbors" && Math.Abs(chunk.ChunkIndex - target.ChunkIndex) <= 1))
+            .Where(chunk => chunk.DocumentId == target.DocumentId && chunk.ChunkId != target.ChunkId)
+            .Where(chunk => request.Expand switch
+            {
+                "parent" => chunk.Section == target.Section,
+                "neighbors" => Math.Abs(chunk.ChunkIndex - target.ChunkIndex) <= 1,
+                _ => false,
+            })
             .OrderBy(chunk => chunk.ChunkIndex).Take(10).Select(ToHit).ToArray();
         return Task.FromResult<GetChunkOutput?>(new GetChunkOutput(ToHit(target), expanded));
     }

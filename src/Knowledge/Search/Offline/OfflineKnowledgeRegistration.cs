@@ -34,14 +34,16 @@ public static class OfflineKnowledgeRegistration
         private static ReadOnlyMemory<float> Embed(string text)
         {
             var vector = new float[1024];
-            foreach (var term in OfflineKnowledgeIndex.Terms(text))
-            {
-                var hash = SHA256.HashData(Encoding.UTF8.GetBytes(term));
-                var position = (hash[0] << 2) | (hash[1] & 3);
+            foreach (var position in OfflineKnowledgeIndex.Terms(text).Select(Position))
                 vector[position] += 1;
-            }
 
             return vector;
+        }
+
+        private static int Position(string term)
+        {
+            var hash = SHA256.HashData(Encoding.UTF8.GetBytes(term));
+            return (hash[0] << 2) | (hash[1] & 3);
         }
     }
 }
