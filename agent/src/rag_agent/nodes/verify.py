@@ -6,7 +6,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from rag_agent.api.contracts import UnsupportedClaim, VerificationReport
+from rag_agent.api.contracts import SkippedReason, UnsupportedClaim, VerificationReport
+from rag_agent.graph.reliability import budget_exhausted
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.structured import ask, tally
 from rag_agent.prompts.answer import evidence
@@ -19,6 +20,16 @@ class Groundedness(BaseModel):
 
 def verify_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[AgentState]]:
     async def verify(state: AgentState) -> AgentState:
+        if budget_exhausted(state):
+            return {
+                "verification": VerificationReport(
+                    grounded=False,
+                    unsupported_claims=[],
+                    invalid_citations=0,
+                    low_confidence=True,
+                    skipped_reason=SkippedReason.budget_exceeded,
+                )
+            }
         chunks = state.get("graded_chunks", state.get("retrieved_chunks", []))
         by_id = {hit.chunk_id: hit for hit in chunks}
         citations = state.get("citations", [])

@@ -5,6 +5,7 @@ from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, Field
 
 from rag_agent.api.contracts import Citation
+from rag_agent.graph.reliability import BudgetExceeded, budget_exhausted
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.structured import ask, tally
 from rag_agent.prompts.answer import ANSWER_PROMPT, evidence
@@ -26,6 +27,8 @@ def generate_node(model: BaseChatModel) -> Callable[[AgentState], Awaitable[Agen
         chunks = state.get("graded_chunks", state.get("retrieved_chunks", []))
         if not chunks:
             return {"answer": INSUFFICIENT_CONTEXT, "citations": []}
+        if budget_exhausted(state):
+            raise BudgetExceeded
         feedback = state.get("verification")
         messages = ANSWER_PROMPT.format_messages(
             question=json.dumps(state.get("question", ""), ensure_ascii=False),

@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 
 import httpx
 from langchain_core.runnables import RunnableConfig
+from langgraph.errors import GraphRecursionError
 from opentelemetry.trace import get_current_span
 
 from rag_agent.api.contracts import (
@@ -24,6 +25,7 @@ from rag_agent.api.contracts import (
     Usage,
 )
 from rag_agent.graph.build import CompiledAgent
+from rag_agent.graph.reliability import BudgetExceeded, retryable
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.generate import INSUFFICIENT_CONTEXT
 from rag_agent.settings import Settings
@@ -212,10 +214,11 @@ async def execute(run: Run, graph: CompiledAgent, settings: Settings) -> None:
     start = perf_counter()
     run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
     try:
-        if run.request.route is Route.baseline and settings.ragnav_mode != "offline":
-            result = await _baseline(run, settings)
-        else:
-            result = await _run_graph(run, graph, start)
+        async with asyncio.timeout(settings.agent_run_timeout_seconds):
+            if run.request.route is Route.baseline and settings.ragnav_mode != "offline":
+                result = await _baseline(run, settings)
+            else:
+                result = await _run_graph(run, graph, start, settings)
         if result.answer:
             for offset in range(0, len(result.answer), 120):
                 run.emit("token", {"delta": result.answer[offset : offset + 120]})
@@ -235,23 +238,38 @@ async def execute(run: Run, graph: CompiledAgent, settings: Settings) -> None:
         run.fail(RunFailure(409, Code.run_cancelled, "The run was cancelled."))
     except RunFailure as failure:
         run.fail(failure)
+    except (BudgetExceeded, GraphRecursionError):
+        run.fail(RunFailure(429, Code.budget_exceeded, "The agent run exceeded its budget."))
     except (httpx.HTTPError, TimeoutError) as error:
         _LOG.info("Upstream failure during agent run (%s)", type(error).__name__)
         run.fail(RunFailure(503, Code.upstream_unavailable, "An upstream service was unavailable."))
     except Exception as error:
         _LOG.warning("Agent run failed (%s)", type(error).__name__)
-        run.fail(RunFailure(500, Code.internal_error, "The agent could not complete this run."))
+        failure = (
+            RunFailure(503, Code.upstream_unavailable, "An upstream service was unavailable.")
+            if retryable(error)
+            else RunFailure(500, Code.internal_error, "The agent could not complete this run.")
+        )
+        run.fail(failure)
     finally:
         run.complete()
 
 
-async def _run_graph(run: Run, graph: CompiledAgent, started: float) -> RunResult:
+async def _run_graph(
+    run: Run, graph: CompiledAgent, started: float, settings: Settings
+) -> RunResult:
     config = graph_config(run.thread_id)
     values: AgentState = {}
     running: dict[str, tuple[int, float]] = {}
     next_step = 0
     state = initial_state(run.request)
-    state["run_id"] = str(run.id)
+    state.update(
+        run_id=str(run.id),
+        token_budget=settings.agent_token_budget,
+        cost_budget_usd=settings.agent_cost_budget_usd,
+        input_usd_per_million=settings.agent_input_usd_per_million,
+        output_usd_per_million=settings.agent_output_usd_per_million,
+    )
     async for mode, payload in graph.astream(
         state,
         config,
@@ -297,6 +315,21 @@ async def _run_graph(run: Run, graph: CompiledAgent, started: float) -> RunResul
     route = values.get("route", Route1.agentic)
     if run.request.route is Route.baseline:
         route = Route1.baseline
+    usage = values.get("usage") or Usage(input_tokens=0, output_tokens=0, model_calls=0)
+    estimated_cost = (
+        usage.input_tokens * settings.agent_input_usd_per_million
+        + usage.output_tokens * settings.agent_output_usd_per_million
+    ) / 1_000_000
+    if estimated_cost:
+        usage.estimated_cost_usd = estimated_cost
+    span = get_current_span()
+    span.set_attribute("rag.input_tokens", usage.input_tokens)
+    span.set_attribute("rag.output_tokens", usage.output_tokens)
+    if usage.tiers is not None:
+        for tier, counts in (("fast", usage.tiers.fast), ("reasoning", usage.tiers.reasoning)):
+            if counts is not None:
+                span.set_attribute(f"rag.{tier}.input_tokens", counts.input_tokens)
+                span.set_attribute(f"rag.{tier}.output_tokens", counts.output_tokens)
     return RunResult(
         run_id=run.id,
         thread_id=run.thread_id,
@@ -311,5 +344,5 @@ async def _run_graph(run: Run, graph: CompiledAgent, started: float) -> RunResul
         verification=verdict,
         duration_ms=int((perf_counter() - started) * 1000),
         retrieved_chunks=values.get("retrieved_chunks") if run.request.debug else None,
-        usage=values.get("usage") or Usage(input_tokens=0, output_tokens=0, model_calls=0),
+        usage=usage,
     )
