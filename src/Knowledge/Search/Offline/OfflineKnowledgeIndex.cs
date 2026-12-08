@@ -37,12 +37,8 @@ internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folde
                 var text = await File.ReadAllTextAsync(path, cancellationToken);
                 var title = text.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("# ", StringComparison.Ordinal));
                 var name = Path.GetFileName(path);
-                foreach (var chunk in chunker.Chunk(text, name, title is null ? Path.GetFileNameWithoutExtension(name) : title[2..]))
-                {
-                    var terms = Terms($"{chunk.DocumentTitle} {chunk.Section} {chunk.Content}");
-                    chunks.Add(new IndexedChunk(chunk, terms.GroupBy(term => term, StringComparer.Ordinal)
-                        .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal), terms.Length));
-                }
+                var documentChunks = chunker.Chunk(text, name, title is null ? Path.GetFileNameWithoutExtension(name) : title[2..]);
+                chunks.AddRange(documentChunks.Select(IndexChunk));
             }
         }
 
@@ -67,6 +63,13 @@ internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folde
             .ThenBy(item => item.Chunk.ChunkId, StringComparer.Ordinal).ToArray();
 
         return Task.FromResult(new RetrievalPage(ranked.Take(query.Limit).ToArray(), ranked.Length));
+    }
+
+    private static IndexedChunk IndexChunk(DocumentChunk chunk)
+    {
+        var terms = Terms($"{chunk.DocumentTitle} {chunk.Section} {chunk.Content}");
+        return new IndexedChunk(chunk, terms.GroupBy(term => term, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal), terms.Length);
     }
 
     private double Score(IndexedChunk item, string[] terms)
