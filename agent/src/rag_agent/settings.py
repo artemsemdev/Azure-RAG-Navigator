@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import AnyHttpUrl, Field, SecretStr
+from pydantic import AliasChoices, AnyHttpUrl, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,3 +22,7 @@ class Settings(BaseSettings):
     azure_openai_endpoint: AnyHttpUrl | None = None
     azure_openai_reasoning_deployment: str | None = None
     azure_openai_fast_deployment: str | None = None
+    checkpoints_connection: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("CHECKPOINTS_DSN", "ConnectionStrings__checkpoints"),
+    )

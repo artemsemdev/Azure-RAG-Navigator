@@ -10,6 +10,7 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
+from rag_agent.api.threads import open_thread_store
 from rag_agent.models import create_models
 from rag_agent.settings import Settings
 from rag_agent.tools.knowledge import KnowledgeTools
@@ -55,7 +56,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.propagate = False
         logger.info("Agent is ready (%s)", config.ragnav_mode)
         try:
-            yield
+            connection = config.checkpoints_connection
+            async with open_thread_store(connection.get_secret_value() if connection else None) as (
+                threads,
+                checkpointer,
+            ):
+                app.state.threads = threads
+                app.state.checkpointer = checkpointer
+                yield
         finally:
             logger.removeHandler(handler)
             if provider is not None:
