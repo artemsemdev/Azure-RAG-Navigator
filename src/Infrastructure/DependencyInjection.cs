@@ -12,6 +12,7 @@ using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Search;
 using RAGNavigator.Knowledge.Search.Postgres;
 using RAGNavigator.Knowledge.Search.Offline;
+using RAGNavigator.Knowledge.Services.Chunking;
 
 namespace RAGNavigator.Infrastructure;
 
@@ -31,6 +32,8 @@ public static class DependencyInjection
         if (configuration.GetConnectionString("knowledge") is { Length: > 0 } connectionString)
         {
             services.AddPostgresKnowledge(connectionString, ownsIngestion);
+            if (ownsIngestion)
+                services.AddConfiguredChunker(configuration);
             services.AddBaseline(configuration);
             if (configuration.GetValue<bool>("Features:Reranker"))
             {
@@ -74,6 +77,23 @@ public static class DependencyInjection
             sp.GetRequiredService<RagOptions>(), sp.GetService<IReranker>(), providerReranks));
         services.AddSingleton<IRetrievalBackend>(sp => sp.GetRequiredService<RankedRetrievalBackend>());
         services.TryAddSingleton<IRetrievalService>(sp => sp.GetRequiredService<RankedRetrievalBackend>());
+    }
+
+    private static void AddConfiguredChunker(this IServiceCollection services, IConfiguration configuration)
+    {
+        switch (configuration["Chunking:Strategy"])
+        {
+            case null or "v1-heading-chars":
+                break;
+            case StructureTokenChunker.Strategy:
+                var path = configuration["Chunking:TokenizerPath"]
+                    ?? throw new InvalidOperationException("Set Chunking:TokenizerPath to the pinned Qwen3 tokenizer JSON.");
+                services.AddSingleton<IDocumentChunker>(_ => new StructureTokenChunker(QwenChunkTokenizer.Load(path),
+                    configuration.GetValue("Chunking:TargetTokens", 400), configuration.GetValue("Chunking:OverlapTokens", 50)));
+                break;
+            default:
+                throw new InvalidOperationException("Unknown Chunking:Strategy.");
+        }
     }
 
     private static void AddBaseline(this IServiceCollection services, IConfiguration configuration)

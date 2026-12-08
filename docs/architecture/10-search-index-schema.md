@@ -154,3 +154,20 @@ The current schema is designed for the demo's scope. Production enhancements:
 | Timestamps | Add `IndexedAt` field | Track freshness, enable incremental updates |
 | Categories | Add `Category` facetable field | Filter by document type (ADR, runbook, etc.) |
 | Scoring profile | Custom `ScoringProfile` | Boost recent documents or specific categories |
+
+## Token-based chunking
+
+The default `v1-heading-chars` strategy remains available for comparisons.
+To use the structure-aware strategy, fetch the pinned tokenizer data with
+`scripts/knowledge/fetch-qwen-tokenizer.sh /absolute/path/tokenizer.json`.
+Start Aspire with `Chunking__Strategy=v2-structure-tokens` and
+`Chunking__TokenizerPath=/absolute/path/tokenizer.json`. The defaults are
+400 tokens per child with up to 50 tokens of overlap. Long fenced code and
+table blocks remain intact, even when a block exceeds the target.
+
+The indexed text begins with the document and heading path, while the
+original passage is stored for display and citations. Each child records
+its strategy, section parent and adjacent child IDs. MCP
+`get_chunk` with `expand: "parent"` returns the parent section subject to
+the MCP output limits. Rebuild the index alias before reindexing at a
+different chunking strategy to retain the previous version for comparison.

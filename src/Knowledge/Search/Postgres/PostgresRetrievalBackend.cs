@@ -25,9 +25,9 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource) : IRet
             LIMIT 50
         ),
         keywords AS (
-            SELECT chunk_id, ts_rank_cd(search_terms, query, 1) AS relevance
+            SELECT chunk_id, ts_rank_cd(indexed_terms, query, 1) AS relevance
             FROM visible CROSS JOIN keyword_query
-            WHERE search_terms @@ query
+            WHERE indexed_terms @@ query
             ORDER BY relevance DESC, chunk_id
             LIMIT 50
         ),
@@ -42,7 +42,7 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource) : IRet
         )
         SELECT c.chunk_id, c.source_id, c.title, c.file_name, c.section, c.chunk_index, c.content,
                c.doc_type, c.status, c.document_date, c.document_owner, f.score, count(*) OVER ()::integer AS candidate_count,
-               c.superseded_by, c.last_reviewed, history.predecessors
+               c.superseded_by, c.last_reviewed, history.predecessors, c.section_path, c.chunking_strategy
         FROM fused AS f JOIN chunk AS c USING (chunk_id)
         LEFT JOIN LATERAL (
             SELECT array_agg(item.document_reference ORDER BY item.document_reference) AS predecessors
@@ -100,6 +100,8 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource) : IRet
                     DocumentOwner = reader.IsDBNull(10) ? null : reader.GetString(10),
                     SupersededBy = reader.IsDBNull(13) ? null : reader.GetString(13),
                     LastReviewed = reader.IsDBNull(14) ? null : reader.GetFieldValue<DateOnly>(14),
+                    SectionPath = reader.IsDBNull(16) ? [] : reader.GetFieldValue<string[]>(16),
+                    ChunkingStrategy = reader.GetString(17),
                 },
                 Score = reader.GetDouble(11),
                 Supersedes = reader.IsDBNull(15) ? [] : reader.GetFieldValue<string[]>(15),

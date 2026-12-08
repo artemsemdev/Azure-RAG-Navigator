@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using System.Text;
+using Microsoft.ML.Tokenizers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -9,6 +11,7 @@ using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
 using RAGNavigator.Knowledge.Search.Postgres;
 using RAGNavigator.Knowledge.Services;
+using RAGNavigator.Knowledge.Services.Chunking;
 using RAGNavigator.Tests.Evaluation;
 using Testcontainers.PostgreSql;
 using Xunit;
@@ -164,6 +167,51 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         var history = await backend.RetrieveAsync(question with { IncludeSuperseded = true }, token);
         Assert.Equal(["new-adr", "old-adr"], history.Results.Select(result => result.Chunk.DocumentId));
         Assert.Equal("ADR-002", history.Results[1].Chunk.SupersededBy);
+    }
+
+    [Fact]
+    public async Task IndexVersionsKeepBothChunkingStrategiesAndServeV2Parent()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var container = BuildContainer();
+        await container.StartAsync(token);
+        await using var services = CreateServices(container);
+        var index = services.GetRequiredService<ISearchIndexService>();
+        var aliases = services.GetRequiredService<IIndexAliasManager>();
+        var backend = services.GetRequiredService<IRetrievalBackend>();
+        var reader = services.GetRequiredService<IMcpKnowledgeReader>();
+        var corpus = "# Platform Guide" + Environment.NewLine + "## Backup" + Environment.NewLine +
+            string.Join(' ', Enumerable.Repeat("Database backup and recovery steps.", 20));
+
+        var v1 = new MarkdownDocumentChunker().Chunk(corpus, "guide-backup.md", "Platform Guide");
+        await index.CreateOrUpdateIndexAsync(token);
+        foreach (var chunk in v1)
+            chunk.Embedding = Vector(0);
+        await index.UploadChunksAsync(v1, token);
+
+        var ranks = string.Join('\n', Enumerable.Range(0, 256).Select(value =>
+            FormattableString.Invariant($"{Convert.ToBase64String([(byte)value])} {value}"))) + Environment.NewLine;
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(ranks));
+        var chunker = new StructureTokenChunker(TiktokenTokenizer.Create(stream, null, null), target: 120, overlap: 12);
+        var v2 = chunker.Chunk(corpus, "guide-backup.md", "Platform Guide");
+        Assert.True(v2.Count > v1.Count);
+
+        await aliases.BuildAndSwapAsync(token);
+        await index.DeleteAllDocumentsAsync(token);
+        foreach (var chunk in v2)
+            chunk.Embedding = Vector(0);
+        await index.UploadChunksAsync(v2, token);
+
+        var result = await reader.FetchPublicChunkAsync(new(v2[0].ChunkId, "parent"), token);
+        Assert.NotNull(result);
+        var parent = Assert.Single(result.Expanded);
+        Assert.Equal(v2[0].ParentId, parent.ChunkId);
+        Assert.Equal(v2[0].ParentText, parent.Content);
+
+        await aliases.RollbackAsync(token);
+        var restored = await backend.RetrieveAsync(new RetrievalQuery("database backup", Vector(0)), token);
+        Assert.Equal(v1.Count, restored.Results.Count);
+        Assert.All(restored.Results, hit => Assert.Equal("v1-heading-chars", hit.Chunk.ChunkingStrategy));
     }
 
     [Fact]

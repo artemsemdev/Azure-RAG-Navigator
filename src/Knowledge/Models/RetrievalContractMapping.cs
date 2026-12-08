@@ -4,6 +4,9 @@ namespace RAGNavigator.Knowledge.Models;
 
 public static class RetrievalContractMapping
 {
+    public static IReadOnlyList<string> GetSectionPath(DocumentChunk chunk) =>
+        chunk.SectionPath.Count == 0 ? GetSectionPath(chunk.DocumentTitle, chunk.Section) : chunk.SectionPath;
+
     public static IReadOnlyList<string> GetSectionPath(string title, string section) =>
         string.IsNullOrEmpty(section) || string.Equals(title, section, StringComparison.Ordinal)
             ? [title]
