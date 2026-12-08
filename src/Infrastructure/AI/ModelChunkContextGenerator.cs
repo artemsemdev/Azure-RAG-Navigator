@@ -1,17 +1,17 @@
 using System.Text;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
+using OllamaSharp;
+using OllamaSharp.Models;
 using RAGNavigator.Application.Services;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
 
 namespace RAGNavigator.Infrastructure.AI;
 
-internal sealed class ModelChunkContextGenerator(
-    [FromKeyedServices(ModelServices.Fast)] IChatClient client, IConfiguration configuration) : IChunkContextGenerator
+internal sealed class ModelChunkContextGenerator(IChatClient client, string model) : IChunkContextGenerator
 {
-    public string PromptVersion { get; } = $"context-v1:{configuration["MODEL_CHAT_FAST"] ?? "qwen3:4b"}";
+
+    public string PromptVersion => $"context-v2:{model}";
 
     private const string Instructions = """
         Describe how the passage fits into the engineering document in 50–100 tokens.
@@ -33,7 +33,11 @@ internal sealed class ModelChunkContextGenerator(
             new(ChatRole.User, $"<document>\n{Escape(source.SanitizedInput)}\n</document>\n" +
                 $"<passage>\n{Escape(passage.SanitizedInput)}\n</passage>"),
         ];
-        var response = await client.GetResponseAsync(messages, new ChatOptions { Temperature = 0, MaxOutputTokens = 100 }, cancellationToken);
+        var options = new ChatOptions { Temperature = 0.3f, MaxOutputTokens = 100 };
+        if (model == "qwen3" || model.StartsWith("qwen3:", StringComparison.Ordinal))
+            options.AddOllamaOption(OllamaOption.Think, false);
+
+        var response = await client.GetResponseAsync(messages, options, cancellationToken);
         var context = InputSanitizer.Sanitize(response.Text ?? string.Empty);
         var text = context.IsSuspicious || context.SanitizedInput.Length > 800 ? string.Empty : context.SanitizedInput;
 

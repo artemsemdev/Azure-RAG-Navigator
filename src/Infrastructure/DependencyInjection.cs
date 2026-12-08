@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -40,7 +41,9 @@ public static class DependencyInjection
                 services.AddConfiguredChunker(configuration);
                 if (configuration.GetValue<bool>("Features:ContextualRetrieval"))
                 {
-                    services.AddSingleton<IChunkContextGenerator, ModelChunkContextGenerator>();
+                    services.AddSingleton<IChunkContextGenerator>(sp => new ModelChunkContextGenerator(
+                        sp.GetRequiredKeyedService<IChatClient>(ModelServices.Fast),
+                        configuration["MODEL_CHAT_FAST"] ?? "qwen3:4b"));
                     services.AddSingleton<IChunkContextCache, PostgresChunkContextCache>();
                 }
             }

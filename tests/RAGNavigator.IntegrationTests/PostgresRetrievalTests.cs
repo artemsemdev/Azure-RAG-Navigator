@@ -184,6 +184,26 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("Category", "LocalModel")]
+    public async Task QwenFastModelReturnsContextWithinOutputBudget()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var container = BuildContainer();
+        await container.StartAsync(token);
+        await using var services = CreateServices(container, contextual: true);
+        var context = services.GetRequiredService<IChunkContextGenerator>();
+        var chunk = Chunk("runbook", "Verify the database checksum before allowing traffic.", Vector(0), "runbook");
+
+        var generated = await context.GenerateAsync(
+            "# Indexing\n## Repair\nVerify the database checksum before allowing traffic. This is part of the production recovery procedure.",
+            chunk, token);
+
+        Assert.NotEmpty(generated.Text);
+        Assert.Equal(1, generated.ModelCalls);
+        Assert.InRange(generated.OutputTokens, 1, 100);
+    }
+
+    [Fact]
     public async Task SupersededAdrQuestionPrefersVisibleSuccessor()
     {
         var token = TestContext.Current.CancellationToken;
@@ -449,7 +469,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             .Build();
 
     private static ServiceProvider CreateServices(PostgreSqlContainer container, IEmbeddingService? embeddings = null,
-        string? rerankerEndpoint = null, IChunkContextGenerator? contextGenerator = null,
+        string? rerankerEndpoint = null, IChunkContextGenerator? contextGenerator = null, bool contextual = false,
         int dimensions = 1024, string compression = "halfvec", string? model = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -460,6 +480,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             ["Ollama:EmbeddingDimensions"] = dimensions.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["Postgres:VectorCompression"] = compression,
             ["MODEL_EMBEDDINGS"] = model,
+            ["Features:ContextualRetrieval"] = contextual.ToString(),
         }).Build();
 
         var services = new ServiceCollection();

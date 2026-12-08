@@ -67,16 +67,16 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
     .WithHttpHealthCheck("/health");
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
-var sharedSettings = new[] { "Chunking:Strategy", "Ollama:EmbeddingDimensions", "Postgres:VectorCompression", "Postgres:HnswEfSearch" }
-    .Select(name => (Name: name.Replace(":", "__", StringComparison.Ordinal), Value: builder.Configuration[name]))
+string[] sharedNames = ["Chunking:Strategy", "Ollama:EmbeddingDimensions", "Postgres:VectorCompression", "Postgres:HnswEfSearch"];
+var sharedSettings = sharedNames.Select(name => (Name: name.Replace(":", "__", StringComparison.Ordinal), Value: builder.Configuration[name]))
     .Where(setting => setting.Value is not null);
 foreach (var (name, value) in sharedSettings)
 {
     web.WithEnvironment(name, value);
     knowledgeService.WithEnvironment(name, value);
 }
-var chunkingSettings = new[] { "TokenizerPath", "TargetTokens", "OverlapTokens" }
-    .Select(name => (Name: name, Value: builder.Configuration[$"Chunking:{name}"]))
+string[] chunkingNames = ["TokenizerPath", "TargetTokens", "OverlapTokens"];
+var chunkingSettings = chunkingNames.Select(name => (Name: name, Value: builder.Configuration[$"Chunking:{name}"]))
     .Where(setting => setting.Value is not null);
 foreach (var (name, value) in chunkingSettings)
     knowledgeService.WithEnvironment($"Chunking__{name}", value);
