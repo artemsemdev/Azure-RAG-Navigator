@@ -291,13 +291,15 @@ class SearchKnowledgeBaseInput(BaseModel):
     ] = None
     top: Annotated[
         int | None,
-        Field(description="Number of chunks to return after reranking.", ge=1, le=50),
+        Field(description="Number of chunks to return after reranking.", ge=1, le=20),
     ] = 8
-    metadata_only: Annotated[
-        bool | None,
+    metadata_top: Annotated[
+        int | None,
         Field(
-            alias="metadataOnly",
-            description="Omit excerpts for retrieval evaluation. Required for top values above 20.",
+            alias="metadataTop",
+            description="Number of ranked chunks to return without excerpts for retrieval evaluation. Overrides top.",
+            ge=1,
+            le=50,
         ),
     ] = None
     filters: Filters1 | None = None
