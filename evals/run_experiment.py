@@ -55,6 +55,13 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         for row in load_examples()
         if args.split == "all" or row["split"] == args.split
     ]
+    if args.ci_smoke:
+        negatives = [row for row in requested if not row["expected_sources"]]
+        representative = [
+            next(row for row in requested if row["category"] == category)
+            for category in ("single-hop", "multi-source")
+        ]
+        requested = negatives + representative
     if args.limit is not None:
         requested = requested[: args.limit]
     if not requested:
@@ -100,12 +107,20 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "chat_model": os.environ["MODEL_CHAT_REASONING"],
         "fast_model": os.environ["MODEL_CHAT_FAST"],
         "embedding_model": os.environ["MODEL_EMBEDDINGS"],
-        "judge_model": args.judge_model,
+        "judge_model": None if args.deterministic_only else args.judge_model,
+        "ci_smoke": args.ci_smoke,
     }
-    judge = Judge(
-        os.environ.get("OLLAMA_ENDPOINT", "http://127.0.0.1:11434"), args.judge_model
+    judge = (
+        None
+        if args.deterministic_only
+        else Judge(
+            os.environ.get("OLLAMA_ENDPOINT", "http://127.0.0.1:11434"),
+            args.judge_model,
+        )
     )
-    with httpx.Client(timeout=185, verify=not args.aspire_dev_tls) as transport:
+    with httpx.Client(
+        timeout=httpx.Timeout(310, connect=10), verify=not args.aspire_dev_tls
+    ) as transport:
 
         def task(*, item: Any, **_: Any) -> Any:
             return run_answer(transport, args.target, item.input)
@@ -115,20 +130,21 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         ) -> list[Evaluation]:
             example = {"expected_sources": expected_output["sources"]}
             scores = score_example(example, output)
-            scores.update(
-                judge.evaluate(
-                    {
-                        "question": input["question"],
-                        "history": input["history"],
-                        "reference": expected_output["answer"],
-                        "answer": output["answer"],
-                        "should_refuse": not expected_output["sources"],
-                        "evidence": [
-                            row["content"] for row in output["retrievedChunks"]
-                        ],
-                    }
+            if judge is not None:
+                scores.update(
+                    judge.evaluate(
+                        {
+                            "question": input["question"],
+                            "history": input["history"],
+                            "reference": expected_output["answer"],
+                            "answer": output["answer"],
+                            "should_refuse": not expected_output["sources"],
+                            "evidence": [
+                                row["content"] for row in output["retrievedChunks"]
+                            ],
+                        }
+                    )
                 )
-            )
             return [
                 Evaluation(name=metric, value=score)
                 for metric, score in scores.items()
@@ -182,6 +198,14 @@ def main() -> None:
     parser.add_argument("--split", choices=["dev", "test", "all"], default="test")
     parser.add_argument("--concurrency", type=int, choices=range(1, 5), default=1)
     parser.add_argument("--limit", type=int)
+    parser.add_argument(
+        "--ci-smoke",
+        action="store_true",
+        help="Use all selected refusal cases and two representative answerable questions",
+    )
+    parser.add_argument(
+        "--deterministic-only", action="store_true", help="Skip LLM-based evaluators"
+    )
     parser.add_argument(
         "--aspire-dev-tls",
         action="store_true",

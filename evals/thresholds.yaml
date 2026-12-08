@@ -1,0 +1,11 @@
+retrieval:
+  recall_at_5:
+    minimum: 0.67
+    tolerance: 0.04
+  ndcg_at_10:
+    minimum: 0.48
+    tolerance: 0.04
+agentic:
+  refusal_accuracy:
+    minimum: 0.80
+    tolerance: 0.10
