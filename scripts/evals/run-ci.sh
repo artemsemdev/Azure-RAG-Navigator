@@ -27,6 +27,11 @@ export MODEL_CHAT_REASONING=${MODEL_CHAT_REASONING:-$chat_model}
 export MODEL_CHAT_FAST=${MODEL_CHAT_FAST:-$chat_model}
 export AGENT_NODE_TIMEOUT_SECONDS=150 AGENT_RUN_TIMEOUT_SECONDS=290
 
+if [[ ${Chunking__Strategy:-} == v2-structure-tokens && -z ${Chunking__TokenizerPath:-} ]]; then
+    export Chunking__TokenizerPath="$PWD/.cache/tokenizer/qwen3-embedding-0.6b.json"
+    scripts/knowledge/fetch-qwen-tokenizer.sh "$Chunking__TokenizerPath"
+fi
+
 admin=$(openssl rand -hex 32)
 export AGENT_API_TOKEN=$(openssl rand -hex 32)
 export KNOWLEDGE_MCP_TOKEN=$(openssl rand -hex 32)
