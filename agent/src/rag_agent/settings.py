@@ -40,7 +40,6 @@ class Settings(BaseSettings):
     )
     agent_api_token: SecretStr | None = None
     agent_debug: bool = False
-    knowledge_admin_key: SecretStr | None = None
     agent_node_timeout_seconds: float = Field(default=40, gt=0, le=180)
     agent_run_timeout_seconds: float = Field(default=90, gt=0, le=300)
     agent_token_budget: int = Field(default=15000, gt=0, le=200000)

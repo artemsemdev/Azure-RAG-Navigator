@@ -19,6 +19,7 @@ from rag_agent.api.contracts import (
     SearchKnowledgeBaseOutput,
 )
 from rag_agent.settings import Settings
+from rag_agent.trace_context import knowledge_http_client
 
 REQUIRED_TOOLS = frozenset({"search_knowledge_base", "get_chunk", "list_documents"})
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]"})
@@ -81,6 +82,7 @@ class KnowledgeTools:
             "headers": headers,
             "timeout": timeout,
             "sse_read_timeout": timeout,
+            "httpx_client_factory": knowledge_http_client,
         }
         client = MultiServerMCPClient({"knowledge": connection})
         tools = await _call(lambda: client.get_tools(server_name="knowledge"), timeout)
