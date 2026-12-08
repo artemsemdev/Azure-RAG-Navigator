@@ -8,7 +8,14 @@ mkdir -p "$output"
 output=$(cd "$output" && pwd)
 apphost=src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj
 export ASPIRE_CLI_TELEMETRY_OPTOUT=1 RAGNAV_MODE=local
-export Postgres__Persist=false Ollama__UseContainer=true Langfuse__Profile=ci
+export Postgres__Persist=false Langfuse__Profile=ci
+# CI pulls the models into the Ollama container. A laptop can reuse host Ollama
+# (Metal on macOS) with EVAL_HOST_OLLAMA=true; the models must already be pulled.
+if [[ ${EVAL_HOST_OLLAMA:-false} == true ]]; then
+    export Ollama__UseContainer=false OLLAMA_ENDPOINT=${OLLAMA_ENDPOINT:-http://127.0.0.1:11434}
+else
+    export Ollama__UseContainer=true
+fi
 export MODEL_EMBEDDINGS=qwen3-embedding:0.6b MODEL_TEMPERATURE=0 AGENT_DEBUG=true
 chat_model=qwen3:1.7b
 export Features__LlmOps=false
@@ -19,6 +26,11 @@ fi
 export MODEL_CHAT_REASONING=${MODEL_CHAT_REASONING:-$chat_model}
 export MODEL_CHAT_FAST=${MODEL_CHAT_FAST:-$chat_model}
 export AGENT_NODE_TIMEOUT_SECONDS=150 AGENT_RUN_TIMEOUT_SECONDS=290
+
+if [[ ${Chunking__Strategy:-} == v2-structure-tokens && -z ${Chunking__TokenizerPath:-} ]]; then
+    export Chunking__TokenizerPath="$PWD/.cache/tokenizer/qwen3-embedding-0.6b.json"
+    scripts/knowledge/fetch-qwen-tokenizer.sh "$Chunking__TokenizerPath"
+fi
 
 admin=$(openssl rand -hex 32)
 export AGENT_API_TOKEN=$(openssl rand -hex 32)
@@ -57,12 +69,15 @@ wait_for_url() {
         sleep 2
     done
     printf 'Timed out waiting for %s\n' "$1" >&2
+    aspire logs "$1" --apphost "$apphost" --non-interactive > "$output/$1.log" 2>&1 || true
     return 1
 }
 
 printf '%s\n' 'Waiting for Knowledge and Ollama'
 EVAL_KNOWLEDGE_ENDPOINT=$(wait_for_url knowledge-service /health)
-OLLAMA_ENDPOINT=$(wait_for_url ollama /api/tags)
+if [[ $Ollama__UseContainer == true ]]; then
+    OLLAMA_ENDPOINT=$(wait_for_url ollama /api/tags)
+fi
 export EVAL_KNOWLEDGE_ENDPOINT OLLAMA_ENDPOINT
 installed=false
 for ((attempt=0; attempt<180; attempt++)); do
@@ -73,11 +88,13 @@ for ((attempt=0; attempt<180; attempt++)); do
     fi
     sleep 2
 done
-[[ "$installed" == true ]]
+if [[ "$installed" != true ]]; then printf '%s\n' 'The Ollama models are not available' >&2; exit 1; fi
 printf '%s\n' 'Ingesting the repository corpus'
 job=$(curl -kfSs -X POST "$EVAL_KNOWLEDGE_ENDPOINT/admin/ingestions" -H "X-Admin-Key: $admin" | jq -er '.jobId // .id')
 indexed=false
-for ((attempt=0; attempt<300; attempt++)); do
+# Contextual retrieval calls the chat model once per chunk, so allow a longer wait.
+ingestion_attempts=$(( ${EVAL_INGESTION_TIMEOUT_SECONDS:-600} / 2 ))
+for ((attempt=0; attempt<ingestion_attempts; attempt++)); do
     ingestion=$(curl -kfSs "$EVAL_KNOWLEDGE_ENDPOINT/admin/ingestions/$job" -H "X-Admin-Key: $admin")
     case $(jq -r .state <<<"$ingestion") in
         completed) jq -e '.summary.filesFailed == 0 and .summary.chunksIndexed > 0' <<<"$ingestion" > /dev/null; indexed=true; break ;;
@@ -85,8 +102,13 @@ for ((attempt=0; attempt<300; attempt++)); do
     esac
     sleep 2
 done
-[[ "$indexed" == true ]]
-uv run --project agent --locked python -m evals.retrieval_eval --split all --output "$output/retrieval.json"
+# bash 3.2 does not apply errexit to a failed [[ ]], so exit explicitly.
+if [[ "$indexed" != true ]]; then printf '%s\n' 'Ingestion did not complete' >&2; exit 1; fi
+reviewed=()
+if [[ -n ${EVAL_REVIEWED_DATASET:-} ]]; then reviewed+=(--reviewed "$EVAL_REVIEWED_DATASET"); fi
+retrieval_split=all
+if [[ -n ${EVAL_REVIEWED_DATASET:-} ]]; then retrieval_split=${EVAL_SPLIT:-test}; fi
+uv run --project agent --locked python -m evals.retrieval_eval --split "$retrieval_split" --output "$output/retrieval.json" ${reviewed[@]+"${reviewed[@]}"}
 if [[ "$kind" != retrieval ]]; then
     LANGFUSE_HOST=$(wait_for_url langfuse /api/public/health)
     EVAL_AGENT_ENDPOINT=$(wait_for_url agent /health)
@@ -95,11 +117,9 @@ if [[ "$kind" != retrieval ]]; then
     profile=()
     if [[ ${EVAL_WITH_JUDGE:-false} != true ]]; then profile+=(--deterministic-only); fi
     if [[ "$kind" == smoke ]]; then profile+=(--ci-smoke); fi
-    reviewed=()
-    if [[ -n ${EVAL_REVIEWED_DATASET:-} ]]; then reviewed+=(--reviewed "$EVAL_REVIEWED_DATASET"); fi
-    uv run --project agent --locked python -m evals.sync_dataset "${reviewed[@]}"
+    uv run --project agent --locked python -m evals.sync_dataset ${reviewed[@]+"${reviewed[@]}"}
     uv run --project agent --locked python -m evals.run_experiment --target agentic --prefix "ci-${GITHUB_RUN_ID:-local}" \
-        --aspire-dev-tls --split "${EVAL_SPLIT:-test}" --output "$output/agentic.json" "${profile[@]}" "${reviewed[@]}"
+        --aspire-dev-tls --split "${EVAL_SPLIT:-test}" --output "$output/agentic.json" ${profile[@]+"${profile[@]}"} ${reviewed[@]+"${reviewed[@]}"}
     if [[ ${GITHUB_ACTIONS:-} == true ]]; then
         jq 'del(.dataset_run_id, .results[].trace_id)' "$output/agentic.json" > "$output/agentic.tmp"
         mv "$output/agentic.tmp" "$output/agentic.json"

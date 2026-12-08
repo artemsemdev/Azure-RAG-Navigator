@@ -15,7 +15,10 @@ from evals.sync_dataset import ROOT, load_reviewed_examples
 VARIANTS: dict[str, dict[str, str]] = {
     "current": {},
     "chunking-v2": {"Chunking__Strategy": "v2-structure-tokens"},
-    "contextual-retrieval": {"Features__ContextualRetrieval": "true"},
+    "contextual-retrieval": {
+        "Features__ContextualRetrieval": "true",
+        "EVAL_INGESTION_TIMEOUT_SECONDS": "3600",
+    },
     "embedding-768": {"Ollama__EmbeddingDimensions": "768"},
     "embedding-512": {"Ollama__EmbeddingDimensions": "512"},
     "binary": {"Postgres__VectorCompression": "binary"},
@@ -34,6 +37,25 @@ VARIANTS: dict[str, dict[str, str]] = {
     "unpacked-context": {"AGENT_CONTEXT_ENGINEERING": "false"},
     "lifecycle-off": {"Postgres__RankLifecycle": "false"},
 }
+
+# Variants that change only what Knowledge returns. They are screened with the
+# fast retrieval harness before any of them is run through the agent and judge.
+RETRIEVAL_VARIANTS = {
+    "chunking-v2",
+    "contextual-retrieval",
+    "embedding-768",
+    "embedding-512",
+    "binary",
+    "vector-only",
+    "keyword-only",
+    "cross-encoder",
+    "pool-25",
+    "pool-100",
+    "threshold-01",
+    "threshold-07",
+    "lifecycle-off",
+}
+RETRIEVAL_METRICS = ("ndcg_at_10", "recall_at_10", "mrr")
 
 
 def bootstrap_delta(
@@ -76,15 +98,46 @@ def scorecard(
     return rows
 
 
+def retrieval_scorecard(reports: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    def per_example(report: dict[str, Any], metric: str) -> dict[str, float]:
+        return {row["id"]: row["scores"][metric] for row in report["results"]}
+
+    rows = {}
+    for name, report in reports.items():
+        rows[name] = {
+            "index_version": report["index_version"],
+            "metrics": report["metrics"],
+            "paired": {
+                metric: bootstrap_delta(
+                    per_example(reports["current"], metric),
+                    per_example(report, metric),
+                )
+                for metric in RETRIEVAL_METRICS
+            },
+        }
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reviewed", type=Path)
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
     parser.add_argument("--shortlist", nargs="+", choices=sorted(VARIANTS))
     parser.add_argument("--output", type=Path, default=Path("evals/results/ablation"))
+    parser.add_argument(
+        "--stage",
+        choices=["retrieval", "full"],
+        default="full",
+        help="Screen retrieval variants with the IR harness, or run agent and judge",
+    )
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    selected = list(dict.fromkeys(["current", *(args.shortlist or VARIANTS)]))
+    default = RETRIEVAL_VARIANTS if args.stage == "retrieval" else VARIANTS
+    selected = list(dict.fromkeys(["current", *(args.shortlist or sorted(default))]))
+    if args.stage == "retrieval" and not set(selected) <= RETRIEVAL_VARIANTS | {
+        "current"
+    }:
+        parser.error("The retrieval stage only measures retrieval variants")
     if args.split == "test" and args.shortlist is None:
         parser.error(
             "Select candidates from dev results using --shortlist before measuring held-out test"
@@ -97,8 +150,16 @@ def main() -> None:
     reviewed = args.reviewed.resolve()
     load_reviewed_examples(reviewed)
     reports = {}
+    artifact = "retrieval.json" if args.stage == "retrieval" else "agentic.json"
     for variant in selected:
         folder = (args.output / variant).resolve()
+        if (folder / artifact).exists():
+            # Resume an interrupted matrix: each variant takes minutes to hours.
+            print(f"Reusing {variant} from {folder / artifact}", flush=True)
+            reports[variant] = json.loads(
+                (folder / artifact).read_text(encoding="utf-8")
+            )
+            continue
         print(f"Running {variant} on {args.split}", flush=True)
         env = (
             os.environ
@@ -111,15 +172,24 @@ def main() -> None:
             }
             | VARIANTS[variant]
         )
+        kind = "retrieval" if args.stage == "retrieval" else "full"
         subprocess.run(
-            ["bash", "scripts/evals/run-ci.sh", "full", str(folder)],
+            ["bash", "scripts/evals/run-ci.sh", kind, str(folder)],
             cwd=ROOT,
             env=env,
             check=True,
         )
-        reports[variant] = json.loads(
-            (folder / "agentic.json").read_text(encoding="utf-8")
+        reports[variant] = json.loads((folder / artifact).read_text(encoding="utf-8"))
+    if args.stage == "retrieval":
+        (args.output / "retrieval-scorecard.json").write_text(
+            json.dumps(
+                {"split": args.split, "variants": retrieval_scorecard(reports)},
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
         )
+        return
     report = {
         "metadata": reports["current"]["metadata"],
         "variants": scorecard(reports, 0.4, 1.6),
