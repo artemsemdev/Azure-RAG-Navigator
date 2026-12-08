@@ -21,3 +21,8 @@ Regenerate the Pydantic models after changing the shared schemas with
 `uv run python scripts/generate_contracts.py`. The app uses environment
 variables for its runtime profile, Knowledge endpoint and local service token.
 Set `RAGNAV_MODE=offline` to match the Aspire offline profile.
+
+The agent discovers the three Knowledge tools at startup when
+`KNOWLEDGE_ENDPOINT` is set. To test against an offline Aspire instance, set
+`RAGNAV_TEST_KNOWLEDGE_ENDPOINT` to the Knowledge HTTP URL and run
+`uv run pytest tests/test_knowledge.py`.
