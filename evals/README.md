@@ -29,6 +29,8 @@ The qrels assign 2 to directly relevant sections and 1 to supporting sections. E
 
 ## Ablation study
 
+`datasets/golden-v2.jsonl` holds 181 reviewed examples (119 dev, 62 held-out test) across eight slices, published to Langfuse as `rag-navigator-golden-v2`. Its [dataset card](datasets/golden-v2-card.md) gives the composition, origin, review checks, known biases and the commands that rebuild it. `python -m evals.retrieval_eval --reviewed datasets/golden-v2.jsonl --split dev` grades the cited sections of each reviewed example.
+
 `make eval EVAL_ABLATION=--dry-run` prints the configuration matrix. After the reviewed v2 JSONL is published, run `make eval EVAL_ABLATION="--reviewed evals/datasets/golden-v2.jsonl --split dev"` on a machine with local Docker capacity for Ollama, Langfuse and, for the reranker rows, TEI. Run from a separate checkout with the Aspire dashboard and Langfuse ports available. The runner starts and cleans up a disposable Aspire stack for each variant and writes its experiment export. Use the dev results to choose a shortlist. Then rerun with `--split test --shortlist VARIANT ...` to compare against `current` on held-out examples.
 
 The scorecard reports paired bootstrap confidence intervals for correctness changes, slice scores, P50 and P95, and estimated chat cost. Choose configurations with a positive lower bound and acceptable latency and spend before changing runtime defaults. Keep the report and the reviewed dataset revision with the decision.
