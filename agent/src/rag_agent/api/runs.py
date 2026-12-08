@@ -191,6 +191,9 @@ def initial_state(request: RunRequest) -> AgentState:
         "filters": request.filters or Filters(),
         "intent": "",
         "verification": None,
+        "packed_chunks": None,
+        "context_tokens": 0,
+        "context_truncated": False,
         "usage": Usage(input_tokens=0, output_tokens=0, model_calls=0),
     }
 
@@ -310,6 +313,20 @@ async def _run_graph(
                     ],
                 },
             )
+        if mode == "updates" and (packing := payload.get("pack_context")):
+            run.emit(
+                "retrieval.results",
+                {
+                    "query": values.get("rewritten_query") or run.request.question,
+                    "packed": True,
+                    "contextTokens": packing.get("context_tokens", 0),
+                    "truncated": packing.get("context_truncated", False),
+                    "results": [
+                        hit.model_dump(mode="json", by_alias=True, exclude_none=True)
+                        for hit in packing.get("packed_chunks", [])
+                    ],
+                },
+            )
     answer = values.get("answer") or INSUFFICIENT_CONTEXT
     verdict = values.get("verification")
     route = values.get("route", Route1.agentic)
@@ -343,6 +360,8 @@ async def _run_graph(
         groundedness=float(verdict.grounded) if verdict is not None else None,
         verification=verdict,
         duration_ms=int((perf_counter() - started) * 1000),
-        retrieved_chunks=values.get("retrieved_chunks") if run.request.debug else None,
+        retrieved_chunks=(values.get("packed_chunks") or values.get("retrieved_chunks"))
+        if run.request.debug
+        else None,
         usage=usage,
     )

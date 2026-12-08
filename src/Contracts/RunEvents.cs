@@ -40,6 +40,8 @@ public sealed record RunFailedEvent(Guid RunId, long Seq, DateTime Ts, ContractP
 public sealed record RunStartedData(Guid ThreadId, string? GraphVersion = null);
 public sealed record NodeStartedData(string Node, int Step);
 public sealed record NodeCompletedData(string Node, int Step, long DurationMs, string? Summary = null);
-public sealed record RetrievalResultsData(string Query, IReadOnlyList<ChunkHit> Results, int? Attempt = null);
+public sealed record RetrievalResultsData(
+    string Query, IReadOnlyList<ChunkHit> Results, int? Attempt = null, bool? Packed = null,
+    int? ContextTokens = null, bool? Truncated = null);
 public sealed record TokenData(string Delta);
 public sealed record CitationsData(IReadOnlyList<Citation> Citations);
