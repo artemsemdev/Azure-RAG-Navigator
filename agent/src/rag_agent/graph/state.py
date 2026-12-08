@@ -16,5 +16,6 @@ class AgentState(TypedDict, total=False):
     answer: str
     citations: list[Citation]
     attempts: int
+    relevant_count: int
     route: Route1
     usage: Usage
