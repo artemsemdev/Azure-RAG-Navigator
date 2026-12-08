@@ -45,7 +45,14 @@ if [[ ${GITHUB_ACTIONS:-} == true ]]; then
     done
 fi
 
-stop() { aspire stop --apphost "$apphost" > /dev/null 2>&1 || true; }
+stop() {
+    local status=$?
+    # Keep the agent's own log whenever a run failed or recorded failed answers.
+    if [[ $status -ne 0 ]] || grep -q '"errors": \[$' "$output/agentic.json" 2> /dev/null; then
+        aspire logs agent --apphost "$apphost" --non-interactive > "$output/agent.log" 2>&1 || true
+    fi
+    aspire stop --apphost "$apphost" > /dev/null 2>&1 || true
+}
 
 env "Parameters__local-admin-key=$admin" "Parameters__local-agent-token=$AGENT_API_TOKEN" \
     "Parameters__local-mcp-token=$KNOWLEDGE_MCP_TOKEN" "Parameters__langfuse-public-key=$public" \

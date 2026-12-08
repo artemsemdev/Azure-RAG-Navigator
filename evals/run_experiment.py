@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -53,6 +54,36 @@ def run_answer(
         )
     response.raise_for_status()
     return response.json()
+
+
+ATTEMPTS = 3
+
+
+def answer_or_failure(
+    client: httpx.Client, target: str, payload: dict[str, Any]
+) -> dict[str, Any]:
+    """Retry transient failures; a lasting one scores as a failed answer, not a lost run."""
+    error = ""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return run_answer(client, target, payload)
+        except httpx.HTTPStatusError as failure:
+            if failure.response.status_code < 500:
+                raise
+            error = (
+                f"HTTP {failure.response.status_code}: {failure.response.text[:500]}"
+            )
+        except httpx.TransportError as failure:
+            error = f"{type(failure).__name__}: {failure}"
+        print(f"Attempt {attempt}/{ATTEMPTS} failed: {error}", file=sys.stderr)
+    return {
+        "answer": "",
+        "status": "error",
+        "error": error,
+        "retrievedChunks": [],
+        "citations": [],
+        "usage": {},
+    }
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
@@ -131,7 +162,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     ) as transport:
 
         def task(*, item: Any, **_: Any) -> Any:
-            return run_answer(transport, args.target, item.input)
+            return answer_or_failure(transport, args.target, item.input)
 
         def evaluate(
             *, input: dict, output: dict, expected_output: dict, **_: Any
@@ -186,6 +217,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 "slice": input_row.get("slice", input_row["category"]),
                 "trace_id": item.trace_id,
                 "scores": scores,
+                **({"error": item.output["error"]} if "error" in item.output else {}),
                 "token_usage": {
                     "input": (item.output.get("usage") or {}).get("inputTokens", 0),
                     "output": (item.output.get("usage") or {}).get("outputTokens", 0),
@@ -206,6 +238,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "metadata": metadata,
         "experiment": result.run_name,
         "dataset_run_id": result.dataset_run_id,
+        "errors": sorted(row["id"] for row in report_rows if "error" in row),
         "scores": aggregate(row["scores"] for row in report_rows),
         "slices": {name: aggregate(values) for name, values in sorted(slices.items())},
         "results": sorted(report_rows, key=lambda row: row["id"]),

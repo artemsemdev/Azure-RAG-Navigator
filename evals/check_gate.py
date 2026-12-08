@@ -34,6 +34,9 @@ def main() -> None:
             if baseline_path.exists()
             else {}
         )
+        if report.get("errors"):
+            failed = True
+            lines.append(f"| {target}.errors | | {len(report['errors'])} | 0 | Fail |")
         values = report["metrics"] if target == "retrieval" else report["scores"]
         prior = baseline.get("metrics", baseline.get("scores", {}))
         for metric, rule in thresholds[target].items():
