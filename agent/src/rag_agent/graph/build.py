@@ -1,7 +1,10 @@
+from langchain_core.language_models import BaseChatModel
 from langgraph.graph import END, START, StateGraph  # pyright: ignore[reportMissingTypeStubs]
 from langgraph.graph.state import CompiledStateGraph  # pyright: ignore[reportMissingTypeStubs]
 
 from rag_agent.graph.state import AgentState
+from rag_agent.nodes.finalize import finalize
+from rag_agent.nodes.generate import generate_node
 from rag_agent.nodes.retrieve import SearchKnowledge, retrieve_node
 
 
@@ -18,4 +21,28 @@ def build_retrieval_graph(
     graph.add_node("retrieve", retrieve, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
     graph.add_edge(START, "retrieve")
     graph.add_edge("retrieve", END)
+    return graph.compile()  # pyright: ignore[reportUnknownMemberType]
+
+
+def build_agent_graph(
+    knowledge: SearchKnowledge,
+    reasoning: BaseChatModel,
+) -> CompiledStateGraph[AgentState, None, AgentState, AgentState]:
+    search = retrieve_node(knowledge)
+    answer = generate_node(reasoning)
+
+    async def retrieve(state: AgentState) -> AgentState:
+        return await search(state)
+
+    async def generate(state: AgentState) -> AgentState:
+        return await answer(state)
+
+    graph = StateGraph[AgentState, None, AgentState, AgentState](AgentState)
+    graph.add_node("retrieve", retrieve, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+    graph.add_node("generate", generate, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+    graph.add_node("finalize", finalize, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+    graph.add_edge(START, "retrieve")
+    graph.add_edge("retrieve", "generate")
+    graph.add_edge("generate", "finalize")
+    graph.add_edge("finalize", END)
     return graph.compile()  # pyright: ignore[reportUnknownMemberType]

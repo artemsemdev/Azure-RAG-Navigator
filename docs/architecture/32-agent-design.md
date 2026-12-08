@@ -16,3 +16,11 @@ under `docs/diagrams`.
 A tool transport timeout or transient status is retried by the MCP adapter.
 A missing tool or invalid structured response is reported as a service failure,
 so it does not turn into a plausible answer from an empty corpus.
+
+## Structured generation
+
+The reasoning tier emits claims with the IDs of supporting chunks. Generation
+converts the chunk IDs to numbered citations using Knowledge metadata and
+renders each supported claim. Finalization appends the turn to message state.
+An empty context or an answer without usable citations produces the fixed
+insufficient-evidence response.
