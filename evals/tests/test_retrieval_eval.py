@@ -1,6 +1,6 @@
 import pytest
 
-from evals.retrieval_eval import retrieval_scores
+from evals.retrieval_eval import retrieval_scores, reviewed_qrels
 
 
 def test_graded_relevance_is_counted_once_per_section() -> None:
@@ -17,3 +17,22 @@ def test_graded_relevance_is_counted_once_per_section() -> None:
     assert retrieval_scores([second, first], {first: 1, second: 2})["ndcg_at_10"] == 1
     with pytest.raises(ValueError, match="at least one relevant"):
         retrieval_scores(ranking, {irrelevant: 0})
+
+
+def test_reviewed_qrels_keep_graded_labels_and_grade_cited_sections() -> None:
+    graded = {"legacy": [{"file": "a.md", "section": "One", "grade": 1}]}
+    rows = [
+        {"id": "legacy", "expected_sources": ["a.md"]},
+        {
+            "id": "new",
+            "expected_sources": ["b.md"],
+            "source_sections": [{"file": "b.md", "section": "Two"}] * 2,
+        },
+        {"id": "unanswerable", "expected_sources": []},
+    ]
+    assert reviewed_qrels(rows, graded) == {
+        "legacy": graded["legacy"],
+        "new": [{"file": "b.md", "section": "Two", "grade": 2}],
+    }
+    with pytest.raises(ValueError, match="no cited sections"):
+        reviewed_qrels([{"id": "bare", "expected_sources": ["c.md"]}], {})

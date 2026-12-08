@@ -178,11 +178,12 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         scores = {
             evaluation.name: float(evaluation.value) for evaluation in item.evaluations
         }
-        slices[input_row["category"]].append(scores)
+        slices[input_row.get("slice", input_row["category"])].append(scores)
         report_rows.append(
             {
                 "id": input_row["id"],
                 "category": input_row["category"],
+                "slice": input_row.get("slice", input_row["category"]),
                 "trace_id": item.trace_id,
                 "scores": scores,
                 "token_usage": {

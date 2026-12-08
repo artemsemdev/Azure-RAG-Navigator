@@ -1,4 +1,4 @@
-"""Generate and queue synthetic examples for maintainer review."""
+"""Generate synthetic examples, queue them for review and publish the approved set."""
 
 import argparse
 import asyncio
@@ -13,6 +13,7 @@ from uuid import NAMESPACE_URL, uuid5
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_ollama import ChatOllama
 from langfuse import Langfuse
+from langfuse.api import AnnotationQueueStatus, ScoreDataType
 from pydantic import AnyHttpUrl, BaseModel, Field, SecretStr
 from rag_agent.api.contracts import ChunkHit, SearchKnowledgeBaseInput
 from rag_agent.settings import Settings
@@ -237,43 +238,108 @@ def queue(candidates: list[dict[str, Any]]) -> None:
     print(f"Queued {len(trace_ids)} new examples in {selected.name}")
 
 
-def promote(candidates: list[dict[str, Any]], output: Path, reviewer: str) -> None:
-    rows = review_batch(candidates)
+def queue_items(client: Langfuse, queue_id: str) -> dict[str, Any]:
+    items = {}
+    page = 1
+    while True:
+        rows = client.api.annotation_queues.list_queue_items(
+            queue_id, page=page, limit=100
+        ).data
+        items.update({item.object_id: item for item in rows})
+        if len(rows) < 100:
+            break
+        page += 1
+    return items
+
+
+def approved_rows(decisions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return the final items of approved or corrected decisions, checked against v1."""
+    originals = {row["id"]: row for row in load_examples()}
+    rows = []
+    for decision in decisions:
+        if decision["decision"] not in {"approve", "correct", "reject"}:
+            raise ValueError(f"Unknown review decision for {decision['id']}")
+        if decision["decision"] == "reject":
+            continue
+        item = decision["item"]
+        if item["id"] != decision["id"]:
+            raise ValueError(
+                f"Review item does not match its decision: {decision['id']}"
+            )
+        if original := originals.get(item["id"]):
+            changed = {key for key in original if item.get(key) != original[key]}
+            if changed:
+                raise ValueError(
+                    f"Correct v1 example {item['id']} in golden.jsonl first: {sorted(changed)}"
+                )
+        rows.append(item)
+    if len({row["id"] for row in rows}) != len(rows):
+        raise ValueError("Approved examples must have unique IDs")
+    return rows
+
+
+def record_review(decisions: list[dict[str, Any]], reviewer: str) -> None:
+    """Store each review decision as a queue score and complete its queue item."""
+    approved = {row["id"] for row in approved_rows(decisions)}
+    originals = {row["id"] for row in load_examples()}
+    queue(
+        [
+            decision["item"]
+            for decision in decisions
+            if decision["item"] is not None and decision["id"] not in originals
+        ]
+    )
     client = review_client()
     selected = find_queue(client)
     if selected is None:
-        raise ValueError("The human review queue does not exist")
-    reviewed = set()
-    page = 1
-    while True:
-        items = client.api.annotation_queues.list_queue_items(
-            selected.id, page=page, limit=100
-        ).data
-        reviewed.update(item.object_id for item in items if item.status == "COMPLETED")
-        if len(items) < 100:
-            break
-        page += 1
+        raise ValueError("The review queue does not exist")
+    items = queue_items(client, selected.id)
+    for decision in decisions:
+        trace = trace_id(decision)
+        if trace not in items:
+            raise ValueError(f"Example {decision['id']} is not in the review queue")
+        client.api.scores.create(
+            id=f"review-{trace}",
+            name=APPROVAL,
+            value=float(decision["id"] in approved),
+            trace_id=trace,
+            queue_id=selected.id,
+            data_type=ScoreDataType.BOOLEAN,
+            comment=f"{decision['decision']} ({reviewer}): {decision['reason']}"[:500],
+        )
+        client.api.annotation_queues.update_queue_item(
+            selected.id,
+            items[trace].id,
+            status=AnnotationQueueStatus.COMPLETED,
+        )
+    print(f"Recorded {len(decisions)} review decisions, {len(approved)} approved")
+
+
+def promote(decisions: list[dict[str, Any]], output: Path, reviewer: str) -> None:
+    rows = approved_rows(decisions)
+    client = review_client()
+    selected = find_queue(client)
+    if selected is None:
+        raise ValueError("The review queue does not exist")
+    items = queue_items(client, selected.id)
     approved = []
     name = "rag-navigator-golden-v2"
     for row in rows:
         trace = trace_id(row)
-        if trace not in reviewed:
+        item = items.get(trace)
+        if item is None or item.status != "COMPLETED":
             continue
         scores = client.api.scores_v3.get_many_v3(
-            trace_id=trace,
-            queue_id=selected.id,
-            name=APPROVAL,
-            source="ANNOTATION",
-            limit=1,
+            trace_id=trace, queue_id=selected.id, name=APPROVAL, limit=1
         ).data
-        if scores and scores[0].value is True:
+        if scores and scores[0].value == 1:
             approved.append(row | {"review_status": "approved", "reviewer": reviewer})
     if len(approved) < 150 or {row["split"] for row in approved} != {"dev", "test"}:
         raise ValueError(
             f"Only {len(approved)} examples have completed and approved review"
         )
     client.create_dataset(
-        name=name, description="Golden examples with human-reviewed synthetic additions"
+        name=name, description="Reviewed golden and synthetic evaluation examples"
     )
     for row in approved:
         client.create_dataset_item(
@@ -324,27 +390,38 @@ def main() -> None:
         help="Queue original examples and candidates from an existing JSONL file",
     )
     action.add_argument(
+        "--record-review",
+        type=Path,
+        help="Record review decisions from JSONL as queue scores",
+    )
+    action.add_argument(
         "--promote",
         type=Path,
-        help="Read candidate JSONL and publish only completed approvals",
+        help="Read review decisions from JSONL and publish only completed approvals",
     )
     parser.add_argument(
-        "--reviewer", help="Maintainer review reference recorded for published rows"
+        "--reviewer", help="Review reference recorded with decisions and published rows"
     )
     args = parser.parse_args()
-    if args.queue_existing is None and args.output is None:
+    if (
+        args.queue_existing is None
+        and args.record_review is None
+        and args.output is None
+    ):
         parser.error("Generation and promotion require --output")
-    if candidates_file := args.queue_existing or args.promote:
-        candidates = [
-            json.loads(line)
-            for line in candidates_file.read_text(encoding="utf-8").splitlines()
+    if source := args.queue_existing or args.record_review or args.promote:
+        rows = [
+            json.loads(line) for line in source.read_text(encoding="utf-8").splitlines()
         ]
         if args.queue_existing is not None:
-            queue(candidates)
+            queue(rows)
+            return
+        if not args.reviewer:
+            parser.error("Recording and promotion require --reviewer")
+        if args.record_review is not None:
+            record_review(rows, args.reviewer)
         else:
-            if not args.reviewer:
-                parser.error("--promote requires --reviewer")
-            promote(candidates, args.output, args.reviewer)
+            promote(rows, args.output, args.reviewer)
         return
     if args.count < 1:
         parser.error("--count must be positive")

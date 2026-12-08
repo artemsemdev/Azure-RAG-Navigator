@@ -17,7 +17,7 @@ from rag_agent.settings import Settings
 from rag_agent.tools.knowledge import KnowledgeTools
 
 from evals.metrics import aggregate
-from evals.sync_dataset import DATASETS, ROOT, load_examples
+from evals.sync_dataset import DATASETS, ROOT, load_examples, load_reviewed_examples
 
 Section = tuple[str, str]
 
@@ -60,6 +60,29 @@ def section(hit: ChunkHit) -> Section:
     return hit.file_name, hit.section_path[-1].root if hit.section_path else ""
 
 
+def reviewed_qrels(
+    examples: list[dict[str, Any]], graded: dict[str, list[dict[str, Any]]]
+) -> dict[str, list[dict[str, Any]]]:
+    """Keep graded v1 labels and grade the cited sections of other reviewed rows as 2."""
+    qrels = {}
+    for row in examples:
+        if not row["expected_sources"]:
+            continue
+        if row["id"] in graded:
+            qrels[row["id"]] = graded[row["id"]]
+            continue
+        sections = {
+            (item["file"], item["section"]) for item in row.get("source_sections", [])
+        }
+        if not sections:
+            raise ValueError(f"Reviewed example {row['id']} has no cited sections")
+        qrels[row["id"]] = [
+            {"file": file, "section": heading, "grade": 2}
+            for file, heading in sorted(sections)
+        ]
+    return qrels
+
+
 async def evaluate(args: argparse.Namespace) -> dict[str, Any]:
     endpoint = AnyHttpUrl(os.environ["EVAL_KNOWLEDGE_ENDPOINT"])
     token = os.environ.get("KNOWLEDGE_MCP_TOKEN")
@@ -70,8 +93,12 @@ async def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             knowledge_mcp_token=SecretStr(token) if token else None,
         )
     )
-    examples = load_examples()
     qrels = json.loads((DATASETS / "golden-qrels-v1.json").read_text(encoding="utf-8"))
+    if args.reviewed:
+        examples = load_reviewed_examples(args.reviewed)
+        qrels = reviewed_qrels(examples, qrels)
+    else:
+        examples = load_examples()
     labels = {row["id"]: row for row in examples if row["expected_sources"]}
     if set(qrels) != set(labels):
         raise ValueError("Qrels must cover every answerable example exactly once")
@@ -151,6 +178,11 @@ def main() -> None:
         "--suggest",
         action="store_true",
         help="Include candidate headings for manual labelling",
+    )
+    parser.add_argument(
+        "--reviewed",
+        type=Path,
+        help="Evaluate a reviewed dataset, grading its cited sections",
     )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
