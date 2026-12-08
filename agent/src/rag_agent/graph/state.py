@@ -3,7 +3,7 @@ from typing import Annotated, TypedDict
 from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages  # pyright: ignore[reportMissingTypeStubs]
 
-from rag_agent.api.contracts import ChunkHit, Citation, Filters, Route1, Usage
+from rag_agent.api.contracts import ChunkHit, Citation, Filters, Route1, Usage, VerificationReport
 
 
 class AgentState(TypedDict, total=False):
@@ -19,3 +19,6 @@ class AgentState(TypedDict, total=False):
     relevant_count: int
     route: Route1
     usage: Usage
+    invalid_citations: int
+    verify_attempts: int
+    verification: VerificationReport

@@ -19,7 +19,10 @@ public sealed record Usage(
 public sealed record RunResult(
     Guid RunId, Guid ThreadId, string Status, string Answer, IReadOnlyList<Citation> Citations, Usage Usage,
     string TraceId, string? Route = null, double? Groundedness = null, long? DurationMs = null,
-    IReadOnlyList<ChunkHit>? RetrievedChunks = null);
+    IReadOnlyList<ChunkHit>? RetrievedChunks = null, VerificationReport? Verification = null);
+
+public sealed record VerificationReport(
+    bool Grounded, IReadOnlyList<string> UnsupportedClaims, int InvalidCitations, bool LowConfidence);
 
 public sealed record ThreadSummary(
     Guid ThreadId, DateTime CreatedAt, IReadOnlyList<ThreadMessage> Messages, string? Title = null);

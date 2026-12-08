@@ -9,6 +9,7 @@ from rag_agent.nodes.corrective import grade_node, rewrite_node
 from rag_agent.nodes.finalize import finalize
 from rag_agent.nodes.generate import generate_node
 from rag_agent.nodes.retrieve import SearchKnowledge, retrieve_node
+from rag_agent.nodes.verify import verify_node
 
 
 def build_retrieval_graph(
@@ -51,15 +52,31 @@ def build_agent_graph(
     graph.add_edge(START, "retrieve")
     if fast is None:
         graph.add_edge("retrieve", "generate")
+        graph.add_edge("generate", "finalize")
     else:
         grade_documents = grade_node(fast)
         rewrite_query = rewrite_node(fast)
+        verify_answer = verify_node(fast)
 
         async def grade(state: AgentState) -> AgentState:
             return await grade_documents(state)
 
         async def rewrite(state: AgentState) -> AgentState:
             return await rewrite_query(state)
+
+        async def verify(state: AgentState) -> AgentState:
+            return await verify_answer(state)
+
+        def after_verification(state: AgentState) -> Literal["generate", "finalize"]:
+            verification = state.get("verification")
+            if (
+                verification is not None
+                and not verification.grounded
+                and (state.get("citations") or verification.invalid_citations)
+                and state.get("verify_attempts", 0) < 2
+            ):
+                return "generate"
+            return "finalize"
 
         def after_grading(state: AgentState) -> Literal["generate", "rewrite", "finalize"]:
             if state.get("relevant_count", 0) >= min_relevant:
@@ -71,6 +88,8 @@ def build_agent_graph(
         graph.add_edge("retrieve", "grade")
         graph.add_conditional_edges("grade", after_grading)
         graph.add_edge("rewrite", "retrieve")
-    graph.add_edge("generate", "finalize")
+        graph.add_node("verify", verify, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+        graph.add_edge("generate", "verify")
+        graph.add_conditional_edges("verify", after_verification)
     graph.add_edge("finalize", END)
     return graph.compile()  # pyright: ignore[reportUnknownMemberType]

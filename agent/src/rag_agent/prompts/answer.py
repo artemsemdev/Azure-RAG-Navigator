@@ -15,7 +15,11 @@ ANSWER_PROMPT = ChatPromptTemplate.from_messages(
             "If the evidence is insufficient, leave the claim list empty. "
             "A superseded ADR is historical; cite its successor when available.",
         ),
-        ("human", "Question (JSON): {question}\nEvidence (JSON): {evidence}"),
+        (
+            "human",
+            "Question (JSON): {question}\nUnsupported claims (JSON): {feedback}\n"
+            "Evidence (JSON): {evidence}",
+        ),
     ]
 )
 

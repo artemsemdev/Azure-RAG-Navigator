@@ -131,6 +131,22 @@ class Route1(StrEnum):
     out_of_scope = "out_of_scope"
 
 
+class UnsupportedClaim(RootModel[str]):
+    root: Annotated[str, Field(max_length=500)]
+
+
+class VerificationReport(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
+    grounded: bool
+    unsupported_claims: Annotated[
+        list[UnsupportedClaim], Field(alias="unsupportedClaims", max_length=12)
+    ]
+    invalid_citations: Annotated[int, Field(alias="invalidCitations", ge=0)]
+    low_confidence: Annotated[bool, Field(alias="lowConfidence")]
+
+
 class Role(StrEnum):
     user = "user"
     assistant = "assistant"
@@ -401,6 +417,7 @@ class RunResult(BaseModel):
             le=1.0,
         ),
     ] = None
+    verification: Annotated[VerificationReport | None, Field(title="VerificationReport")] = None
     retrieved_chunks: Annotated[
         list[ChunkHit] | None, Field(alias="retrievedChunks", max_length=50)
     ] = None
