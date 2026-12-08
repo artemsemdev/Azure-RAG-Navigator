@@ -147,8 +147,16 @@ def main() -> None:
     reviewed = args.reviewed.resolve()
     load_reviewed_examples(reviewed)
     reports = {}
+    artifact = "retrieval.json" if args.stage == "retrieval" else "agentic.json"
     for variant in selected:
         folder = (args.output / variant).resolve()
+        if (folder / artifact).exists():
+            # Resume an interrupted matrix: each variant takes minutes to hours.
+            print(f"Reusing {variant} from {folder / artifact}", flush=True)
+            reports[variant] = json.loads(
+                (folder / artifact).read_text(encoding="utf-8")
+            )
+            continue
         print(f"Running {variant} on {args.split}", flush=True)
         env = (
             os.environ
@@ -168,7 +176,6 @@ def main() -> None:
             env=env,
             check=True,
         )
-        artifact = "retrieval.json" if args.stage == "retrieval" else "agentic.json"
         reports[variant] = json.loads((folder / artifact).read_text(encoding="utf-8"))
     if args.stage == "retrieval":
         (args.output / "retrieval-scorecard.json").write_text(
