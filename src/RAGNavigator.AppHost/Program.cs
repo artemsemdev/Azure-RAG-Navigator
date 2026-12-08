@@ -67,20 +67,19 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
     .WithHttpHealthCheck("/health");
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
-foreach (var setting in new[] { "Chunking:Strategy", "Ollama:EmbeddingDimensions", "Postgres:VectorCompression", "Postgres:HnswEfSearch" })
+var sharedSettings = new[] { "Chunking:Strategy", "Ollama:EmbeddingDimensions", "Postgres:VectorCompression", "Postgres:HnswEfSearch" }
+    .Select(name => (Name: name.Replace(":", "__", StringComparison.Ordinal), Value: builder.Configuration[name]))
+    .Where(setting => setting.Value is not null);
+foreach (var (name, value) in sharedSettings)
 {
-    if (builder.Configuration[setting] is { } value)
-    {
-        var variable = setting.Replace(":", "__", StringComparison.Ordinal);
-        web.WithEnvironment(variable, value);
-        knowledgeService.WithEnvironment(variable, value);
-    }
+    web.WithEnvironment(name, value);
+    knowledgeService.WithEnvironment(name, value);
 }
-foreach (var setting in new[] { "TokenizerPath", "TargetTokens", "OverlapTokens" })
-{
-    if (builder.Configuration[$"Chunking:{setting}"] is { } value)
-        knowledgeService.WithEnvironment($"Chunking__{setting}", value);
-}
+var chunkingSettings = new[] { "TokenizerPath", "TargetTokens", "OverlapTokens" }
+    .Select(name => (Name: name, Value: builder.Configuration[$"Chunking:{name}"]))
+    .Where(setting => setting.Value is not null);
+foreach (var (name, value) in chunkingSettings)
+    knowledgeService.WithEnvironment($"Chunking__{name}", value);
 web.WithReference(knowledge)
     .WithEnvironment("Knowledge__Endpoint", knowledgeService.GetEndpoint("http"))
     .WaitFor(knowledgeService);
