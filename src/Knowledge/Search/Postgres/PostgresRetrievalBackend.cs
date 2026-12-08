@@ -4,7 +4,7 @@ using RAGNavigator.Knowledge.Models;
 
 namespace RAGNavigator.Knowledge.Search.Postgres;
 
-public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource) : IRetrievalBackend, IRetrievalService
+public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, PostgresEmbeddingProfile profile) : IRetrievalBackend, IRetrievalService
 {
     private const string HybridQuery = """
         WITH keyword_query AS (
@@ -18,12 +18,7 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource) : IRet
               AND (cardinality(@doc_types) = 0 OR doc_type = ANY(@doc_types))
               AND (@include_superseded OR status <> 'superseded')
         ),
-        vectors AS (
-            SELECT chunk_id, embedding <=> @embedding::halfvec AS distance
-            FROM visible
-            ORDER BY embedding <=> @embedding::halfvec
-            LIMIT 50
-        ),
+        VECTOR_CANDIDATES
         keywords AS (
             SELECT chunk_id, ts_rank_cd(indexed_terms, query, 1) AS relevance
             FROM visible CROSS JOIN keyword_query
@@ -62,14 +57,49 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource) : IRet
         LIMIT @limit;
         """;
 
+    private static string BuildHybridQuery(PostgresEmbeddingProfile profile)
+    {
+        var dimensions = profile.Dimensions;
+        var candidates = profile.UsesBinary
+            ? FormattableString.Invariant($"""
+                approximate AS MATERIALIZED (
+                    SELECT chunk_id, embedding_full FROM visible
+                    ORDER BY binary_quantize(embedding_full)::bit({dimensions})
+                        <~> binary_quantize(@embedding::vector)::bit({dimensions})
+                    LIMIT 150
+                ),
+                vectors AS (
+                    SELECT chunk_id, embedding_full <=> @embedding::vector AS distance
+                    FROM approximate
+                    ORDER BY distance, chunk_id
+                    LIMIT 50
+                ),
+                """)
+            : FormattableString.Invariant($"""
+                vectors AS (
+                    SELECT chunk_id, embedding::halfvec({dimensions}) <=> @embedding::halfvec AS distance
+                    FROM visible
+                    ORDER BY embedding::halfvec({dimensions}) <=> @embedding::halfvec
+                    LIMIT 50
+                ),
+                """);
+        return HybridQuery.Replace("VECTOR_CANDIDATES", candidates, StringComparison.Ordinal);
+    }
+
+    private readonly string _hybridQuery = BuildHybridQuery(profile);
+
     public async Task<RetrievalPage> RetrieveAsync(RetrievalQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(query.Limit);
-        if (query.Embedding.Length != PostgresSchema.Dimensions)
-            throw new ArgumentException($"Embedding must have {PostgresSchema.Dimensions} dimensions.", nameof(query));
+        if (query.Embedding.Length != profile.Dimensions)
+            throw new ArgumentException($"Embedding must have {profile.Dimensions} dimensions.", nameof(query));
 
-        await using var command = dataSource.CreateCommand(HybridQuery);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        await profile.EnsureActiveAsync(command, "SELECT active_profile FROM knowledge_index FOR SHARE", cancellationToken);
+        command.CommandText = _hybridQuery;
         command.Parameters.AddWithValue("query", query.Text);
         command.Parameters.AddWithValue("embedding", query.Embedding.ToArray());
         command.Parameters.AddWithValue("caller_groups", query.CallerGroups.ToArray());

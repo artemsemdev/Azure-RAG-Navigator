@@ -5,6 +5,7 @@ using Microsoft.ML.Tokenizers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using Npgsql;
 using RAGNavigator.Application.Services;
 using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Interfaces;
@@ -280,6 +281,121 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task ProfileRebuildPublishesCompressedIndexAndRejectsMismatchedHosts()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var container = BuildContainer();
+        await container.StartAsync(token);
+        await using var original = CreateServices(container);
+        await original.GetRequiredService<ISearchIndexService>().CreateOrUpdateIndexAsync(token);
+        await using var wrongModel = CreateServices(container, model: "another-embedding:latest");
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            wrongModel.GetRequiredService<ISearchIndexService>().CreateOrUpdateIndexAsync(token));
+        var embeddings = Substitute.For<IEmbeddingService>();
+        var vector = Vector(0).AsMemory(0, 512).ToArray();
+        embeddings.GenerateEmbeddingsAsync(Arg.Any<IReadOnlyList<string>>(), token)
+            .Returns(call => (IReadOnlyList<ReadOnlyMemory<float>>)call.Arg<IReadOnlyList<string>>()
+                .Select(_ => new ReadOnlyMemory<float>(vector)).ToArray());
+        await using var target = CreateServices(container, embeddings, dimensions: 512, compression: "binary");
+        var targetIndex = target.GetRequiredService<ISearchIndexService>();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => targetIndex.CreateOrUpdateIndexAsync(token));
+
+        var folder = Directory.CreateTempSubdirectory("ragnavigator-112-");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Join(folder.FullName, "runbook-restore.md"),
+                "# Restore\n\nRestore the service, compare the state of its persisted data and record the result before resuming traffic.", token);
+            Assert.Equal(2, await target.GetRequiredService<PostgresProfileRebuild>().RunAsync([folder.FullName], token));
+            await targetIndex.CreateOrUpdateIndexAsync(token);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                original.GetRequiredService<ISearchIndexService>().CreateOrUpdateIndexAsync(token));
+            var query = new RetrievalQuery("restore", vector);
+            var results = await target.GetRequiredService<IRetrievalBackend>().RetrieveAsync(query, token);
+            Assert.Equal("runbook-restore.md", Assert.Single(results.Results).Chunk.FileName);
+            await Assert.ThrowsAsync<ArgumentException>(() =>
+                target.GetRequiredService<IRetrievalBackend>().RetrieveAsync(query with { Embedding = Vector(0) }, token));
+
+            Assert.Equal(1, await target.GetRequiredService<IIndexAliasManager>().RollbackAsync(token));
+            await original.GetRequiredService<ISearchIndexService>().CreateOrUpdateIndexAsync(token);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "LocalModel")]
+    public async Task CompareVectorProfilesOnGoldenQueries()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var container = BuildContainer();
+        await container.StartAsync(token);
+        await using var baseline = CreateServices(container);
+        var model = baseline.GetRequiredService<IEmbeddingService>();
+        var cache = new Dictionary<string, ReadOnlyMemory<float>>(StringComparer.Ordinal);
+        var corpus = FindRepoRoot();
+        string[] folders = [Path.Join(corpus, "sample-data"), Path.Join(corpus, "docs", "architecture")];
+
+        foreach (var (dimensions, compression) in new[] { (1024, "halfvec"), (768, "halfvec"), (512, "halfvec"), (768, "binary") })
+        {
+            var embeddings = new BenchmarkEmbeddings(model, cache, dimensions);
+            await using var services = CreateServices(container, embeddings, dimensions: dimensions, compression: compression);
+            await services.GetRequiredService<PostgresProfileRebuild>().RunAsync(folders, token);
+            var backend = services.GetRequiredService<IRetrievalBackend>();
+            var observations = new List<double>();
+            var recall = new List<double>();
+            foreach (var question in GoldenQuestionCatalog.All)
+            {
+                var query = new RetrievalQuery(question.Question, await embeddings.GenerateEmbeddingAsync(question.Question, token), 5);
+                var result = await backend.RetrieveAsync(query, token);
+                recall.Add(RetrievalEvaluator.EvaluateSourceRecall(question, result.Results).SourceRecall);
+                for (var iteration = 0; iteration < 10; iteration++)
+                {
+                    var started = Stopwatch.GetTimestamp();
+                    await backend.RetrieveAsync(query, token);
+                    observations.Add(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                }
+            }
+
+            var database = services.GetRequiredService<NpgsqlDataSource>();
+            await using var command = database.CreateCommand("""
+                SELECT count(*)::integer, (
+                    SELECT sum(pg_relation_size(i.indexrelid))::bigint
+                    FROM knowledge_index k JOIN pg_index i ON i.indrelid = to_regclass(format('chunk_v%s', k.active_version))
+                    JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am a ON a.oid = c.relam
+                    WHERE a.amname = 'hnsw')
+                FROM chunk
+                """);
+            await using var reader = await command.ExecuteReaderAsync(token);
+            Assert.True(await reader.ReadAsync(token));
+            observations.Sort();
+            var p95 = observations[(int)Math.Ceiling(observations.Count * 0.95) - 1];
+            output.WriteLine($"{dimensions} {compression}: {reader.GetInt32(0)} chunks, recall@5 {recall.Average():P0}, p95 {p95:F2} ms, HNSW {reader.GetInt64(1)} bytes");
+        }
+    }
+
+    private sealed class BenchmarkEmbeddings(
+        IEmbeddingService model, Dictionary<string, ReadOnlyMemory<float>> cache, int dimensions) : IEmbeddingService
+    {
+        public async Task<ReadOnlyMemory<float>> GenerateEmbeddingAsync(string text, CancellationToken cancellationToken = default) =>
+            (await GenerateEmbeddingsAsync([text], cancellationToken))[0];
+
+        public async Task<IReadOnlyList<ReadOnlyMemory<float>>> GenerateEmbeddingsAsync(
+            IReadOnlyList<string> texts, CancellationToken cancellationToken = default)
+        {
+            var missing = texts.Where(text => !cache.ContainsKey(text)).Distinct(StringComparer.Ordinal).ToArray();
+            if (missing.Length != 0)
+            {
+                var generated = await model.GenerateEmbeddingsAsync(missing, cancellationToken);
+                for (var i = 0; i < missing.Length; i++)
+                    cache.Add(missing[i], generated[i]);
+            }
+            return texts.Select(text => cache[text][..dimensions]).ToArray();
+        }
+    }
+
+    [Fact]
     [Trait("Category", "LocalModel")]
     public async Task DocsCorpusMeetsGoldenQuestionsAndLatencyBudget()
     {
@@ -353,13 +469,17 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             .Build();
 
     private static ServiceProvider CreateServices(PostgreSqlContainer container, IEmbeddingService? embeddings = null,
-        string? rerankerEndpoint = null, IChunkContextGenerator? contextGenerator = null, bool contextual = false)
+        string? rerankerEndpoint = null, IChunkContextGenerator? contextGenerator = null, bool contextual = false,
+        int dimensions = 1024, string compression = "halfvec", string? model = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:knowledge"] = container.GetConnectionString(),
             ["Features:Reranker"] = (rerankerEndpoint is not null).ToString(),
             ["Reranker:Endpoint"] = rerankerEndpoint,
+            ["Ollama:EmbeddingDimensions"] = dimensions.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["Postgres:VectorCompression"] = compression,
+            ["MODEL_EMBEDDINGS"] = model,
             ["Features:ContextualRetrieval"] = contextual.ToString(),
         }).Build();
 

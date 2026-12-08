@@ -34,7 +34,8 @@ public static class DependencyInjection
         services.AddOllamaModels(configuration);
         if (configuration.GetConnectionString("knowledge") is { Length: > 0 } connectionString)
         {
-            services.AddPostgresKnowledge(connectionString, ownsIngestion);
+            services.AddPostgresKnowledge(connectionString, ownsIngestion, PostgresEmbeddingProfile.FromConfiguration(configuration),
+                configuration.GetValue("Postgres:HnswEfSearch", 100));
             if (ownsIngestion)
             {
                 services.AddConfiguredChunker(configuration);
@@ -69,9 +70,15 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(AzureOpenAIOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                o => o.EmbeddingDimensions == SearchIndexDocument.ContentVectorDimensions,
-                $"AzureOpenAI:EmbeddingDimensions must be {SearchIndexDocument.ContentVectorDimensions} " +
-                "to match the Azure AI Search ContentVector field.")
+                o => o.EmbeddingDimensions == configuration.GetValue("AzureSearch:VectorDimensions", SearchIndexDocument.ContentVectorDimensions),
+                "AzureOpenAI:EmbeddingDimensions must match AzureSearch:VectorDimensions.")
+            .Validate(o => o.EmbeddingModel switch
+            {
+                "text-embedding-3-large" => o.EmbeddingDimensions <= 3072,
+                "text-embedding-3-small" => o.EmbeddingDimensions <= 1536,
+                "text-embedding-ada-002" => o.EmbeddingDimensions == 1536,
+                _ => false,
+            }, "Set a supported Azure embedding model and dimensions.")
             .ValidateOnStart();
 
         services.AddBaseline(configuration);

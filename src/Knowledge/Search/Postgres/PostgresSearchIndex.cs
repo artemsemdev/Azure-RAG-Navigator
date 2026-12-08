@@ -6,14 +6,20 @@ using RAGNavigator.Knowledge.Models;
 
 namespace RAGNavigator.Knowledge.Search.Postgres;
 
-public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIndexService, IIncrementalSearchIndex, IDocumentChunkReader, IHostedService
+public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource, PostgresEmbeddingProfile profile, bool ownsIngestion) : ISearchIndexService, IIncrementalSearchIndex, IDocumentChunkReader, IHostedService
 {
     Task IHostedService.StartAsync(CancellationToken cancellationToken) => CreateOrUpdateIndexAsync(cancellationToken);
 
     Task IHostedService.StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public Task CreateOrUpdateIndexAsync(CancellationToken cancellationToken = default) =>
-        PostgresSchema.ApplyAsync(dataSource, cancellationToken);
+    public async Task CreateOrUpdateIndexAsync(CancellationToken cancellationToken = default)
+    {
+        if (ownsIngestion)
+            await PostgresSchema.ApplyAsync(dataSource, cancellationToken);
+
+        await using var command = dataSource.CreateCommand(string.Empty);
+        await profile.EnsureActiveAsync(command, "SELECT active_profile FROM knowledge_index", cancellationToken);
+    }
 
     public async Task UploadChunksAsync(IReadOnlyList<DocumentChunk> chunks, CancellationToken cancellationToken = default)
     {
@@ -34,15 +40,15 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
         await transaction.CommitAsync(cancellationToken);
     }
 
-    private static async Task UploadAsync(NpgsqlCommand command, IReadOnlyList<DocumentChunk> chunks, CancellationToken cancellationToken)
+    internal async Task UploadAsync(NpgsqlCommand command, IReadOnlyList<DocumentChunk> chunks, CancellationToken cancellationToken)
     {
         command.CommandText = """
             INSERT INTO chunk (chunk_id, source_id, file_name, title, section, chunk_index, content,
                                doc_type, status, document_date, document_owner, document_reference, superseded_by, last_reviewed, acl_groups, embedding,
-                               indexed_text, section_path, parent_id, parent_text, previous_chunk_id, next_chunk_id, chunking_strategy, contextual_text)
+                               indexed_text, section_path, parent_id, parent_text, previous_chunk_id, next_chunk_id, chunking_strategy, contextual_text, embedding_full)
             VALUES (@id, @source, @file, @title, @section, @position, @content,
                     @type, @status, @date, @owner, @reference, @successor, @reviewed, @groups, @embedding::halfvec,
-                    @indexed_text, @section_path, @parent_id, @parent_text, @previous, @next, @strategy, @context)
+                    @indexed_text, @section_path, @parent_id, @parent_text, @previous, @next, @strategy, @context, @embedding_full::vector)
             ON CONFLICT (chunk_id) DO UPDATE SET
                 source_id = excluded.source_id, file_name = excluded.file_name,
                 title = excluded.title, section = excluded.section, chunk_index = excluded.chunk_index,
@@ -54,12 +60,13 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
                 parent_id = excluded.parent_id, parent_text = excluded.parent_text,
                 previous_chunk_id = excluded.previous_chunk_id, next_chunk_id = excluded.next_chunk_id,
                 chunking_strategy = excluded.chunking_strategy, contextual_text = excluded.contextual_text,
-                acl_groups = excluded.acl_groups, embedding = excluded.embedding, last_indexed_at = now();
+                acl_groups = excluded.acl_groups, embedding = excluded.embedding,
+                embedding_full = excluded.embedding_full, last_indexed_at = now();
             """;
         foreach (var chunk in chunks)
         {
-            if (chunk.Embedding is not { Length: PostgresSchema.Dimensions } embedding)
-                throw new InvalidOperationException($"Chunk '{chunk.ChunkId}' requires a {PostgresSchema.Dimensions}-dimension embedding.");
+            if (chunk.Embedding is not { } embedding || embedding.Length != profile.Dimensions)
+                throw new InvalidOperationException($"Chunk '{chunk.ChunkId}' requires a {profile.Dimensions}-dimension embedding.");
 
             command.Parameters.Clear();
             command.Parameters.AddWithValue("id", chunk.ChunkId);
@@ -85,7 +92,10 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
             command.Parameters.AddWithValue("strategy", chunk.ChunkingStrategy);
             command.Parameters.AddWithValue("context", NpgsqlDbType.Text, (object?)chunk.ContextualText ?? DBNull.Value);
             command.Parameters.AddWithValue("groups", chunk.AclGroups.ToArray());
-            command.Parameters.AddWithValue("embedding", embedding.ToArray());
+            var coordinates = embedding.ToArray();
+            command.Parameters.AddWithValue("embedding", coordinates);
+            command.Parameters.AddWithValue("embedding_full", NpgsqlDbType.Array | NpgsqlDbType.Real,
+                profile.UsesBinary ? coordinates : DBNull.Value);
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
     }
@@ -166,9 +176,10 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource) : ISearchIn
         await transaction.CommitAsync(cancellationToken);
     }
 
-    private static async Task<long> LockRevisionAsync(NpgsqlCommand command, CancellationToken cancellationToken)
+    private async Task<long> LockRevisionAsync(NpgsqlCommand command, CancellationToken cancellationToken)
     {
-        command.CommandText = "SELECT revision FROM knowledge_index FOR UPDATE";
+        await profile.EnsureActiveAsync(command, "SELECT active_profile FROM knowledge_index FOR UPDATE", cancellationToken);
+        command.CommandText = "SELECT revision FROM knowledge_index";
         return (long)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 

@@ -5,7 +5,7 @@ using RAGNavigator.Contracts;
 namespace RAGNavigator.Infrastructure.AI;
 
 internal sealed class ModelEmbeddingService(
-    IEmbeddingGenerator<string, Embedding<float>> generator, int dimensions) : IUsageReportingEmbeddingService
+    IEmbeddingGenerator<string, Embedding<float>> generator, int dimensions, int? nativeDimensions = null, bool requestDimensions = false) : IUsageReportingEmbeddingService
 {
     public async Task<ReadOnlyMemory<float>> GenerateEmbeddingAsync(
         string text, CancellationToken cancellationToken = default) =>
@@ -28,7 +28,8 @@ internal sealed class ModelEmbeddingService(
         if (texts.Count == 0)
             return ([], null);
 
-        var embeddings = await generator.GenerateAsync(texts, cancellationToken: cancellationToken);
+        var options = requestDimensions ? new EmbeddingGenerationOptions { Dimensions = dimensions } : null;
+        var embeddings = await generator.GenerateAsync(texts, options, cancellationToken);
         if (embeddings.Count != texts.Count)
             throw new InvalidOperationException("The embedding model returned an unexpected number of vectors.");
 
@@ -36,13 +37,13 @@ internal sealed class ModelEmbeddingService(
         for (var index = 0; index < embeddings.Count; index++)
         {
             var vector = embeddings[index].Vector;
-            if (vector.Length != dimensions)
+            if (vector.Length != (nativeDimensions ?? dimensions))
             {
                 throw new InvalidOperationException(
-                    $"The embedding model returned {vector.Length} dimensions; expected {dimensions}.");
+                    $"The embedding model returned {vector.Length} dimensions; expected {nativeDimensions ?? dimensions}.");
             }
 
-            vectors[index] = vector;
+            vectors[index] = vector[..dimensions];
         }
 
         return (vectors, embeddings.Usage);

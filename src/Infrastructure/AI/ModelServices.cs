@@ -15,6 +15,7 @@ using RAGNavigator.Application.Interfaces;
 using RAGNavigator.Infrastructure.Configuration;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Observability;
+using RAGNavigator.Knowledge.Search.Postgres;
 
 namespace RAGNavigator.Infrastructure.AI;
 
@@ -39,11 +40,12 @@ internal static class ModelServices
             client.Timeout = TimeSpan.FromMinutes(3);
         }).RemoveAllResilienceHandlers();
 
+        var profile = PostgresEmbeddingProfile.FromConfiguration(configuration);
         services.AddModels(
             sp => CreateOllamaChat(sp, configuration["MODEL_CHAT_REASONING"] ?? "qwen3:4b"),
             sp => CreateOllamaChat(sp, configuration["MODEL_CHAT_FAST"] ?? "qwen3:4b"),
-            sp => CreateOllamaClient(sp, configuration["MODEL_EMBEDDINGS"] ?? "qwen3-embedding:0.6b"),
-            _ => configuration.GetValue("Ollama:EmbeddingDimensions", 1024));
+            sp => CreateOllamaClient(sp, profile.Model),
+            _ => profile.Dimensions, nativeDimensions: 1024);
     }
 
     internal static void AddAzureModels(this IServiceCollection services)
@@ -70,7 +72,8 @@ internal static class ModelServices
             sp => GetAzureChat(sp, AzureOptions(sp).FastChatDeployment ?? AzureOptions(sp).ChatDeployment),
             sp => sp.GetRequiredService<OpenAIClient>()
                 .GetEmbeddingClient(AzureOptions(sp).EmbeddingDeployment).AsIEmbeddingGenerator(),
-            sp => AzureOptions(sp).EmbeddingDimensions);
+            sp => AzureOptions(sp).EmbeddingDimensions,
+            requestDimensions: sp => AzureOptions(sp).EmbeddingModel.StartsWith("text-embedding-3-", StringComparison.Ordinal));
     }
 
     private static void AddModels(
@@ -78,7 +81,7 @@ internal static class ModelServices
         Func<IServiceProvider, IChatClient> reasoning,
         Func<IServiceProvider, IChatClient> fast,
         Func<IServiceProvider, IEmbeddingGenerator<string, Embedding<float>>> embeddings,
-        Func<IServiceProvider, int> dimensions)
+        Func<IServiceProvider, int> dimensions, int? nativeDimensions = null, Func<IServiceProvider, bool>? requestDimensions = null)
     {
         // The middleware's Trace level can include prompt and response content.
         services.AddLogging(logging => logging.AddFilter("Microsoft.Extensions.AI.Logging", LogLevel.Debug));
@@ -87,7 +90,7 @@ internal static class ModelServices
         services.AddKeyedEmbeddingGenerator(Embeddings, embeddings).UseOpenTelemetry(sourceName: RagTelemetry.ModelSourceName).UseLogging();
         services.TryAddSingleton<IChatCompletionService, ModelChatService>();
         services.TryAddSingleton<IEmbeddingService>(sp => new ModelEmbeddingService(
-            sp.GetRequiredKeyedService<IEmbeddingGenerator<string, Embedding<float>>>(Embeddings), dimensions(sp)));
+            sp.GetRequiredKeyedService<IEmbeddingGenerator<string, Embedding<float>>>(Embeddings), dimensions(sp), nativeDimensions, requestDimensions?.Invoke(sp) == true));
     }
 
     private static OllamaApiClient CreateOllamaClient(IServiceProvider services, string model) =>

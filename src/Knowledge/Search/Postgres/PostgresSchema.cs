@@ -4,8 +4,7 @@ namespace RAGNavigator.Knowledge.Search.Postgres;
 
 internal static class PostgresSchema
 {
-    public const int Dimensions = 1024;
-    private const int Version = 7;
+    private const int Version = 8;
 
     private const string InitialMigration = """
         CREATE EXTENSION IF NOT EXISTS vector;
@@ -177,6 +176,12 @@ internal static class PostgresSchema
                 $migration$;
                 INSERT INTO knowledge_schema (version) VALUES (7);
                 """;
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (current < 8)
+        {
+            command.CommandText = PostgresVectorMigration.Sql + "INSERT INTO knowledge_schema (version) VALUES (8);";
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 

@@ -6,6 +6,7 @@ using RAGNavigator.Application.Services;
 using RAGNavigator.Contracts;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
+using RAGNavigator.Knowledge.Search.Postgres;
 
 namespace RAGNavigator.Knowledge.Service.Mcp;
 
@@ -45,12 +46,10 @@ internal static class KnowledgeTools
             SourceIds = input.Filters?.SourceIds ?? [],
             IncludeSuperseded = input.Filters?.IncludeSuperseded ?? false,
         }, token);
-        var config = services.GetRequiredService<IConfiguration>();
-        var model = config["MODEL_EMBEDDINGS"] ?? "qwen3-embedding:0.6b";
-        var strategy = page.Results.Count > 0
-            ? page.Results[0].Chunk.ChunkingStrategy
-            : config["Chunking:Strategy"] ?? "v1-heading-chars";
-        var indexVersion = config["RAGNAV_MODE"] == "offline" ? "offline-bm25.md-sections-v1" : $"{model}.{strategy}";
+        var indexVersion = services.GetService<PostgresEmbeddingProfile>()?.Id ??
+            (services.GetRequiredService<IConfiguration>()["RAGNAV_MODE"] == "offline"
+                ? "offline-bm25.md-sections-v1"
+                : PostgresEmbeddingProfile.Default.Id);
         return new SearchKnowledgeBaseOutput(page.Results.Select(hit =>
             hit.ToChunkHit(hit.Chunk.DocType, RetrievalContractMapping.GetSectionPath(hit.Chunk)))
             .ToArray(), indexVersion, page.CandidateCount);

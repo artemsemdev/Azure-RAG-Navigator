@@ -16,6 +16,7 @@ public sealed class AzureOpenAIOptions
 
     [Required]
     public string EmbeddingDeployment { get; set; } = string.Empty;
+    public string EmbeddingModel { get; set; } = "text-embedding-ada-002";
 
     /// <summary>
     /// Must match the Azure AI Search vector field dimensions.

@@ -1,4 +1,6 @@
 using System.Globalization;
+using Azure.Search.Documents.Indexes;
+using Azure.Search.Documents.Indexes.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -12,6 +14,36 @@ namespace RAGNavigator.Tests;
 
 public class AzureSearchIndexServiceTests
 {
+    [Theory]
+    [InlineData("scalar", typeof(ScalarQuantizationCompression))]
+    [InlineData("binary", typeof(BinaryQuantizationCompression))]
+    public async Task IndexUsesConfiguredDimensionsAndCompression(string mode, Type implementation)
+    {
+        var indexClient = Substitute.For<SearchIndexClient>();
+        var service = new AzureSearchIndexService(indexClient, null!, Options.Create(new AzureSearchOptions
+        {
+            VectorDimensions = 768,
+            VectorCompression = mode,
+        }), Substitute.For<ILogger<AzureSearchIndexService>>());
+        var token = TestContext.Current.CancellationToken;
+
+        await service.CreateOrUpdateIndexAsync(token);
+
+        await indexClient.Received(1).CreateOrUpdateIndexAsync(
+            Arg.Is<SearchIndex>(index => HasVectorProfile(index, implementation)), cancellationToken: token);
+    }
+
+    private static bool HasVectorProfile(SearchIndex index, Type implementation)
+    {
+        var vector = index.Fields.Single(field => field.Name == nameof(SearchIndexDocument.ContentVector));
+        var compression = index.VectorSearch.Compressions.Single();
+        return vector.VectorSearchDimensions == 768 &&
+            index.VectorSearch.Profiles.Single().CompressionName == compression.CompressionName &&
+            compression.GetType() == implementation &&
+            compression.RescoringOptions.EnableRescoring == true &&
+            compression.RescoringOptions.DefaultOversampling == 3;
+    }
+
     [Fact]
     public async Task UploadChunksAsync_EmbeddingDimensionMismatch_ThrowsBeforeUpload()
     {

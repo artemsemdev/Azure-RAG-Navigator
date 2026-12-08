@@ -12,6 +12,12 @@ public sealed class AzureSearchOptions
     [Required]
     public string IndexName { get; set; } = "rag-navigator-index";
 
+    [Range(1, 3072)]
+    public int VectorDimensions { get; set; } = 1536;
+
+    [AllowedValues("none", "scalar", "binary")]
+    public string VectorCompression { get; set; } = "none";
+
     /// <summary>
     /// Optional API key for local development. When empty, DefaultAzureCredential is used.
     /// </summary>

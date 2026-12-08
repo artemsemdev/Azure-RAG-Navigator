@@ -2,6 +2,8 @@ using System.Globalization;
 using Azure.Search.Documents;
 using Azure.Search.Documents.Models;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using RAGNavigator.Knowledge.Configuration;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
 
@@ -21,19 +23,23 @@ namespace RAGNavigator.Knowledge.Search;
 public sealed class AzureSearchRetrievalService : IRetrievalService, IRetrievalBackend
 {
     private readonly SearchClient _searchClient;
+    private readonly int _dimensions;
     private readonly ILogger<AzureSearchRetrievalService> _logger;
 
     public AzureSearchRetrievalService(
         SearchClient searchClient,
-        ILogger<AzureSearchRetrievalService> logger)
+        ILogger<AzureSearchRetrievalService> logger, IOptions<AzureSearchOptions>? options = null)
     {
         _searchClient = searchClient;
         _logger = logger;
+        _dimensions = options?.Value.VectorDimensions ?? SearchIndexDocument.ContentVectorDimensions;
     }
 
     public async Task<RetrievalPage> RetrieveAsync(RetrievalQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
+        if (query.Embedding.Length != _dimensions)
+            throw new ArgumentException($"Embedding must have {_dimensions} dimensions.", nameof(query));
 
         var groups = query.CallerGroups.Select(group => SearchFilter.Create($"g eq {group}", CultureInfo.InvariantCulture));
         var acl = query.CallerGroups.Count == 0
