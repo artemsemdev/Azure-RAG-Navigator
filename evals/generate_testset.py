@@ -297,6 +297,8 @@ def record_review(decisions: list[dict[str, Any]], reviewer: str) -> None:
     for decision in decisions:
         trace = trace_id(decision)
         if trace not in items:
+            if decision["item"] is None:
+                continue  # rejected before it was ever queued
             raise ValueError(f"Example {decision['id']} is not in the review queue")
         client.api.scores.create(
             id=f"review-{trace}",
