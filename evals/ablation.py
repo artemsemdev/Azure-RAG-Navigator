@@ -121,7 +121,7 @@ def main() -> None:
             (folder / "agentic.json").read_text(encoding="utf-8")
         )
     report = {
-        "split": args.split,
+        "metadata": reports["current"]["metadata"],
         "variants": scorecard(reports, 0.4, 1.6),
         "rates_usd_per_million": {"input": 0.4, "output": 1.6},
     }

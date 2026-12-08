@@ -30,12 +30,12 @@ if [[ ${GITHUB_ACTIONS:-} == true ]]; then
 fi
 
 stop() { aspire stop --apphost "$apphost" > /dev/null 2>&1 || true; }
-trap stop EXIT
 
 env "Parameters__local-admin-key=$admin" "Parameters__local-agent-token=$AGENT_API_TOKEN" \
     "Parameters__local-mcp-token=$KNOWLEDGE_MCP_TOKEN" "Parameters__langfuse-public-key=$public" \
     "Parameters__langfuse-secret-key=$secret" "Parameters__langfuse-mask-salt=$LANGFUSE_MASK_SALT" \
     aspire run --apphost "$apphost" --detach --non-interactive > "$output/aspire-start.log" 2>&1
+trap stop EXIT
 
 resource_url() {
     local resource=$1
