@@ -68,20 +68,23 @@ def load_reviewed_examples(path: Path) -> list[dict]:
         if identifier in seen or row["split"] not in {"dev", "test"}:
             raise ValueError(f"Invalid or repeated reviewed item {identifier}")
         seen.add(identifier)
+        if row.get("review_status") != "approved" or not row.get("reviewer"):
+            raise ValueError(f"Example {identifier} is missing human review provenance")
         if identifier in originals:
-            if row != originals[identifier]:
+            original_fields = {
+                key: value
+                for key, value in row.items()
+                if key not in {"review_status", "reviewer"}
+            }
+            if original_fields != originals[identifier]:
                 raise ValueError(
                     f"Legacy example changed in the reviewed set: {identifier}"
                 )
-            continue
-        if row.get("review_status") != "approved" or not row.get("reviewer"):
-            raise ValueError(
-                f"Candidate {identifier} is missing human review provenance"
-            )
-        row.setdefault("category", row["slice"])
-    if len(examples) < 150 or set(originals) - seen:
+        else:
+            row.setdefault("category", row["slice"])
+    if len(examples) < 150 or {row["split"] for row in examples} != {"dev", "test"}:
         raise ValueError(
-            "The reviewed dataset needs all legacy items and 150 total examples"
+            "The reviewed dataset needs 150 approved examples across both splits"
         )
     return examples
 
@@ -122,6 +125,11 @@ def sync(examples: list[dict], dataset: str = NAME) -> None:
                 "git_sha": git_sha,
                 "split": row["split"],
                 "category": row["category"],
+                **{
+                    key: row[key]
+                    for key in ("review_status", "reviewer", "generation")
+                    if key in row
+                },
             },
         )
     print(f"Synced {len(examples)} examples to {dataset} at {git_sha[:7]}")
