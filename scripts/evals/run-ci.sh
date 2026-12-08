@@ -10,10 +10,18 @@ apphost=src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj
 export ASPIRE_CLI_TELEMETRY_OPTOUT=1
 export Postgres__Persist=false Ollama__UseContainer=true Langfuse__Profile=ci
 export MODEL_EMBEDDINGS=qwen3-embedding:0.6b MODEL_TEMPERATURE=0 AGENT_DEBUG=true
-export MODEL_CHAT_REASONING=qwen3:1.7b MODEL_CHAT_FAST=qwen3:1.7b
-export AGENT_NODE_TIMEOUT_SECONDS=120 AGENT_RUN_TIMEOUT_SECONDS=270
+chat_model=qwen3:1.7b
 export Features__LlmOps=false
-if [[ "$kind" != retrieval ]]; then export Features__LlmOps=true; fi
+if [[ "$kind" != retrieval ]]; then
+    chat_model=qwen3:4b
+    export Features__LlmOps=true
+fi
+export MODEL_CHAT_REASONING=${MODEL_CHAT_REASONING:-$chat_model}
+export MODEL_CHAT_FAST=${MODEL_CHAT_FAST:-$chat_model}
+export AGENT_NODE_TIMEOUT_SECONDS=150 AGENT_RUN_TIMEOUT_SECONDS=290
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    export MODEL_REASONING_MAX_TOKENS=256 MODEL_FAST_MAX_TOKENS=180
+fi
 
 admin=$(openssl rand -hex 32)
 export AGENT_API_TOKEN=$(openssl rand -hex 32)
@@ -55,8 +63,7 @@ wait_for_url() {
     return 1
 }
 
-printf "Waiting for Knowledge and Ollama
-"
+printf '%s\n' 'Waiting for Knowledge and Ollama'
 EVAL_KNOWLEDGE_ENDPOINT=$(wait_for_url knowledge-service /health)
 OLLAMA_ENDPOINT=$(wait_for_url ollama /api/tags)
 export EVAL_KNOWLEDGE_ENDPOINT OLLAMA_ENDPOINT
@@ -70,8 +77,7 @@ for ((attempt=0; attempt<180; attempt++)); do
     sleep 2
 done
 [[ "$installed" == true ]]
-printf "Ingesting the repository corpus
-"
+printf '%s\n' 'Ingesting the repository corpus'
 job=$(curl -kfSs -X POST "$EVAL_KNOWLEDGE_ENDPOINT/admin/ingestions" -H "X-Admin-Key: $admin" | jq -er '.jobId // .id')
 indexed=false
 for ((attempt=0; attempt<300; attempt++)); do
@@ -88,8 +94,7 @@ if [[ "$kind" != retrieval ]]; then
     LANGFUSE_HOST=$(wait_for_url langfuse /api/public/health)
     EVAL_AGENT_ENDPOINT=$(wait_for_url agent /health)
     export LANGFUSE_HOST EVAL_AGENT_ENDPOINT
-    printf "Running the %s Agentic evaluation
-" "$kind"
+    printf 'Running the %s Agentic evaluation\n' "$kind"
     profile=()
     if [[ ${EVAL_WITH_JUDGE:-false} != true ]]; then profile+=(--deterministic-only); fi
     if [[ "$kind" == smoke ]]; then profile+=(--ci-smoke); fi

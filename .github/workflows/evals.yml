@@ -55,7 +55,7 @@ jobs:
           baseline="$RUNNER_TEMP/baseline"
           mkdir -p "$output" "$baseline"
           git show origin/master:evals/results/retrieval-v1.json > "$baseline/retrieval.json" || cp evals/results/retrieval-v1.json "$baseline/retrieval.json"
-          if git cat-file -e origin/master:evals/results/ci-agentic.json; then
+          if git cat-file -e origin/master:evals/results/ci-agentic.json 2>/dev/null; then
             git show origin/master:evals/results/ci-agentic.json > "$baseline/agentic.json"
           fi
           bash scripts/evals/run-ci.sh "$mode" "$output"

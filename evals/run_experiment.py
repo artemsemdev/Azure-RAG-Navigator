@@ -118,7 +118,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             args.judge_model,
         )
     )
-    with httpx.Client(timeout=185, verify=not args.aspire_dev_tls) as transport:
+    with httpx.Client(
+        timeout=httpx.Timeout(310, connect=10), verify=not args.aspire_dev_tls
+    ) as transport:
 
         def task(*, item: Any, **_: Any) -> Any:
             return run_answer(transport, args.target, item.input)
