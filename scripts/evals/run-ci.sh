@@ -19,9 +19,6 @@ fi
 export MODEL_CHAT_REASONING=${MODEL_CHAT_REASONING:-$chat_model}
 export MODEL_CHAT_FAST=${MODEL_CHAT_FAST:-$chat_model}
 export AGENT_NODE_TIMEOUT_SECONDS=150 AGENT_RUN_TIMEOUT_SECONDS=290
-if [[ ${GITHUB_ACTIONS:-} == true ]]; then
-    export MODEL_REASONING_MAX_TOKENS=256 MODEL_FAST_MAX_TOKENS=180
-fi
 
 admin=$(openssl rand -hex 32)
 export AGENT_API_TOKEN=$(openssl rand -hex 32)
