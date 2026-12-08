@@ -245,10 +245,14 @@ def promote(candidates: list[dict[str, Any]], output: Path, reviewer: str) -> No
         trace = trace_id(row)
         if trace not in reviewed:
             continue
-        scores = client.api.scores.get_many(
-            trace_id=trace, queue_id=selected.id, name=APPROVAL, limit=1
+        scores = client.api.scores_v3.get_many_v3(
+            trace_id=trace,
+            queue_id=selected.id,
+            name=APPROVAL,
+            source="ANNOTATION",
+            limit=1,
         ).data
-        if scores and scores[0].value == 1:
+        if scores and scores[0].value is True:
             approved.append(row | {"review_status": "approved", "reviewer": reviewer})
     if len(base) + len(approved) < 150 or {row["split"] for row in approved} != {
         "dev",

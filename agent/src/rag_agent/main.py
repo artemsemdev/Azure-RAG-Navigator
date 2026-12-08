@@ -12,6 +12,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 from rag_agent.api.endpoints import configure_api
+from rag_agent.api.feedback import Feedback
 from rag_agent.api.runs import RunRegistry
 from rag_agent.api.threads import open_thread_store
 from rag_agent.graph.build import build_agent_graph
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.runs = RunRegistry()
                 tracing = RunTracing.configure(config)
                 app.state.tracing = tracing
+                app.state.feedback = Feedback(tracing) if tracing else None
                 if knowledge is not None:
                     models = app.state.models
                     answer_prompt = await asyncio.to_thread(
