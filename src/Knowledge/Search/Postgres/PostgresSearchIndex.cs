@@ -15,10 +15,47 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource, PostgresEmb
     public async Task CreateOrUpdateIndexAsync(CancellationToken cancellationToken = default)
     {
         if (ownsIngestion)
+        {
             await PostgresSchema.ApplyAsync(dataSource, cancellationToken);
+            await AdoptProfileWhileEmptyAsync(cancellationToken);
+        }
 
         await using var command = dataSource.CreateCommand(string.Empty);
         await profile.EnsureActiveAsync(command, "SELECT active_profile FROM knowledge_index", cancellationToken);
+    }
+
+    // A new database starts with the default profile. While the index holds no
+    // documents and no previous version, there is nothing to rebuild, so the
+    // ingestion host publishes an empty version with its configured profile.
+    // Once content exists, a profile change still needs an explicit rebuild.
+    private async Task AdoptProfileWhileEmptyAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        // Lock the catalog row before touching the views: publishing replaces them,
+        // so a concurrent caller must not hold a view lock while it waits here.
+        command.CommandText = "SELECT active_profile FROM knowledge_index FOR UPDATE";
+        if (await command.ExecuteScalarAsync(cancellationToken) is string active && active == profile.Id)
+            return;
+
+        command.CommandText = """
+            SELECT previous_version IS NULL AND NOT EXISTS (SELECT 1 FROM chunk)
+                AND NOT EXISTS (SELECT 1 FROM knowledge_document)
+            FROM knowledge_index
+            """;
+        if (await command.ExecuteScalarAsync(cancellationToken) is not true)
+            return;
+
+        command.CommandText = "SELECT prepare_knowledge_index()";
+        var revision = (long)(await command.ExecuteScalarAsync(cancellationToken))!;
+        command.CommandText = "SELECT publish_knowledge_index(@revision, @profile, @dimensions, @binary)";
+        command.Parameters.AddWithValue("revision", revision);
+        command.Parameters.AddWithValue("profile", profile.Id);
+        command.Parameters.AddWithValue("dimensions", profile.Dimensions);
+        command.Parameters.AddWithValue("binary", profile.UsesBinary);
+        await command.ExecuteScalarAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task UploadChunksAsync(IReadOnlyList<DocumentChunk> chunks, CancellationToken cancellationToken = default)

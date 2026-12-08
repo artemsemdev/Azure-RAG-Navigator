@@ -291,6 +291,27 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task EmptyIndexAdoptsTheConfiguredProfileUntilItHasContent()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var container = BuildContainer();
+        await container.StartAsync(token);
+        await using var compressed = CreateServices(container, dimensions: 512, compression: "binary");
+        var index = compressed.GetRequiredService<ISearchIndexService>();
+        var vector = Vector(0).AsMemory(0, 512).ToArray();
+
+        await Task.WhenAll(index.CreateOrUpdateIndexAsync(token), index.CreateOrUpdateIndexAsync(token));
+        await index.UploadChunksAsync([Chunk("runbook", "Database failover", vector, "runbook")], token);
+        var results = await compressed.GetRequiredService<IRetrievalBackend>()
+            .RetrieveAsync(new RetrievalQuery("database failover", vector), token);
+        Assert.Equal("runbook", Assert.Single(results.Results).Chunk.DocumentId);
+
+        await using var standard = CreateServices(container);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            standard.GetRequiredService<ISearchIndexService>().CreateOrUpdateIndexAsync(token));
+    }
+
+    [Fact]
     public async Task ProfileRebuildPublishesCompressedIndexAndRejectsMismatchedHosts()
     {
         var token = TestContext.Current.CancellationToken;
@@ -298,6 +319,9 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         await container.StartAsync(token);
         await using var original = CreateServices(container);
         await original.GetRequiredService<ISearchIndexService>().CreateOrUpdateIndexAsync(token);
+        // Content pins the profile: a host with other settings must rebuild before serving.
+        await original.GetRequiredService<ISearchIndexService>().UploadChunksAsync(
+            [Chunk("runbook", "Database failover", Vector(0), "runbook")], token);
         await using var wrongModel = CreateServices(container, model: "another-embedding:latest");
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             wrongModel.GetRequiredService<ISearchIndexService>().CreateOrUpdateIndexAsync(token));
