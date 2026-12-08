@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.Python" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.Ollama" />
     <ProjectReference Include="../Knowledge/RAGNavigator.Knowledge.csproj" IsAspireProjectResource="false" />
     <ProjectReference Include="../Knowledge.Service/RAGNavigator.Knowledge.Service.csproj" />

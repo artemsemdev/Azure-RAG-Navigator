@@ -1,0 +1,23 @@
+# RAG Navigator Agent
+
+The FastAPI process hosts the Python agent. Aspire starts it with the locked
+Python 3.13 environment using uv, connects it to Knowledge, and exports
+OpenTelemetry traces to the dashboard. The process reports readiness at
+`GET /health` and emits JSON application logs.
+
+From this directory:
+
+```bash
+uv sync --locked
+uv run uvicorn rag_agent.main:app
+uv run ruff check
+uv run ruff format --check
+uv run pyright
+uv run pytest
+uv run python scripts/generate_contracts.py --check
+```
+
+Regenerate the Pydantic models after changing the shared schemas with
+`uv run python scripts/generate_contracts.py`. The app uses environment
+variables for its runtime profile, Knowledge endpoint and local service token.
+Set `RAGNAV_MODE=offline` to match the Aspire offline profile.

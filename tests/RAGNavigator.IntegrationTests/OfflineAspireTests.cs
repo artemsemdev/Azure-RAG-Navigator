@@ -31,6 +31,11 @@ public sealed class OfflineAspireTests
         await application.ResourceNotifications.WaitForResourceHealthyAsync("web", token);
         await application.ResourceNotifications.WaitForResourceHealthyAsync("knowledge-service", token);
 
+        await application.ResourceNotifications.WaitForResourceHealthyAsync("agent", token);
+        using var agent = application.CreateHttpClient("agent");
+        using var health = await agent.GetAsync("/health", token);
+        Assert.Equal(HttpStatusCode.OK, health.StatusCode);
+
         using var web = application.CreateHttpClient("web");
         using var response = await web.PostAsJsonAsync("/api/chat", new { question = GoldenQuestionCatalog.All[0].Question }, token);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

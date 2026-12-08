@@ -1,0 +1,56 @@
+[project]
+name = "rag-agent"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi>=0.120,<1",
+  "langchain>=1,<2",
+  "langchain-mcp-adapters>=0.2,<1",
+  "langchain-ollama>=1,<2",
+  "langchain-openai>=1,<2",
+  "langfuse>=3,<5",
+  "langgraph>=1,<2",
+  "opentelemetry-exporter-otlp-proto-http>=1.38,<2",
+  "opentelemetry-instrumentation-fastapi>=0.59b0,<1",
+  "pydantic-settings>=2,<3",
+  "uvicorn>=0.40,<1",
+]
+
+[dependency-groups]
+dev = [
+  "datamodel-code-generator>=0.55,<1",
+  "httpx>=0.28,<1",
+  "pip-audit>=2.9,<3",
+  "pyright>=1.1.408,<2",
+  "pytest>=9,<10",
+  "pytest-asyncio>=1,<2",
+  "pytest-cov>=7,<8",
+  "ruff>=0.15,<1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pyright]
+include = ["src", "tests"]
+ignore = ["src/rag_agent/api/contracts.py"]
+typeCheckingMode = "standard"
+strict = ["src/rag_agent/graph", "src/rag_agent/nodes"]
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/rag_agent/api/contracts.py" = ["E501"]

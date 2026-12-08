@@ -53,6 +53,11 @@ jobs:
           dotnet tool install Aspire.Cli --version 17.0.0 --tool-path "$RUNNER_TEMP/aspire"
           printf '%s\n' "$RUNNER_TEMP/aspire" >> "$GITHUB_PATH"
 
+      - name: Install uv for the AppHost smoke test
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+
       - name: Test with coverage
         env:
           ASPIRE_CLI_TELEMETRY_OPTOUT: '1'
