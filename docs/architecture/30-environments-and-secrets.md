@@ -96,3 +96,25 @@ aspire run                                 # from M1; generates local values on 
 Requirements: Docker with at least 8 GB of memory and a 16 GB machine. Turning on `Features:LlmOps` adds about 2.8 GB.
 
 `.env`, `appsettings.*.local.json` and user secrets are git-ignored, and Gitleaks blocks committed secrets in CI (SR-25).
+
+### Python agent model tiers
+
+The local Agent uses `qwen3:8b` for answer generation and `qwen3:4b` for
+structured classification and grading. Set `MODEL_CHAT_REASONING` and
+`MODEL_CHAT_FAST` to override the defaults. The options and token limits are
+listed in `agent/.env.example`. Aspire runs Ollama in a container on Linux
+and points the local Python process at the host Ollama on macOS.
+
+Run `uv run python scripts/smoke_models.py` from `agent/` against local
+Ollama. In a three-question warmup run at temperature zero, the 8B tier
+produced three valid structured responses and three exact tool calls, with a
+0.50 s median across both operations. The 4B tier produced three valid
+structured responses, with a 2.39 s combined median and zero exact tool
+calls in that run. It made a valid tool call in a separate single-question
+probe. The graph uses the 4B tier for structured decisions and calls
+Knowledge tools directly.
+
+In the Azure target design, set `AZURE_OPENAI_ENDPOINT`,
+`AZURE_OPENAI_REASONING_DEPLOYMENT` and `AZURE_OPENAI_FAST_DEPLOYMENT`.
+The adapter uses the default Azure credential for a bearer token. Offline
+tests use deterministic LangChain fakes for both tiers.

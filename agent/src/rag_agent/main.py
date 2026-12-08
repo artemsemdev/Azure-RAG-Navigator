@@ -10,6 +10,7 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
+from rag_agent.models import create_models
 from rag_agent.settings import Settings
 from rag_agent.tools.knowledge import KnowledgeTools
 
@@ -61,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 provider.shutdown()
 
     application = FastAPI(title="RAG Navigator Agent", lifespan=lifespan)
+    application.state.models = create_models(config)
 
     @application.get("/health")
     async def health() -> dict[str, str]:

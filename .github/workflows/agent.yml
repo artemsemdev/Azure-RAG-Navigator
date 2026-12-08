@@ -1,0 +1,69 @@
+name: Agent
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  agent:
+    name: agent
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect agent and contract changes
+        id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null ||
+            ! git diff --quiet "$BASE" HEAD -- agent contracts .github/workflows/agent.yml; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: steps.paths.outputs.changed == 'true'
+        with:
+          version: '0.13.13'
+          cache-dependency-glob: agent/uv.lock
+
+      - name: Install locked dependencies and run checks
+        if: steps.paths.outputs.changed == 'true'
+        working-directory: agent
+        run: |
+          uv sync --frozen
+          uv run --frozen ruff check
+          uv run --frozen ruff format --check
+          uv run --frozen pyright
+          uv run --frozen python scripts/generate_contracts.py --check
+          uv run --frozen pytest --cov=rag_agent --cov-report=term-missing
+
+      - name: Audit locked dependencies
+        if: steps.paths.outputs.changed == 'true'
+        working-directory: agent
+        run: |
+          uv export --quiet --frozen --all-groups --no-emit-project --output-file "$RUNNER_TEMP/agent-requirements.txt"
+          uv run --frozen pip-audit --disable-pip --require-hashes --requirement "$RUNNER_TEMP/agent-requirements.txt"
+
+      - name: Build agent image
+        if: steps.paths.outputs.changed == 'true'
+        run: docker build --tag ragnavigator-agent:ci agent
+
+      - name: Scan agent image
+        if: steps.paths.outputs.changed == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ragnavigator-agent:ci
+          scanners: vuln
+          format: table
+          exit-code: '1'
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
