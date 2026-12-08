@@ -113,3 +113,17 @@ The eval index name guard prevents accidentally deleting a non-evaluation search
    - Groundedness.
    - Refusal accuracy for out-of-corpus questions.
 3. Track eval trends over time for retrieval and prompt changes.
+
+## Local baseline evaluation endpoint
+
+POST a question to
+`/internal/baseline/threads/{threadId}/runs` on the loopback Knowledge Service.
+Use a UUID for the evaluation thread and authenticate with the local MCP bearer
+token. The response follows the run result contract, with `route: baseline`,
+citations keyed by chunk, retrieved chunks, usage and the trace ID. Token
+counts come from the model adapters. A provider that reports no usage
+contributes zero tokens and still counts as a model call.
+
+The endpoint is enabled in the local profile. Set
+`Knowledge__EnableBaselineEvaluation=false` to disable it locally. The Azure
+target profile does not expose the endpoint.

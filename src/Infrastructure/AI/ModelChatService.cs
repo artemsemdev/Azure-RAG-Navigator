@@ -1,16 +1,21 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using RAGNavigator.Application.Interfaces;
+using RAGNavigator.Contracts;
 
 namespace RAGNavigator.Infrastructure.AI;
 
 internal sealed class ModelChatService(
-    [FromKeyedServices(ModelServices.Reasoning)] IChatClient client) : IChatCompletionService
+    [FromKeyedServices(ModelServices.Reasoning)] IChatClient client) : IUsageReportingChatService
 {
     public async Task<string> GenerateAnswerAsync(
         string systemPrompt,
         string userPrompt,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        (await GenerateWithUsageAsync(systemPrompt, userPrompt, cancellationToken)).Answer;
+
+    public async Task<(string Answer, Usage Usage)> GenerateWithUsageAsync(
+        string systemPrompt, string userPrompt, CancellationToken cancellationToken)
     {
         ChatMessage[] messages =
         [
@@ -24,8 +29,9 @@ internal sealed class ModelChatService(
             MaxOutputTokens = 2048
         }, cancellationToken);
 
-        return string.IsNullOrEmpty(response.Text)
+        var answer = string.IsNullOrEmpty(response.Text)
             ? "The model was unable to generate a response. This may be due to content filtering. Please try rephrasing your question."
             : response.Text;
+        return (answer, UsageMapping.ToSingleCall(response.Usage));
     }
 }

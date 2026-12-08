@@ -1,23 +1,32 @@
 using Microsoft.Extensions.AI;
 using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Contracts;
 
 namespace RAGNavigator.Infrastructure.AI;
 
 internal sealed class ModelEmbeddingService(
-    IEmbeddingGenerator<string, Embedding<float>> generator, int dimensions) : IEmbeddingService
+    IEmbeddingGenerator<string, Embedding<float>> generator, int dimensions) : IUsageReportingEmbeddingService
 {
     public async Task<ReadOnlyMemory<float>> GenerateEmbeddingAsync(
-        string text, CancellationToken cancellationToken = default)
+        string text, CancellationToken cancellationToken = default) =>
+        (await EmbedQueryWithUsageAsync(text, cancellationToken)).Vector;
+
+    public async Task<(ReadOnlyMemory<float> Vector, Usage Usage)> EmbedQueryWithUsageAsync(
+        string text, CancellationToken cancellationToken)
     {
-        var embeddings = await GenerateEmbeddingsAsync([text], cancellationToken);
-        return embeddings[0];
+        var (vectors, usage) = await GenerateAsync([text], cancellationToken);
+        return (vectors[0], UsageMapping.ToSingleCall(usage));
     }
 
     public async Task<IReadOnlyList<ReadOnlyMemory<float>>> GenerateEmbeddingsAsync(
-        IReadOnlyList<string> texts, CancellationToken cancellationToken = default)
+        IReadOnlyList<string> texts, CancellationToken cancellationToken = default) =>
+        (await GenerateAsync(texts, cancellationToken)).Vectors;
+
+    private async Task<(IReadOnlyList<ReadOnlyMemory<float>> Vectors, UsageDetails? Usage)> GenerateAsync(
+        IReadOnlyList<string> texts, CancellationToken cancellationToken)
     {
         if (texts.Count == 0)
-            return [];
+            return ([], null);
 
         var embeddings = await generator.GenerateAsync(texts, cancellationToken: cancellationToken);
         if (embeddings.Count != texts.Count)
@@ -36,6 +45,6 @@ internal sealed class ModelEmbeddingService(
             vectors[index] = vector;
         }
 
-        return vectors;
+        return (vectors, embeddings.Usage);
     }
 }
