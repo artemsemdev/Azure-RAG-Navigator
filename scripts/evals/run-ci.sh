@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+kind=${1:?expected retrieval or full}
+output=${2:?expected artifact directory}
+case "$kind" in retrieval|full) ;; *) exit 2 ;; esac
+mkdir -p "$output"
+output=$(cd "$output" && pwd)
+apphost=src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj
+export ASPIRE_CLI_TELEMETRY_OPTOUT=1
+export Postgres__Persist=false Ollama__UseContainer=true Langfuse__Profile=ci
+export MODEL_EMBEDDINGS=qwen3-embedding:0.6b MODEL_TEMPERATURE=0 AGENT_DEBUG=true
+export MODEL_CHAT_REASONING=qwen3:1.7b MODEL_CHAT_FAST=qwen3:1.7b
+export AGENT_NODE_TIMEOUT_SECONDS=120 AGENT_RUN_TIMEOUT_SECONDS=270
+export Features__LlmOps=false
+if [[ "$kind" == full ]]; then export Features__LlmOps=true; fi
+
+admin=$(openssl rand -hex 32)
+export AGENT_API_TOKEN=$(openssl rand -hex 32)
+export KNOWLEDGE_MCP_TOKEN=$(openssl rand -hex 32)
+public=$(openssl rand -hex 32)
+secret=$(openssl rand -hex 32)
+export LANGFUSE_PUBLIC_KEY="pk-lf-$public" LANGFUSE_SECRET_KEY="sk-lf-$secret"
+export LANGFUSE_MASK_SALT=$(openssl rand -hex 32)
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    for value in "$admin" "$AGENT_API_TOKEN" "$KNOWLEDGE_MCP_TOKEN" "$public" "$secret" "$LANGFUSE_MASK_SALT"; do
+        printf '::add-mask::%s\n' "$value"
+    done
+fi
+
+stop() { aspire stop --apphost "$apphost" > /dev/null 2>&1 || true; }
+trap stop EXIT
+
+env "Parameters__local-admin-key=$admin" "Parameters__local-agent-token=$AGENT_API_TOKEN" \
+    "Parameters__local-mcp-token=$KNOWLEDGE_MCP_TOKEN" "Parameters__langfuse-public-key=$public" \
+    "Parameters__langfuse-secret-key=$secret" "Parameters__langfuse-mask-salt=$LANGFUSE_MASK_SALT" \
+    aspire run --apphost "$apphost" --detach --non-interactive > "$output/aspire-start.log" 2>&1
+
+resource_url() {
+    local resource=$1
+    aspire describe --apphost "$apphost" --format Json | jq -er --arg resource "$resource" \
+        '[.resources[] | select(.displayName==$resource and .state=="Running") | .urls[] | select(.url|startswith("http")) | .url] | first // empty'
+}
+
+wait_for_url() {
+    local attempt url
+    for ((attempt=0; attempt<180; attempt++)); do
+        if url=$(resource_url "$1") && [[ -n "$url" ]] && curl -kfS "$url$2" > /dev/null 2>&1; then
+            printf '%s\n' "$url"
+            return 0
+        fi
+        sleep 2
+    done
+    printf 'Timed out waiting for %s\n' "$1" >&2
+    return 1
+}
+
+EVAL_KNOWLEDGE_ENDPOINT=$(wait_for_url knowledge-service /health)
+OLLAMA_ENDPOINT=$(wait_for_url ollama /api/tags)
+export EVAL_KNOWLEDGE_ENDPOINT OLLAMA_ENDPOINT
+installed=false
+for ((attempt=0; attempt<180; attempt++)); do
+    if curl -kfSs "$OLLAMA_ENDPOINT/api/tags" | jq -e --arg embed "$MODEL_EMBEDDINGS" --arg chat "$MODEL_CHAT_REASONING" \
+        '([.models[].name] | index($embed)) != null and ([.models[].name] | index($chat)) != null' > /dev/null; then
+        installed=true
+        break
+    fi
+    sleep 2
+done
+[[ "$installed" == true ]]
+job=$(curl -kfSs -X POST "$EVAL_KNOWLEDGE_ENDPOINT/admin/ingestions" -H "X-Admin-Key: $admin" | jq -er '.jobId // .id')
+indexed=false
+for ((attempt=0; attempt<300; attempt++)); do
+    ingestion=$(curl -kfSs "$EVAL_KNOWLEDGE_ENDPOINT/admin/ingestions/$job" -H "X-Admin-Key: $admin")
+    case $(jq -r .state <<<"$ingestion") in
+        completed) jq -e '.summary.filesFailed == 0 and .summary.chunksIndexed > 0' <<<"$ingestion" > /dev/null; indexed=true; break ;;
+        failed|cancelled) exit 1 ;;
+    esac
+    sleep 2
+done
+[[ "$indexed" == true ]]
+uv run --project agent --locked python -m evals.retrieval_eval --split all --output "$output/retrieval.json"
+if [[ "$kind" == full ]]; then
+    LANGFUSE_HOST=$(wait_for_url langfuse /api/public/health)
+    EVAL_AGENT_ENDPOINT=$(wait_for_url agent /health)
+    export LANGFUSE_HOST EVAL_AGENT_ENDPOINT
+    uv run --project agent --locked python -m evals.sync_dataset
+    uv run --project agent --locked python -m evals.run_experiment --target agentic --prefix "ci-${GITHUB_RUN_ID:-local}" \
+        --judge-model "$MODEL_CHAT_FAST" --aspire-dev-tls --output "$output/agentic.json"
+fi
