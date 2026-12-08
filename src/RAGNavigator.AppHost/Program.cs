@@ -6,16 +6,19 @@ using RAGNavigator.Knowledge.Search.Postgres;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
+var contextual = builder.Configuration.GetValue("Features:ContextualRetrieval", false);
 var mode = builder.Configuration["RAGNAV_MODE"] ?? builder.Configuration["Parameters:runtime-mode"];
 if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
 {
     builder.AddProject<Projects.RAGNavigator_Web>("web")
         .WithEnvironment("RAGNAV_MODE", "offline")
+        .WithEnvironment("Features__ContextualRetrieval", contextual ? "true" : "false")
         .WithHttpEndpoint(name: "http")
         .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
         .WithHttpHealthCheck("/health");
     builder.AddProject<Projects.RAGNavigator_Knowledge_Service>("knowledge-service")
         .WithEnvironment("RAGNAV_MODE", "offline")
+        .WithEnvironment("Features__ContextualRetrieval", contextual ? "true" : "false")
         .WithHttpEndpoint(name: "http")
         .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
         .WithHttpHealthCheck("/health");
@@ -62,7 +65,7 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
     .WithHttpEndpoint(name: "http")
     .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
     .WithHttpHealthCheck("/health");
-if (builder.Configuration.GetValue("Features:ContextualRetrieval", false))
+if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
 foreach (var setting in new[] { "Strategy", "TokenizerPath", "TargetTokens", "OverlapTokens" })
 {
@@ -106,7 +109,8 @@ var embeddings = builder.Configuration["MODEL_EMBEDDINGS"] ?? "qwen3-embedding:0
 web.WithEnvironment("MODEL_CHAT_REASONING", reasoning)
     .WithEnvironment("MODEL_CHAT_FAST", fast)
     .WithEnvironment("MODEL_EMBEDDINGS", embeddings);
-knowledgeService.WithEnvironment("MODEL_EMBEDDINGS", embeddings);
+knowledgeService.WithEnvironment("MODEL_EMBEDDINGS", embeddings)
+    .WithEnvironment("MODEL_CHAT_FAST", fast);
 
 if (builder.Configuration.GetValue("Ollama:UseContainer", OperatingSystem.IsLinux()))
 {

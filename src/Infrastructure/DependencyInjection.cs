@@ -21,6 +21,8 @@ public static class DependencyInjection
     public static void AddOfflineServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOfflineKnowledge();
+        if (configuration.GetValue<bool>("Features:ContextualRetrieval"))
+            services.AddSingleton<IChunkContextGenerator, OfflineChunkContextGenerator>();
         services.AddSingleton<IChatCompletionService, OfflineChatService>();
         services.AddBaseline(configuration);
     }

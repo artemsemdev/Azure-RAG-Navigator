@@ -7,7 +7,8 @@ using RAGNavigator.Knowledge.Services;
 
 namespace RAGNavigator.Knowledge.Search.Offline;
 
-internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folders, IDocumentChunker chunker) :
+internal sealed partial class OfflineKnowledgeIndex(
+    DocumentFolderResolver folders, IDocumentChunker chunker, IChunkContextGenerator? contextGenerator = null) :
     IHostedService, ISearchIndexService, IRetrievalBackend, IRetrievalService, IMcpKnowledgeReader, IDocumentChunkReader
 {
     private static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
@@ -37,7 +38,12 @@ internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folde
             var text = await File.ReadAllTextAsync(file.FullName, cancellationToken);
             var title = text.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("# ", StringComparison.Ordinal));
             var documentChunks = chunker.Chunk(text, file.Name, title is null ? Path.GetFileNameWithoutExtension(file.Name) : title[2..]);
-            chunks.AddRange(documentChunks.Select(IndexChunk));
+            foreach (var chunk in documentChunks)
+            {
+                if (contextGenerator is not null)
+                    chunk.ContextualText = (await contextGenerator.GenerateAsync(text, chunk, cancellationToken)).Text;
+                chunks.Add(IndexChunk(chunk));
+            }
         }
 
         _chunks = chunks.ToArray();
@@ -65,7 +71,7 @@ internal sealed partial class OfflineKnowledgeIndex(DocumentFolderResolver folde
 
     private static IndexedChunk IndexChunk(DocumentChunk chunk)
     {
-        var terms = Terms($"{chunk.DocumentTitle} {chunk.Section} {chunk.Content}");
+        var terms = Terms($"{chunk.DocumentTitle} {chunk.Section} {chunk.GetIndexText()}");
         return new IndexedChunk(chunk, terms.GroupBy(term => term, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal), terms.Length);
     }

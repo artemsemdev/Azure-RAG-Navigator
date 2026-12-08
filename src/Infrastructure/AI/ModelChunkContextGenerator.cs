@@ -34,7 +34,7 @@ internal sealed class ModelChunkContextGenerator(
                 $"<passage>\n{Escape(passage.SanitizedInput)}\n</passage>"),
         ];
         var response = await client.GetResponseAsync(messages, new ChatOptions { Temperature = 0, MaxOutputTokens = 100 }, cancellationToken);
-        var context = InputSanitizer.Sanitize(response.Text);
+        var context = InputSanitizer.Sanitize(response.Text ?? string.Empty);
         var text = context.IsSuspicious || context.SanitizedInput.Length > 800 ? string.Empty : context.SanitizedInput;
 
         return new GeneratedChunkContext(text, ModelCalls: 1,
