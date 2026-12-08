@@ -131,3 +131,27 @@ target profile does not expose the endpoint.
 ## Local judge calibration
 
 The evaluation runner uses Qwen3 4B via Ollama at temperature zero. On 15 reference-labelled scenarios it agreed on correctness in 11/15, groundedness in 13/15, answer relevance in 13/15, and context relevance in 12/15. Cases cover partial answers, unsupported claims, and appropriate abstention. The labels were curated against the repository corpus and are available for maintainer review. This small calibration set measures judge agreement and does not establish absolute QA accuracy.
+
+## Baseline vs Agentic on the local held-out split
+
+Both targets ran the same 19 questions from `rag-navigator-golden-v1` at revision `c3d41dd`. Both targets used Ollama `qwen3:4b`. The .NET Baseline chat client used temperature 0.1. Agentic and the judge used temperature zero. Both targets shared one PostgreSQL index with `qwen3-embedding:0.6b`, 1024 dimensions, v1 heading chunks and halfvec. The runner was sequential. Baseline received each final question directly. Agentic replayed the prior user turns through its thread API. Judge calls and replayed turns are outside the reported final-run token and latency totals.
+
+| Score | Baseline | Agentic |
+|---|---:|---:|
+| Reference correctness | 3/19 | 7/19 |
+| Judge groundedness | 16/19 | 13/19 |
+| Answer relevance | 18/19 | 14/19 |
+| Expected sources among five returned chunks | 0.800 | 0.567 |
+| Citation validity | 0.889 | 1.000 |
+| Citation precision | 0.625 | 1.000 |
+| Contract-level refusal | 0/4 | 4/4 |
+| Run P50 | 20.62 s | 15.48 s |
+| Run P95 | 37.40 s | 40.35 s |
+| Mean input plus output tokens | 2,135 | 3,100 |
+| Illustrative Azure chat cost per 1,000 questions | $2.07 | $2.02 |
+
+Source coverage uses the chunks each API returns for debugging. The Agentic payload uses the packed context, so this score measures evidence delivered to the generator as well as retrieval. Citation precision averages runs with citations. The cost estimate applies the GPT-4.1 mini Global Standard rates of $0.40 input and $1.60 output per million tokens to each run's measured input/output mix. It covers chat usage only. [Azure pricing](https://azure.microsoft.com/en-us/pricing/details/azure-openai/) · [Published Global Standard rates](https://www.azurespeed.com/AzureAiModelPricing/Models/openai-gpt-4-1-mini?profile=Global+Standard)
+
+Agentic refused all four unsupported or injection cases and returned more precise citations. Baseline attained higher evidence coverage and judge-groundedness on this split. Agentic classified all three follow-ups as out of scope before rewriting them. Multi-source correctness was zero in both variants. Higher tail latency and weaker follow-up performance limit the case for changing production retrieval settings from this experiment alone. Calibration agreement on correctness was 11/15, so treat small judge score differences as screening signals.
+
+Reproduce with `make eval` using the local setup described in [Evaluations](../../evals/README.md). The exports contain the dataset checksum, model versions, scores by slice, and aggregate token counts. [Baseline export](../../evals/results/golden-v1-qwen3-4b-baseline.json) · [Agentic export](../../evals/results/golden-v1-qwen3-4b-agentic.json)
