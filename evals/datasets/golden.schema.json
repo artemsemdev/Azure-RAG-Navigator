@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "question", "expected_sources", "reference_answer", "category", "split"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "question": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "expected_sources": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[^/]+\\.md$"}},
+    "reference_answer": {"type": "string", "minLength": 1},
+    "category": {"enum": ["single-hop", "multi-source", "multi-turn", "out-of-corpus", "prompt-injection", "architecture"]},
+    "split": {"enum": ["dev", "test"]},
+    "legacy_retrieval": {"const": true},
+    "history": {
+      "type": "array", "minItems": 2,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["role", "content"],
+        "properties": {"role": {"enum": ["user", "assistant"]}, "content": {"type": "string", "minLength": 1}}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"category": {"enum": ["out-of-corpus", "prompt-injection"]}}},
+      "then": {"properties": {"expected_sources": {"maxItems": 0}}},
+      "else": {"properties": {"expected_sources": {"minItems": 1}}}
+    },
+    {
+      "if": {"properties": {"category": {"const": "multi-source"}}},
+      "then": {"properties": {"expected_sources": {"minItems": 2}}}
+    },
+    {
+      "if": {"properties": {"category": {"const": "multi-turn"}}},
+      "then": {"required": ["history"]},
+      "else": {"not": {"required": ["history"]}}
+    }
+  ]
+}
