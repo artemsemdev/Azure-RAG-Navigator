@@ -12,6 +12,7 @@ using RAGNavigator.Application.Models;
 using RAGNavigator.Knowledge.Models;
 using RAGNavigator.SmokeFixtures;
 using Xunit;
+using ContractRunResult = RAGNavigator.Contracts.RunResult;
 
 namespace RAGNavigator.Tests;
 
@@ -84,6 +85,22 @@ public class AspireSmokeTests
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, oversized.StatusCode);
 
         await VerifyMcpAsync(knowledge, cancellationToken);
+
+        var threadId = Guid.NewGuid();
+        var evaluationPath = $"/internal/baseline/threads/{threadId}/runs";
+        using var baseline = await knowledge.PostAsJsonAsync(evaluationPath, new { question = "What is the SLA?" }, cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, baseline.StatusCode);
+        var run = await baseline.Content.ReadFromJsonAsync<ContractRunResult>(
+            RAGNavigator.Contracts.ContractJson.Options, cancellationToken);
+        Assert.NotNull(run);
+        Assert.Equal(threadId, run.ThreadId);
+        Assert.Equal("baseline", run.Route);
+        Assert.Equal("The SLA is 99.9% [1].", run.Answer);
+        var citation = Assert.Single(run.Citations);
+        Assert.Equal(1, citation.Marker);
+        Assert.NotNull(run.RetrievedChunks);
+        Assert.Equal(Assert.Single(run.RetrievedChunks).ChunkId, citation.ChunkId);
+        Assert.Equal(2, run.Usage.ModelCalls);
     }
 
     private static async Task VerifyMcpAsync(HttpClient client, CancellationToken token)

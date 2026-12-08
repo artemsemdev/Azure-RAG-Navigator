@@ -14,6 +14,35 @@ namespace RAGNavigator.Tests;
 
 public sealed class KnowledgeIngestionTests
 {
+    [Theory]
+    [InlineData("azure", true)]
+    [InlineData("local", false)]
+    public async Task EvaluationRouteIsUnavailableOutsideEnabledLocalProfile(string profile, bool enabled)
+    {
+        var key = Guid.NewGuid().ToString("N");
+        await using var root = new WebApplicationFactory<KnowledgeServiceMarker>();
+        await using var factory = root.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Runtime:Profile", profile);
+            builder.UseSetting("Knowledge:EnableBaselineEvaluation", enabled.ToString());
+            builder.UseSetting("Security:McpBearerToken", key);
+            builder.ConfigureServices(services =>
+            {
+                services.AddSingleton(Substitute.For<ISearchIndexService>());
+                services.AddSingleton(Substitute.For<IDocumentChunkReader>());
+                services.AddSingleton<IDocumentChunker, MarkdownDocumentChunker>();
+                services.AddSingleton<DocumentProcessor>();
+            });
+        });
+
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key);
+        using var response = await client.PostAsJsonAsync($"/internal/baseline/threads/{Guid.NewGuid()}/runs",
+            new { question = "What is the SLA?" }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     [Fact]
     public async Task AdminQueueIngestsRealCorpusWithFakeIndex()
     {

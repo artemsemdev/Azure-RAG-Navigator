@@ -33,6 +33,7 @@ public static class Program
         app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp"), branch =>
             branch.Use(LocalMcpAuthentication.LimitRequestAsync));
         app.MapMcp("/mcp").RequireAuthorization("mcp");
+        app.MapBaselineEvaluation();
 
         var admin = app.MapGroup("/admin/ingestions").AddEndpointFilter<AdminKeyFilter>();
         admin.MapPost("", ([FromServices] IngestionQueue queue, DocumentFolderResolver folders) =>

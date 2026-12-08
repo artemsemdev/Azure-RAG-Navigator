@@ -8,6 +8,7 @@ using RAGNavigator.Application.Models;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
 using RAGNavigator.Knowledge.Observability;
+using Usage = RAGNavigator.Contracts.Usage;
 
 namespace RAGNavigator.Application.Services;
 
@@ -39,7 +40,11 @@ public sealed class BaselineRagPipeline
     public async Task<ChatResponse> AskAsync(
         string question,
         bool includeDebugInfo = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        (await ExecuteAsync(question, includeDebugInfo, cancellationToken)).Response;
+
+    public async Task<BaselineExecution> ExecuteAsync(
+        string question, bool includeDebugInfo = false, CancellationToken cancellationToken = default)
     {
         var totalStopwatch = Stopwatch.StartNew();
         using var activity = RagTelemetry.StartActivity("rag.query");
@@ -58,7 +63,9 @@ public sealed class BaselineRagPipeline
         {
             // Step 1: Generate embedding for the query
             var embeddingStopwatch = Stopwatch.StartNew();
-            var queryEmbedding = await _embeddingService.GenerateEmbeddingAsync(question, cancellationToken);
+            var (queryEmbedding, embeddingUsage) = _embeddingService is IUsageReportingEmbeddingService meteredEmbedding
+                ? await meteredEmbedding.EmbedQueryWithUsageAsync(question, cancellationToken)
+                : (await _embeddingService.GenerateEmbeddingAsync(question, cancellationToken), new Usage(0, 0, 1));
             embeddingStopwatch.Stop();
 
             // Step 2: Hybrid retrieval (keyword + vector) with semantic re-ranking
@@ -100,12 +107,13 @@ public sealed class BaselineRagPipeline
                 activity?.SetTag("rag.no_context", true);
                 activity?.SetStatus(ActivityStatusCode.Ok);
 
-                return new ChatResponse
+                var abstention = new ChatResponse
                 {
                     Answer = PromptBuilder.InsufficientContextAnswer,
                     Citations = [],
-                    Debug = includeDebugInfo ? BuildDebugInfo(relevantResults, emptyPrompt) : null
+                    Debug = includeDebugInfo ? BuildDebugInfo(relevantResults, emptyPrompt) : null,
                 };
+                return new BaselineExecution(abstention, results, relevantResults, embeddingUsage);
             }
 
             // Step 3: Build grounded prompt
@@ -113,10 +121,9 @@ public sealed class BaselineRagPipeline
 
             // Step 4: Generate answer
             var llmStopwatch = Stopwatch.StartNew();
-            var answer = await _chatService.GenerateAnswerAsync(
-                PromptBuilder.SystemPrompt,
-                userPrompt,
-                cancellationToken);
+            var (answer, chatUsage) = _chatService is IUsageReportingChatService meteredChat
+                ? await meteredChat.GenerateWithUsageAsync(PromptBuilder.SystemPrompt, userPrompt, cancellationToken)
+                : (await _chatService.GenerateAnswerAsync(PromptBuilder.SystemPrompt, userPrompt, cancellationToken), new Usage(0, 0, 1));
             llmStopwatch.Stop();
 
             // Step 5: Extract citations
@@ -146,7 +153,14 @@ public sealed class BaselineRagPipeline
                 Debug = includeDebugInfo ? BuildDebugInfo(relevantResults, userPrompt) : null
             };
 
-            return response;
+            var usage = new Usage(
+                embeddingUsage.InputTokens + chatUsage.InputTokens,
+                embeddingUsage.OutputTokens + chatUsage.OutputTokens,
+                embeddingUsage.ModelCalls + chatUsage.ModelCalls,
+                CachedInputTokens: embeddingUsage.CachedInputTokens is null && chatUsage.CachedInputTokens is null
+                    ? null
+                    : embeddingUsage.CachedInputTokens.GetValueOrDefault() + chatUsage.CachedInputTokens.GetValueOrDefault());
+            return new BaselineExecution(response, results, relevantResults, usage);
         }
         catch (Exception ex)
         {
