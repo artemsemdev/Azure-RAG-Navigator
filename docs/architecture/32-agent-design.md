@@ -43,3 +43,16 @@ the surviving evidence. The graph regenerates once after a failed verification
 when evidence was cited or an invalid citation was attempted. The additive
 `verification` field records the verdict, unsupported claims, invalid citation
 count and low confidence when the second verification fails.
+
+## Routing
+
+The route node uses a bounded classifier and a fast path for suspicious
+instruction overrides. A knowledge question continues to retrieval. Greetings
+receive a short scope reminder, and out-of-scope or suspicious queries stop
+before a tool call. Explicit request filters take precedence over classifier
+hints. Router telemetry records the decision category and omits the input text.
+
+The checked-in local routing evaluation contains 24 labeled questions. The
+Qwen3 4B classifier and deterministic guards matched 19 labels (79%) in
+the recorded run. Most mismatches were unrelated questions sent to
+retrieval. The retrieval and citation checks still constrain their answers.

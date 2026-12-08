@@ -18,6 +18,7 @@ class AgentState(TypedDict, total=False):
     attempts: int
     relevant_count: int
     route: Route1
+    intent: str
     usage: Usage
     invalid_citations: int
     verify_attempts: int
