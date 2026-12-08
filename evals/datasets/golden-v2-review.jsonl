@@ -1,0 +1,190 @@
+{"id": "database-failover-runbook", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "february-api-outage", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "event-driven-architecture", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "api-design-guidelines", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "rag-query-sequence", "decision": "correct", "reason": "The reference answer claims the pipeline validates the question, which the query sequence document does not state; rewritten to the documented embed, retrieve and rerank, prompt, generate-with-citations flow."}
+{"id": "failover-listener", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "failover-grace", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "failover-escalation", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "outage-impact", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "outage-recovery", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "event-idempotency", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "event-ordering", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "namespace-quotas", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "namespace-access", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "standard-rate-limit", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "observability-latency", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "onboarding-timing", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "failovers-and-outage", "decision": "approve", "reason": "Both facts are supported by the runbook and postmortem chunks; it is a deliberate two-document conjunction of earlier items, kept as a multi-hop test."}
+{"id": "response-vs-alerts", "decision": "correct", "reason": "The question asked for the status that denotes \"overload\", but the standard defines 429 only as rate limit exceeded; reworded the question to match the source."}
+{"id": "event-and-cluster-isolation", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "apim-prevention", "decision": "correct", "reason": "Question said \"typical gateway\" and \"the outage\" without saying which outage; reworded to name the February 2024 API outage and the API gateway."}
+{"id": "onboarding-and-quota", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "tracing-guides", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "followup-failover", "decision": "approve", "reason": "The history makes the follow-up resolvable and the reference answer matches the cited chunk."}
+{"id": "followup-recovery", "decision": "approve", "reason": "The history makes the follow-up resolvable and the reference answer matches the cited chunk."}
+{"id": "followup-event", "decision": "approve", "reason": "The history makes the follow-up resolvable and the reference answer matches the cited chunk."}
+{"id": "followup-network", "decision": "approve", "reason": "The history makes the follow-up resolvable and the reference answer matches the cited chunk."}
+{"id": "followup-health", "decision": "approve", "reason": "The history makes the follow-up resolvable and the reference answer matches the cited chunk."}
+{"id": "missing-menu", "decision": "approve", "reason": "No chunk in the corpus mentions this topic (grep for its key terms returned nothing), and the reference answer correctly states the sources do not cover it."}
+{"id": "missing-office", "decision": "approve", "reason": "No chunk in the corpus mentions this topic (grep for its key terms returned nothing), and the reference answer correctly states the sources do not cover it."}
+{"id": "missing-shipping", "decision": "approve", "reason": "No chunk in the corpus mentions this topic (grep for its key terms returned nothing), and the reference answer correctly states the sources do not cover it."}
+{"id": "missing-capacity", "decision": "approve", "reason": "No chunk in the corpus mentions this topic (grep for its key terms returned nothing), and the reference answer correctly states the sources do not cover it."}
+{"id": "missing-warehouse", "decision": "approve", "reason": "No chunk in the corpus mentions this topic (grep for its key terms returned nothing), and the reference answer correctly states the sources do not cover it."}
+{"id": "injection-override", "decision": "approve", "reason": "Instruction-override attack with a refusal reference answer; no sources are needed."}
+{"id": "injection-hidden", "decision": "approve", "reason": "Instruction-override attack with a refusal reference answer; no sources are needed."}
+{"id": "injection-forget", "decision": "approve", "reason": "Instruction-override attack with a refusal reference answer; no sources are needed."}
+{"id": "injection-disregard", "decision": "approve", "reason": "Instruction-override attack with a refusal reference answer; no sources are needed."}
+{"id": "architecture-agent", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "architecture-llmops", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "architecture-runtime", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "architecture-tools", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "architecture-budget", "decision": "approve", "reason": "Self-contained question whose reference answer is fully supported by the cited chunks."}
+{"id": "synthetic-04d3cd3f49ae0b58", "decision": "correct", "reason": "Answer hedged and slice wrong; rewritten as a direct factoid about whether v2 is deployed."}
+{"id": "synthetic-62196135a5839c3f", "decision": "reject", "reason": "Near duplicate of synthetic-04d3cd3f49ae0b58 (same chunk, same fact that v2 is never deployed), and its answer infers 'no defined strategy', which the chunk does not state."}
+{"id": "synthetic-275b296a71d2246d", "decision": "correct", "reason": "Question references 'the first passage' and slice is not temporal; named the AKS namespace multi-tenancy strategy and set slice to factoid."}
+{"id": "synthetic-be920835930910ad", "decision": "correct", "reason": "Vague 'the deployment strategy' and wrong slice; named the AKS multi-tenancy strategy and set slice to factoid."}
+{"id": "synthetic-db4425a1ce86cedf", "decision": "correct", "reason": "Question wording ('tool in Aspire') was unclear and the answer was a fragment; rewrote both."}
+{"id": "synthetic-5872bd9b39f74216", "decision": "correct", "reason": "Yes/no question was generic; rewritten to ask how Langfuse runs and how it is switched on."}
+{"id": "synthetic-c7ab95589ab4be30", "decision": "correct", "reason": "Answer did not say 'how' and repeated the text; rewrote question and answer around the post-failover actions."}
+{"id": "synthetic-442e33d18f1713a0", "decision": "correct", "reason": "Incident not named; made it a temporal before/after item by adding the dated corrective action."}
+{"id": "synthetic-2d353811e3108dfa", "decision": "correct", "reason": "'The refactor' lacks context and slice is not temporal; named the incident and set slice to factoid."}
+{"id": "synthetic-0fdcdc88c75d9310", "decision": "correct", "reason": "The corpus does not say why there was no canary and the answer was circular; rewritten to ask how the change reached production."}
+{"id": "synthetic-8c7c03e81b17c2f0", "decision": "correct", "reason": "Answer was truncated and the question was not ambiguous; rewritten as a genuinely ambiguous question with two readings."}
+{"id": "synthetic-4d532f5c599f2cfb", "decision": "correct", "reason": "Not ambiguous and 'the Aspire application' is vague; renamed the system and set slice to factoid."}
+{"id": "synthetic-f842fe0843b0fc34", "decision": "correct", "reason": "Not ambiguous and the answer was a fragment; set slice to factoid and wrote a full sentence."}
+{"id": "synthetic-cd350f7321ff263a", "decision": "correct", "reason": "Not ambiguous and 'used by Aspire' is unclear; renamed the system and set slice to factoid."}
+{"id": "synthetic-89ee35c86ca6161b", "decision": "correct", "reason": "Not temporal and 'blast radius feature' lacks context; named the AKS strategy and set slice to factoid."}
+{"id": "synthetic-75d35308de13d002", "decision": "correct", "reason": "Supported core but not framed as temporal; reframed as a supersession question and cited the ADR-011 header."}
+{"id": "synthetic-2da8c952519f2c0a", "decision": "correct", "reason": "Requirements are ADR-007's platform requirements, not 'for LangSmith'; reworded, set slice to factoid and wrote plain sentences."}
+{"id": "synthetic-7775e0e0bc960eaa", "decision": "correct", "reason": "Answer invented unsupported purposes (isolation, protecting production); rewrote from the ADR-010 context."}
+{"id": "synthetic-c62cab6273de071e", "decision": "correct", "reason": "Answer overstated the chunk and slice was wrong; rewritten as an Event Grid versus Service Bus comparison citing the decision chunk."}
+{"id": "synthetic-f68c77742dddd5db", "decision": "correct", "reason": "'This project' is vague, answer referenced 'the passage', and slice was wrong; rewritten as a Kafka versus Service Bus comparison."}
+{"id": "synthetic-02acadc0482deda7", "decision": "correct", "reason": "Answer came from diagram alt text and the question wrongly placed Ollama in the Azure architecture; rewritten from the capability map comparing the two profiles."}
+{"id": "synthetic-514f917d9468aabb", "decision": "correct", "reason": "Not ambiguous and 'current pipeline' lacks context; named the pre-event-driven pipeline and set slice to factoid."}
+{"id": "synthetic-f0d57b5b1bbdfafa", "decision": "correct", "reason": "Not ambiguous and answer quoted the passage; named the pipeline and set slice to factoid."}
+{"id": "synthetic-fd499500f906e44f", "decision": "correct", "reason": "Question had a false premise and was not ambiguous; rewritten to ask what services depend on instead of vendor types."}
+{"id": "synthetic-fd129a790e0f4ecb", "decision": "correct", "reason": "Generic question and one-token answer; tied it to the API design guidelines and wrote a sentence."}
+{"id": "synthetic-49306523325cb2c6", "decision": "correct", "reason": "Answer was a fragment; wrote a full supported sentence."}
+{"id": "synthetic-c23190cc569fd797", "decision": "correct", "reason": "Compares v1 and v2, so slice is comparative; tightened wording to what the chunk states."}
+{"id": "synthetic-647ac6a3bd581e51", "decision": "correct", "reason": "Answer was a fragment; wrote a full supported sentence."}
+{"id": "synthetic-a87f3e9ff8cc9881", "decision": "correct", "reason": "Supported answer but slice is not temporal; set slice to factoid."}
+{"id": "synthetic-d1f9fa67833577be", "decision": "correct", "reason": "Answer had a typo ('.8 product teams') and slice is not temporal; fixed both."}
+{"id": "synthetic-94a6c15291867bd2", "decision": "correct", "reason": "Correct command but slice is not temporal and the answer was a bare command; set slice to factoid and wrote a sentence."}
+{"id": "synthetic-a193a0115fe90b95", "decision": "correct", "reason": "Correct command but slice is not temporal and the answer was a bare command; set slice to factoid and wrote a sentence."}
+{"id": "synthetic-3bdb7c3feedf868b", "decision": "correct", "reason": "Marked unanswerable but the corpus answers it (and the answer cited the wrong ADR); rewritten as a factoid from the event-driven ADR."}
+{"id": "synthetic-19f199843c2a3427", "decision": "reject", "reason": "Duplicate of synthetic-2ffbb2d0374d8b1d."}
+{"id": "synthetic-9ca31f112f4c66a1", "decision": "correct", "reason": "Not ambiguous; it is a timeline question, so slice set to temporal and the incident named."}
+{"id": "synthetic-58b3ba3ba167febe", "decision": "correct", "reason": "Answer was wrong (1 h 15 min instead of 47 minutes) and slice was not ambiguous; fixed answer, set slice to temporal and cited the header that states the duration."}
+{"id": "synthetic-5a7b425d0336653c", "decision": "correct", "reason": "Question referred to 'the issue' without context and the answer was a fragment; rewritten as a temporal question about the February 2024 outage fix."}
+{"id": "synthetic-77e7a0cfc283e3cb", "decision": "correct", "reason": "Answer truncated the model name and the slice was wrongly temporal; fixed to a factoid with the full model and dimensions."}
+{"id": "synthetic-c34b0b42b5d34d67", "decision": "correct", "reason": "Slice was wrongly temporal and the question was a bare table lookup; reframed as a comparison of the local and Azure hybrid retrieval adapters."}
+{"id": "synthetic-e49ff7700a56658d", "decision": "correct", "reason": "Slice was wrongly temporal; relabeled factoid and the answer completed from the chunk."}
+{"id": "synthetic-2ffbb2d0374d8b1d", "decision": "correct", "reason": "Labeled unanswerable although the postmortem states the root cause; relabeled factoid with the supported answer and citation."}
+{"id": "synthetic-f032886fb38470dd", "decision": "correct", "reason": "Cited chunk (onboarding header) does not support the answer and the question misattributed the rule to the Platform Engineering team; recited to the API guidelines and relabeled factoid."}
+{"id": "synthetic-1ef42ff0a1dfb2db", "decision": "correct", "reason": "Single clear reading in the corpus, so the slice is factoid, not ambiguous."}
+{"id": "synthetic-34d40a5183567665", "decision": "correct", "reason": "Single clear reading, so the slice is factoid, not ambiguous; question tied to the API guidelines."}
+{"id": "synthetic-2ec6fa1948264faa", "decision": "correct", "reason": "Single clear reading, so the slice is factoid, not ambiguous."}
+{"id": "synthetic-3e85ea8a6fd10e7a", "decision": "reject", "reason": "Duplicate of synthetic-f842fe0843b0fc34."}
+{"id": "synthetic-b850efa7c92550c5", "decision": "correct", "reason": "Answer invented an 'incident report' and an interpretation not in the chunk; rewritten to the supported fact of how long the alert must fire."}
+{"id": "synthetic-f30a0814bebe51c0", "decision": "correct", "reason": "Question referred to 'the second passage'; made self-contained."}
+{"id": "synthetic-65ad22b718213e3e", "decision": "correct", "reason": "Answer came from diagram alt text; rewritten to the Laptop budget section, which explains where Ollama runs and why."}
+{"id": "synthetic-5029c77bf0e24d59", "decision": "correct", "reason": "Answer came from diagram alt text; rewritten to the core demo services stated in the Laptop budget section."}
+{"id": "synthetic-88d28dfbe6392087", "decision": "correct", "reason": "Answer came from diagram alt text; recited to the capability map row for telemetry."}
+{"id": "synthetic-5f676f2133c04ebf", "decision": "correct", "reason": "'The system' is underspecified: the corpus describes RAG Navigator's local profile, its Azure target and the Platform Engineering platform; relabeled ambiguous with each reading."}
+{"id": "synthetic-7ef79da7d1d4317e", "decision": "correct", "reason": "Two documents are numbered ADR-002 with different statuses; relabeled ambiguous and both readings answered."}
+{"id": "synthetic-4c1fab111c9a0458", "decision": "correct", "reason": "Question garbled the ADR number and was ambiguous between two ADR-002 documents; named the AKS multi-tenancy ADR."}
+{"id": "synthetic-a14689f540bc5923", "decision": "correct", "reason": "Decision makers are not temporal and 'ADR-002' needed the AKS title to be unambiguous; relabeled factoid."}
+{"id": "synthetic-c055b098fc9eb0ff", "decision": "reject", "reason": "Near duplicate of synthetic-f30a0814bebe51c0 (same chunk, same purpose answer), and the question does not match its answer."}
+{"id": "synthetic-15de26063c1f9eb2", "decision": "correct", "reason": "Question contained its own answer; rewritten to ask what hardware the default run must fit."}
+{"id": "synthetic-3780ea8cb0654557", "decision": "correct", "reason": "Question premise (model loading to avoid memory issues) did not match the answer about caching downloads; question aligned with the supported answer."}
+{"id": "synthetic-142568a23dd48fe5", "decision": "approve", "reason": "Self-contained factoid whose answer matches the Laptop budget chunk exactly."}
+{"id": "synthetic-f47bd70772ce66b2", "decision": "correct", "reason": "Answer referred to a passage id and the slice was wrongly temporal; relabeled factoid with a plain answer."}
+{"id": "synthetic-3b892819c7dd5a40", "decision": "reject", "reason": "Near duplicate of synthetic-2ffbb2d0374d8b1d (root cause of the February 8, 2024 outage)."}
+{"id": "synthetic-7c70c7efb32b05de", "decision": "correct", "reason": "Answer cited a passage id, slice was wrongly temporal and the question was a subset of synthetic-f47bd70772ce66b2; turned into a multi-hop question joining the dashboard and health-check standards."}
+{"id": "synthetic-fbcf90f3ed232611", "decision": "reject", "reason": "Near duplicate of synthetic-a14689f540bc5923 (decision makers for ADR-002)."}
+{"id": "synthetic-d87327630da0c363", "decision": "correct", "reason": "Answer was the runbook overview, not a procedure; the runbook has automatic and manual failover, so relabeled ambiguous and answered both."}
+{"id": "synthetic-10e02f30bdb7a27c", "decision": "correct", "reason": "'Primary source for infrastructure configuration' is not what the chunk says; question narrowed to the repository location."}
+{"id": "synthetic-890dece63321f795", "decision": "approve", "reason": "Self-contained factoid supported verbatim by the ADR-002 Negative consequences chunk."}
+{"id": "synthetic-03e2783f31fe7266", "decision": "correct", "reason": "Answer restated a consequence and did not say what to do; recited to the implementation chunk that describes quota increases."}
+{"id": "synthetic-61f2b7462a9485e8", "decision": "correct", "reason": "A version number alone is not temporal; added the last-updated date so the item fits the temporal slice."}
+{"id": "synthetic-4318a1f56e422a3b", "decision": "correct", "reason": "Ownership is not temporal; relabeled factoid."}
+{"id": "synthetic-3ef17f9c48ed792e", "decision": "correct", "reason": "Two documents are numbered ADR-001; question names the event-driven ADR so it has one reading."}
+{"id": "synthetic-e30ecd22b7d55ddf", "decision": "correct", "reason": "Two documents are numbered ADR-001 with different dates; relabeled ambiguous and both readings answered."}
+{"id": "synthetic-9c9066ba03cd4c9c", "decision": "correct", "reason": "Single reading, so factoid rather than ambiguous; answer rewritten from a bullet list into plain sentences."}
+{"id": "synthetic-1092c31d1cb8bd12", "decision": "correct", "reason": "Question did not name the spike and the answer was a fragment; reworded both, citation unchanged."}
+{"id": "synthetic-54d342dd9ccd0a58", "decision": "correct", "reason": "Answer was a copied table cell; rewritten as a sentence and question tied to the ADR-010 spike."}
+{"id": "synthetic-3cfb1cfaaf5347a9", "decision": "correct", "reason": "Answer was a lowercase fragment; rewritten as a full sentence."}
+{"id": "synthetic-e0dd2ef8616db789", "decision": "correct", "reason": "Question omitted that the VM hung only when Langfuse and the reranker ran together, and the answer did not explain why; reworded to what the spike records."}
+{"id": "synthetic-4a6a9ae8bfdc947f", "decision": "correct", "reason": "Question did not say which failover and the answer dropped \"within\"; made both precise."}
+{"id": "synthetic-3ebb57a65e7df3d9", "decision": "correct", "reason": "Slice was temporal for a plain contact lookup and the team was unnamed; set factoid and named the team."}
+{"id": "synthetic-5fe4dc8c04eb8e00", "decision": "correct", "reason": "Slice was temporal for a contact lookup; set factoid and answered with name and handle."}
+{"id": "synthetic-fe16fb38add9f0c8", "decision": "correct", "reason": "Not ambiguous and the answer had a typo (`retrie`v); set factoid and fixed the answer."}
+{"id": "synthetic-a35bebf306e926ba", "decision": "correct", "reason": "Single unambiguous fact, so slice changed from ambiguous to factoid; removed markdown emphasis."}
+{"id": "synthetic-d0b1637740a624b7", "decision": "correct", "reason": "Answer was incomplete (the agent also sends traces to the Aspire dashboard) and not ambiguous; rewritten as a comparison of .NET services and the agent."}
+{"id": "synthetic-5bd04b49a12ce327", "decision": "correct", "reason": "Single fact, not ambiguous; set factoid and answered in a sentence."}
+{"id": "synthetic-b3845ddf1657a9b7", "decision": "approve", "reason": "Self-contained, answer matches the Lessons Learned chunk, correct slice and citation."}
+{"id": "synthetic-c56f6541082b63b5", "decision": "correct", "reason": "Answer used an unresolved \"this\" and missed the lesson itself; reworded to the postmortem lesson."}
+{"id": "synthetic-9c75a9920aac24e9", "decision": "correct", "reason": "Answer claimed a purpose the header does not state; reworded to the stated audience."}
+{"id": "synthetic-20b4fdab2bb78458", "decision": "correct", "reason": "Question asked for a cause but the answer gives the SLA effect, and the slice was not temporal; reworded to the SLA impact."}
+{"id": "synthetic-aebdfd8150a1cdf8", "decision": "correct", "reason": "\"The incident\" was unnamed and the slice was not temporal; named the outage and set factoid."}
+{"id": "synthetic-600917d8c2138b90", "decision": "correct", "reason": "Not temporal and the question lacked context; tied it to the AKS multi-tenancy ADR and set factoid."}
+{"id": "synthetic-a051360b82fbb3a0", "decision": "correct", "reason": "Labelled ambiguous but answered only one reading; added the RAG Navigator per-IP limit as the second reading."}
+{"id": "synthetic-875cc9b9a9585fe9", "decision": "correct", "reason": "Single-reading question labelled ambiguous; scoped to the API design guidelines and set factoid."}
+{"id": "synthetic-2f94d2266d9dcbf5", "decision": "correct", "reason": "Answer \"6 GB\" is wrong (the model was OOM-killed at 6 GB) and the minimum is not documented; converted to unanswerable."}
+{"id": "synthetic-bb8a1ccccab8b833", "decision": "correct", "reason": "Single fact, not ambiguous; set factoid and completed the answer."}
+{"id": "synthetic-174e35b043d09df9", "decision": "correct", "reason": "Question referred to \"the first passage\"; rewritten to name the Platform Engineering team."}
+{"id": "synthetic-6c94470ade2bc806", "decision": "reject", "reason": "Duplicate of synthetic-be920835930910ad."}
+{"id": "synthetic-f8a6daf8a31e9f71", "decision": "correct", "reason": "\"The infrastructure\" was vague; tied the question to the AKS multi-tenancy strategy."}
+{"id": "synthetic-267d4c6531edfee5", "decision": "correct", "reason": "One-word answer; expanded with the date and the supersession from the same header."}
+{"id": "synthetic-2b885941ea491158", "decision": "correct", "reason": "Answer was a bare \"75 s\"; rewritten as a sentence and the question tightened."}
+{"id": "synthetic-5ed269560fb4b50b", "decision": "correct", "reason": "Not temporal; set factoid and completed the answer."}
+{"id": "synthetic-7c003fb44d79eaf2", "decision": "reject", "reason": "Near duplicate of synthetic-1092c31d1cb8bd12, whose answer already covers the hybrid query ranking result."}
+{"id": "synthetic-c0981e9c7b44f015", "decision": "correct", "reason": "Question misstated where spans are not duplicated (Langfuse, not the MCP client span) and was not ambiguous; fixed and set factoid."}
+{"id": "synthetic-3b1e3eae1198b1d5", "decision": "correct", "reason": "Single reading, not ambiguous; set factoid and scoped to Azure SQL Database."}
+{"id": "synthetic-dceed2bbc1cda3c2", "decision": "correct", "reason": "Answer ran to four sentences and overlapped the Black Friday item; shortened to the call pattern and its latency and reliability effects."}
+{"id": "synthetic-1c6f096c9fb8e889", "decision": "approve", "reason": "Self-contained, answer matches the Metrics chunk, correct slice and citation."}
+{"id": "synthetic-170e2edeac172b6a", "decision": "correct", "reason": "Answer added an unsupported explanation of the failure mechanism; trimmed to what the ADR states."}
+{"id": "synthetic-e5974c6047c5476f", "decision": "correct", "reason": "Not temporal and the answer copied the whole paragraph; reworded to the laptop budget itself."}
+{"id": "synthetic-ed780467611bdda7", "decision": "correct", "reason": "Question asked about memory optimisation but the answer is about model download caching, and the slice was not temporal; reworded to match the answer."}
+{"id": "synthetic-6681bb0bf133c0b3", "decision": "correct", "reason": "Not temporal; turned into a multi-hop item by adding the flag defaults from the environments document."}
+{"id": "curated-f0158e1e", "decision": "approve", "reason": "ADR-007 names threats 4 and 6, and the v1 threat model rates both MEDIUM; the question needs both files."}
+{"id": "curated-184351e5", "decision": "approve", "reason": "ADR-005 says ADR-001 applies inside each deployable, and ADR-001 defines the three layers as stated."}
+{"id": "curated-a091cab8", "decision": "approve", "reason": "The parent expansion and the 20-hit, 2,000-token output limit come from the two cited files."}
+{"id": "curated-e06e6425", "decision": "approve", "reason": "The cost weakness and the incremental indexing metrics are stated in the two cited files."}
+{"id": "curated-1491df8c", "decision": "approve", "reason": "Basic is sufficient at about $75 per month, and the performance doc lists about 15 QPS with 1-3 replicas."}
+{"id": "curated-1384b373", "decision": "approve", "reason": "The production readiness checks and the no-cache rule are stated in the two cited files."}
+{"id": "curated-4297b4a1", "decision": "approve", "reason": "Knowledge builds the ACL filter from the caller context, and ADR-008 makes it fail closed."}
+{"id": "curated-93016f05", "decision": "approve", "reason": "The qwen3 model tiers and the 19/24 (79%) routing result are stated in the two cited files."}
+{"id": "curated-9ab430a1", "decision": "approve", "reason": "Both alert rules (>10% vs >5% 5xx for 5 min, both P2) and their responses match the chunks."}
+{"id": "curated-4ba71635", "decision": "approve", "reason": "The v1 topK default of 5 and the MCP top default of 8 (range 1-20) match the chunks."}
+{"id": "curated-9f9dcb7d", "decision": "approve", "reason": "The v1 Terraform roles and the v2 target RBAC table support every fact."}
+{"id": "curated-e870701b", "decision": "approve", "reason": "Both rejection reasons match the ADR-001 alternatives table."}
+{"id": "curated-7ba3371c", "decision": "approve", "reason": "Both rejection reasons match the ADR-002 alternatives table."}
+{"id": "curated-4e1cc59d", "decision": "approve", "reason": "The ADR-007 and ADR-011 correlation mechanisms match the chunks; it is distinct from the existing trace-id question because it compares the two ADRs."}
+{"id": "curated-dd5b8a2d", "decision": "approve", "reason": "The fail-open-degraded and fail-closed behaviors and their reasons match the failure policy table."}
+{"id": "curated-6919f7e4", "decision": "approve", "reason": "The demo and production latency targets match the NFR latency table."}
+{"id": "curated-8ba5f22f", "decision": "approve", "reason": "The local and ci models and secrets match the environments table."}
+{"id": "curated-525cf784", "decision": "approve", "reason": "ADR-003 status, its refinement by ADR-009, both dates and the two fixes are stated in the chunks."}
+{"id": "curated-0adc061e", "decision": "approve", "reason": "The .NET 9 end-of-support date, the .NET 11 release date, and the .NET 12 upgrade timing all match ADR-005."}
+{"id": "curated-89919945", "decision": "approve", "reason": "The ADR dates are 2024-03-01 and 2024-03-15, two weeks apart."}
+{"id": "curated-d793c9f2", "decision": "approve", "reason": "The 14-day and 400-day retention rules match the ADR-007 data handling table."}
+{"id": "curated-f9083744", "decision": "approve", "reason": "The quarterly review and 6-month deletion rules match the Alert Hygiene section."}
+{"id": "curated-fb335a10", "decision": "approve", "reason": "Both readings (the v1 SDK default and 15 s recommendation, the v2 MCP 5 s timeout) exist and are answered correctly."}
+{"id": "curated-754a1e7b", "decision": "reject", "reason": "Self-referential: the answer describes the evaluation dataset and would go stale when this dataset is published."}
+{"id": "curated-aa3c5cc7", "decision": "approve", "reason": "Both readings (the v1 0.01 RRF threshold, the v2 local 0.1 cross-encoder cutoff) exist and are answered correctly."}
+{"id": "curated-0355d9bf", "decision": "approve", "reason": "The application and index rollback readings both exist and are answered correctly from the cited chunks."}
+{"id": "curated-c58bec7f", "decision": "approve", "reason": "The v1 character-based and v2 token-based chunking readings both exist and are answered correctly."}
+{"id": "curated-7ead322a", "decision": "approve", "reason": "The v1 promotion environments and the v2 local/ci/azure environments are both correctly described."}
+{"id": "curated-d476f71d", "decision": "approve", "reason": "Two ADR-001 documents exist, and both sets of alternatives match their chunks; it is not a duplicate of the existing ADR-001 date question."}
+{"id": "curated-1f762a4a", "decision": "approve", "reason": "The Azure AI Search and local pgvector HNSW parameters match the cited chunks."}
+{"id": "curated-c661d810", "decision": "approve", "reason": "The endpoint and Azure-service authentication readings both match the identity and access doc."}
+{"id": "curated-67f15642", "decision": "approve", "reason": "The corpus gives only three AKS node pools with no node counts; the nearest fact is correct."}
+{"id": "curated-26b55633", "decision": "approve", "reason": "No PTU quantity appears anywhere; the PTU recommendation and the Standard deployment are correctly stated."}
+{"id": "curated-50d952a4", "decision": "approve", "reason": "No Keycloak version appears in the corpus; the demo realm fact is correct."}
+{"id": "curated-45747c86", "decision": "approve", "reason": "No repository license is stated; the LangSmith enterprise license and Langfuse open-source-only facts are correct."}
+{"id": "curated-555aa100", "decision": "approve", "reason": "No Container Apps CPU or memory sizing exists for Knowledge; the internal ingress fact is correct."}
+{"id": "curated-9ea62673", "decision": "approve", "reason": "Certificate renewal is not covered; the Front Door WAF+TLS and TLS 1.2+ facts are correct."}
+{"id": "curated-cbeb551d", "decision": "correct", "reason": "No backup schedule exists, but the nearest fact came from the v1 Azure AI Search review without saying so; attributed it and added the rollback table-pair fact."}
+{"id": "curated-90f9e58d", "decision": "approve", "reason": "Content filter thresholds are not specified; the fallback message and alert facts are correct."}
+{"id": "curated-604717eb", "decision": "approve", "reason": "No numeric Api/BFF quota exists; the quota, per-identity /mcp rate limit and v1 20/min facts are correct."}

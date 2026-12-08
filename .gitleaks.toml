@@ -1,0 +1,8 @@
+# Default gitleaks rules plus one narrow exception.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Corpus document file names, such as 30-environments-and-secrets.md, cited by evaluation datasets"
+regexTarget = "secret"
+regexes = ['''^\d{2}-[a-z0-9-]+\.md$''']

@@ -14,6 +14,14 @@ from langfuse import Langfuse
 ROOT = Path(__file__).resolve().parents[1]
 DATASETS = ROOT / "evals" / "datasets"
 NAME = "rag-navigator-golden-v1"
+# Fields the v2 review adds to v1 examples without changing them.
+REVIEW_FIELDS = {
+    "review_status",
+    "reviewer",
+    "slice",
+    "source_chunk_ids",
+    "source_sections",
+}
 
 
 def load_examples() -> list[dict]:
@@ -69,12 +77,10 @@ def load_reviewed_examples(path: Path) -> list[dict]:
             raise ValueError(f"Invalid or repeated reviewed item {identifier}")
         seen.add(identifier)
         if row.get("review_status") != "approved" or not row.get("reviewer"):
-            raise ValueError(f"Example {identifier} is missing human review provenance")
+            raise ValueError(f"Example {identifier} is missing review provenance")
         if identifier in originals:
             original_fields = {
-                key: value
-                for key, value in row.items()
-                if key not in {"review_status", "reviewer"}
+                key: value for key, value in row.items() if key not in REVIEW_FIELDS
             }
             if original_fields != originals[identifier]:
                 raise ValueError(
@@ -125,6 +131,7 @@ def sync(examples: list[dict], dataset: str = NAME) -> None:
                 "git_sha": git_sha,
                 "split": row["split"],
                 "category": row["category"],
+                "slice": row.get("slice", row["category"]),
                 **{
                     key: row[key]
                     for key in ("review_status", "reviewer", "generation")
