@@ -11,6 +11,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 from rag_agent.settings import Settings
+from rag_agent.tools.knowledge import KnowledgeTools
 
 
 class JsonFormatter(logging.Formatter):
@@ -41,7 +42,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if config.knowledge_endpoint is not None:
+            app.state.knowledge = await KnowledgeTools.connect(config)
+
         logger = logging.getLogger("rag_agent")
         handler = logging.StreamHandler()
         handler.setFormatter(JsonFormatter())
