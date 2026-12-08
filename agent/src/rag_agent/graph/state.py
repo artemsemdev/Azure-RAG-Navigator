@@ -1,0 +1,20 @@
+from typing import Annotated, TypedDict
+
+from langchain_core.messages import AnyMessage
+from langgraph.graph.message import add_messages  # pyright: ignore[reportMissingTypeStubs]
+
+from rag_agent.api.contracts import ChunkHit, Citation, Filters, Route1, Usage
+
+
+class AgentState(TypedDict, total=False):
+    messages: Annotated[list[AnyMessage], add_messages]
+    question: str
+    rewritten_query: str
+    filters: Filters
+    retrieved_chunks: list[ChunkHit]
+    graded_chunks: list[ChunkHit]
+    answer: str
+    citations: list[Citation]
+    attempts: int
+    route: Route1
+    usage: Usage
