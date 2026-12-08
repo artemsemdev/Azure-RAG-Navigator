@@ -53,7 +53,7 @@ internal static class KnowledgeTools
         var backend = services.GetRequiredService<IRetrievalBackend>();
 
         var embedding = await embeddings.GenerateEmbeddingAsync(embeddingText, token);
-        var page = await backend.RetrieveAsync(new RetrievalQuery(query, embedding, input.Top ?? 8)
+        var page = await backend.RetrieveAsync(new RetrievalQuery(query, embedding, input.MetadataTop ?? input.Top ?? 8)
         {
             DocTypes = RetrievalContractMapping.ExpandContractDocTypes(input.Filters?.DocTypes),
             SourceIds = input.Filters?.SourceIds ?? [],
@@ -63,9 +63,11 @@ internal static class KnowledgeTools
             (services.GetRequiredService<IConfiguration>()["RAGNAV_MODE"] == "offline"
                 ? "offline-bm25.md-sections-v1"
                 : PostgresEmbeddingProfile.Default.Id);
-        return new SearchKnowledgeBaseOutput(page.Results.Select(hit =>
-            hit.ToChunkHit(hit.Chunk.DocType, RetrievalContractMapping.GetSectionPath(hit.Chunk)))
-            .ToArray(), indexVersion, page.CandidateCount);
+        var hits = page.Results.Select(hit =>
+            hit.ToChunkHit(hit.Chunk.DocType, RetrievalContractMapping.GetSectionPath(hit.Chunk)));
+        if (input.MetadataTop is not null)
+            hits = hits.Select(hit => hit with { Content = string.Empty, Caption = null });
+        return new SearchKnowledgeBaseOutput(hits.ToArray(), indexVersion, page.CandidateCount);
     }
 
     private static async Task<ListDocumentsOutput?> ListAsync(
