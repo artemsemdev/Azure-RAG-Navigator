@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 import pytest
+from langchain_ollama import ChatOllama
 from pydantic import AnyHttpUrl, ValidationError
 
 from rag_agent.models import create_models
@@ -49,7 +50,8 @@ def test_azure_models_use_managed_identity() -> None:
 
 def test_local_models_pin_the_context_window() -> None:
     tiers = create_models(Settings(ragnav_mode="local", model_context_window=24576))
-    assert tiers.reasoning.num_ctx == 24576
-    assert tiers.fast.num_ctx == 24576
+    for tier in (tiers.reasoning, tiers.fast):
+        assert isinstance(tier, ChatOllama)
+        assert tier.num_ctx == 24576
     with pytest.raises(ValidationError, match="MODEL_CONTEXT_WINDOW"):
         Settings(ragnav_mode="local", agent_context_budget=20000)
