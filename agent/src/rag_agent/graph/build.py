@@ -9,6 +9,7 @@ from rag_agent.nodes.corrective import grade_node, rewrite_node
 from rag_agent.nodes.finalize import finalize
 from rag_agent.nodes.generate import generate_node
 from rag_agent.nodes.retrieve import SearchKnowledge, retrieve_node
+from rag_agent.nodes.route import route_node
 from rag_agent.nodes.verify import verify_node
 
 
@@ -35,6 +36,7 @@ def build_agent_graph(
     *,
     min_relevant: int = 1,
     max_attempts: int = 2,
+    route_queries: bool = False,
 ) -> CompiledStateGraph[AgentState, None, AgentState, AgentState]:
     search = retrieve_node(knowledge)
     answer = generate_node(reasoning)
@@ -49,7 +51,20 @@ def build_agent_graph(
     graph.add_node("retrieve", retrieve, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
     graph.add_node("generate", generate, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
     graph.add_node("finalize", finalize, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
-    graph.add_edge(START, "retrieve")
+    if fast is not None and route_queries:
+        classify = route_node(fast)
+
+        async def route(state: AgentState) -> AgentState:
+            return await classify(state)
+
+        def after_route(state: AgentState) -> Literal["retrieve", "finalize"]:
+            return "retrieve" if state.get("intent") == "knowledge_question" else "finalize"
+
+        graph.add_node("route", route, input_schema=AgentState)  # pyright: ignore[reportUnknownMemberType]
+        graph.add_edge(START, "route")
+        graph.add_conditional_edges("route", after_route)
+    else:
+        graph.add_edge(START, "retrieve")
     if fast is None:
         graph.add_edge("retrieve", "generate")
         graph.add_edge("generate", "finalize")
