@@ -17,10 +17,13 @@ def main() -> None:
     for line in sys.stdin:
         entry = json.loads(line)
         event = entry.get("security.event")
-        if event not in thresholds:
+        if not isinstance(event, str) or event not in thresholds:
             continue
         subject = entry.get("security.subject_hash", "")
-        subject_hash = subject if isinstance(subject, str) and len(subject) == 64 else ""
+        valid_hash = isinstance(subject, str) and len(subject) == 64 and all(
+            digit in "0123456789abcdef" for digit in subject
+        )
+        subject_hash = subject if valid_hash else ""
         counts[event, subject_hash] += 1
 
     violations = 0
