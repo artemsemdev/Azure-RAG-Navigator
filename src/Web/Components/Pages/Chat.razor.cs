@@ -86,7 +86,7 @@ public partial class Chat : IAsyncDisposable
                 Messages.AddRange(history.Select(item => new ChatMessage(item.Role, item.Content)
                 {
                     RunId = item.RunId,
-                    Html = item.Role == "assistant" ? AnswerMarkdown.Render(item.Content) : null,
+                    Html = item.Role == "assistant" ? AnswerMarkdown.Render(item.Content, item.Citations) : null,
                     Citations = item.Citations ?? []
                 }));
         }
@@ -220,11 +220,11 @@ public partial class Chat : IAsyncDisposable
             case "run.completed":
                 message.Completed = true;
                 message.Text = data.GetProperty("answer").GetString() ?? "";
-                message.Html = AnswerMarkdown.Render(message.Text);
                 message.DurationMs = data.TryGetProperty("durationMs", out var duration) ? duration.GetInt32() : null;
                 var usage = data.GetProperty("usage");
                 message.Tokens = usage.GetProperty("inputTokens").GetInt32() + usage.GetProperty("outputTokens").GetInt32();
                 message.Citations = data.GetProperty("citations").Deserialize<Citation[]>(JsonSerializerOptions.Web) ?? [];
+                message.Html = AnswerMarkdown.Render(message.Text, message.Citations);
                 if (InspectEnabled)
                     message.Result = data.Deserialize<RunResult>(JsonSerializerOptions.Web);
                 if (data.TryGetProperty("disposition", out var disposition) && disposition.GetString() == "insufficient_context")

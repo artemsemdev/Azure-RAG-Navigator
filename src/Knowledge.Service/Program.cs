@@ -61,6 +61,7 @@ public static partial class Program
         app.UseAuthorization();
         app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp"), branch =>
             branch.Use(LocalMcpAuthentication.LimitRequestAsync));
+        app.MapSourceLibrary(offline);
         if (offline)
         {
             app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp") && !IsLoopback(context), branch =>
@@ -121,7 +122,7 @@ public static partial class Program
     [LoggerMessage(Level = LogLevel.Information, Message = "Published Knowledge index version {IndexVersion}")]
     private static partial void LogPublishedIndex(ILogger logger, int indexVersion);
 
-    private static bool IsLoopback(HttpContext context)
+    internal static bool IsLoopback(HttpContext context)
     {
         if (context.Connection.RemoteIpAddress is { } remote && !IPAddress.IsLoopback(remote))
             return false;

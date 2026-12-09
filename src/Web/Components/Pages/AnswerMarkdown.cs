@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
+using RAGNavigator.Contracts;
 using Markdig;
 using Markdig.Renderers;
 using Markdig.Syntax;
@@ -6,11 +8,11 @@ using Markdig.Syntax.Inlines;
 
 namespace RAGNavigator.Web.Components.Pages;
 
-internal static class AnswerMarkdown
+internal static partial class AnswerMarkdown
 {
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UsePipeTables().DisableHtml().Build();
 
-    public static string Render(string text)
+    public static string Render(string text, IReadOnlyList<Citation>? citations = null)
     {
         var document = Markdown.Parse(text, Pipeline);
         foreach (var link in document.Descendants<LinkInline>().ToList())
@@ -28,12 +30,39 @@ internal static class AnswerMarkdown
         foreach (var link in document.Descendants<AutolinkInline>().ToList())
             if (HttpAddress(link.Url) is null)
                 link.ReplaceBy(new LiteralInline(link.Url));
+        if (citations is { Count: > 0 })
+            LinkCitations(document, citations);
         using var output = new StringWriter(CultureInfo.InvariantCulture);
         var renderer = new HtmlRenderer(output);
         Pipeline.Setup(renderer);
         renderer.Render(document);
         return output.ToString();
     }
+
+    private static void LinkCitations(MarkdownDocument document, IReadOnlyList<Citation> citations)
+    {
+        var byMarker = citations.ToDictionary(citation => citation.Marker);
+        foreach (var literal in document.Descendants<LiteralInline>().Where(item => item.Parent is not LinkInline).ToList())
+        {
+            var text = literal.Content.ToString();
+            var cursor = 0;
+            foreach (Match match in Marker().Matches(text))
+            {
+                if (!int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var number) || !byMarker.TryGetValue(number, out var citation))
+                    continue;
+                literal.InsertBefore(new LiteralInline(text[cursor..match.Index]));
+                var link = new LinkInline($"/Sources/{Uri.EscapeDataString(citation.SourceId)}?chunk={Uri.EscapeDataString(citation.ChunkId)}", citation.Title ?? citation.FileName);
+                link.AppendChild(new LiteralInline(match.Value));
+                literal.InsertBefore(link);
+                cursor = match.Index + match.Length;
+            }
+            if (cursor > 0)
+                literal.ReplaceBy(new LiteralInline(text[cursor..]));
+        }
+    }
+
+    [GeneratedRegex(@"\[([1-9][0-9]?)\]")]
+    private static partial Regex Marker();
 
     private static Uri? HttpAddress(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var address) && address.Scheme is "https" or "http" ? address : null;

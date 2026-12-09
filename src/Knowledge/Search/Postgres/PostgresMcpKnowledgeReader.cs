@@ -58,7 +58,7 @@ public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IM
     }
 
     public async Task<ListDocumentsOutput> ListPublicDocumentsAsync(
-        IReadOnlyList<string> docTypes, int limit, string afterSourceId, CancellationToken cancellationToken)
+        IReadOnlyList<string> docTypes, int limit, string afterSourceId, CancellationToken cancellationToken, string? query = null)
     {
         ArgumentNullException.ThrowIfNull(docTypes);
         await using var command = dataSource.CreateCommand("""
@@ -67,10 +67,12 @@ public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IM
             FROM chunk
             WHERE acl_groups = '{}' AND source_id > @after
               AND (cardinality(@doc_types) = 0 OR doc_type = ANY(@doc_types))
+              AND (@query = '' OR strpos(lower(title), lower(@query)) > 0 OR strpos(lower(file_name), lower(@query)) > 0)
             GROUP BY source_id ORDER BY source_id LIMIT @limit
             """);
         command.Parameters.AddWithValue("doc_types", docTypes.ToArray());
         command.Parameters.AddWithValue("after", afterSourceId);
+        command.Parameters.AddWithValue("query", query ?? string.Empty);
         command.Parameters.AddWithValue("limit", limit + 1);
         var documents = new List<KnowledgeDocument>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

@@ -250,13 +250,20 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource, PostgresEmb
         return documents;
     }
 
-    public async Task<IReadOnlyList<IndexedChunk>> ReadAsync(string sourceId, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<IndexedChunk>> ReadAsync(string sourceId, CancellationToken cancellationToken = default) =>
+        ReadCoreAsync(sourceId, publicOnly: false, cancellationToken);
+
+    public Task<IReadOnlyList<IndexedChunk>> ReadPublicAsync(string sourceId, CancellationToken cancellationToken = default) =>
+        ReadCoreAsync(sourceId, publicOnly: true, cancellationToken);
+
+    private async Task<IReadOnlyList<IndexedChunk>> ReadCoreAsync(string sourceId, bool publicOnly, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""
             SELECT chunk_id, chunk_index, section, content FROM chunk
-            WHERE source_id = @source ORDER BY chunk_index, chunk_id
+            WHERE source_id = @source AND (NOT @public_only OR acl_groups = '{}') ORDER BY chunk_index, chunk_id
             """);
         command.Parameters.AddWithValue("source", sourceId);
+        command.Parameters.AddWithValue("public_only", publicOnly);
         var chunks = new List<IndexedChunk>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))

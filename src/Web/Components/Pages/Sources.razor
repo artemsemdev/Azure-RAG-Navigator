@@ -1,0 +1,170 @@
+@page "/Sources"
+@page "/Sources/{SourceId}"
+@rendermode InteractiveServer
+@using Microsoft.JSInterop
+@using RAGNavigator.Contracts
+@using RAGNavigator.Knowledge.Interfaces
+@using System.Text.Json
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Source explorer · RAG Navigator</PageTitle>
+<article class="documentation source-explorer" aria-labelledby="source-title">
+    <h1 id="source-title">Source explorer</h1>
+    <form class="source-filters" @onsubmit="Search" @onsubmit:preventDefault>
+        <label>Search titles and file names <input type="search" @bind="Query" maxlength="120" /></label>
+        <label>Document type
+            <select @bind="DocType">
+                <option value="">All</option>
+                @foreach (var type in new[] { "adr", "architecture", "runbook", "postmortem", "standard", "guide", "other" })
+                {
+                    <option value="@type">@type</option>
+                }
+            </select>
+        </label>
+        <button type="submit" disabled="@(Api is null)">Search</button>
+    </form>
+    @if (Error is { } error)
+    {
+        <p role="alert">@error</p>
+    }
+    <div class="source-grid">
+        <section aria-label="Indexed documents">
+            @if (Api is not null && Documents.Count == 0 && Error is null)
+            {
+                <p>No matching documents.</p>
+            }
+            @foreach (var document in Documents)
+            {
+                <article>
+                    <a href="@($"/Sources/{document.SourceId}")">@document.Title</a>
+                    <p>@document.FileName · @document.DocType · @document.ChunkCount chunks</p>
+                </article>
+            }
+            @if (Cursor is not null)
+            {
+                <button type="button" @onclick="LoadNext">Load more</button>
+            }
+        </section>
+        @if (SourceId is not null || Selected is not null)
+        {
+            <section aria-label="Source preview">
+                @if (Selected is { } chunk)
+                {
+                    <article class="source-selected">
+                        <h2>@(chunk.Title ?? chunk.FileName)</h2>
+                        <p>@string.Join(" / ", chunk.SectionPath)</p>
+                        <pre>@chunk.Content</pre>
+                        <a href="@($"/Sources/{chunk.SourceId}")">View full indexed document</a>
+                    </article>
+                }
+                @foreach (var item in Chunks)
+                {
+                    <details @key="item.ChunkId" open="@(item.ChunkId == Chunk)" class="@(item.ChunkId == Chunk ? "source-selected" : null)">
+                        <summary>@item.Section <small> · Chunk @(item.Position + 1)</small></summary>
+                        <pre>@item.Content</pre>
+                    </details>
+                }
+            </section>
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter] public string? SourceId { get; set; }
+    [SupplyParameterFromQuery(Name = "chunk")] public string? Chunk { get; set; }
+    private IJSObjectReference? Api { get; set; }
+    private List<KnowledgeDocument> Documents { get; } = [];
+    private List<IndexedChunk> Chunks { get; } = [];
+    private ChunkHit? Selected { get; set; }
+    private string? Query { get; set; }
+    private string? DocType { get; set; }
+    private string? Cursor { get; set; }
+    private string? Error { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        try
+        {
+            Api = await JS.InvokeAsync<IJSObjectReference>("import", "/js/agent-chat.js");
+            await Search();
+            await OpenDocument();
+        }
+        catch (JSException)
+        {
+            Error = "The source explorer could not connect.";
+        }
+        StateHasChanged();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Api is not null)
+            await OpenDocument();
+    }
+
+    private async Task OpenDocument()
+    {
+        Chunks.Clear();
+        Selected = null;
+        if (Chunk is not null)
+            Selected = await Get<ChunkHit>($"/api/sources/chunks/{Uri.EscapeDataString(Chunk)}");
+        if ((Selected?.SourceId ?? SourceId) is { } id && await Get<IndexedChunk[]>($"/api/sources/{Uri.EscapeDataString(id)}/chunks") is { } chunks)
+            Chunks.AddRange(chunks);
+    }
+
+    private async Task Search()
+    {
+        Documents.Clear();
+        Error = null;
+        Cursor = null;
+        await LoadNext();
+    }
+
+    private async Task LoadNext()
+    {
+        var path = $"/api/sources?q={Uri.EscapeDataString(Query ?? "")}&type={Uri.EscapeDataString(DocType ?? "")}";
+        if (Cursor is not null)
+            path += $"&after={Uri.EscapeDataString(Cursor)}";
+        if (await Get<ListDocumentsOutput>(path) is { } page)
+        {
+            Documents.AddRange(page.Documents);
+            Cursor = page.NextCursor;
+        }
+    }
+
+    private async Task<T?> Get<T>(string path)
+    {
+        try
+        {
+            var result = await Api!.InvokeAsync<SourceResponse>("request", path, "GET");
+            if (result.Status == 200)
+                return result.Data.Deserialize<T>(JsonSerializerOptions.Web);
+            Error = result.Status == 404 ? "The selected source is unavailable." : "The source library could not be loaded.";
+        }
+        catch (JSException)
+        {
+            Error = "The source library could not be loaded.";
+        }
+        return default;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Api is not null)
+        {
+            try
+            {
+                await Api.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+        GC.SuppressFinalize(this);
+    }
+
+    private sealed record SourceResponse(int Status, JsonElement Data);
+}
