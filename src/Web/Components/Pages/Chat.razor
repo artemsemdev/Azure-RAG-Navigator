@@ -1,0 +1,63 @@
+@page "/Chat"
+@rendermode InteractiveServer
+@using Microsoft.JSInterop
+
+<PageTitle>Chat · RAG Navigator</PageTitle>
+<div class="chat-shell">
+    <aside class="threads" aria-label="Conversations">
+        <button class="new-thread" @onclick="NewThread" disabled="@Busy">+ New conversation</button>
+        <h2>Conversations</h2>
+        @foreach (var thread in Threads)
+        {
+            <button type="button" class="thread" @key="thread.ThreadId" aria-current="@(ThreadId == thread.ThreadId ? "true" : null)"
+                    @onclick="() => OpenThread(thread.ThreadId)" disabled="@Busy">@(thread.Title ?? "New conversation")</button>
+        }
+    </aside>
+    <section class="chat-workspace" aria-labelledby="chat-heading">
+        <header class="chat-heading">
+            <h1 id="chat-heading">Knowledge chat</h1>
+        </header>
+        <div class="chat-messages" id="conversation" role="log" aria-label="Conversation messages" aria-live="off">
+            @if (Messages.Count == 0)
+            {
+                <div class="chat-empty">
+                    <h2>Ask about your engineering knowledge base</h2>
+                    <div class="starter-questions">
+                        <button @onclick='() => SetQuestion("How does the failover listener work?")' disabled="@Busy">How does the failover listener work?</button>
+                        <button @onclick='() => SetQuestion("How is the local Aspire stack configured?")' disabled="@Busy">How is the local Aspire stack configured?</button>
+                    </div>
+                </div>
+            }
+            @foreach (var message in Messages)
+            {
+                <article class="chat-message @message.Role" @key="message" aria-label="@(message.Role == "user" ? "Your message" : "Navigator answer")">
+                    <strong>@(message.Role == "user" ? "You" : "Navigator")</strong>
+                    <p class="message-text">@message.Text</p>
+                    @if (message == Current && Sending)
+                    {
+                        <span class="chat-progress" role="status">Working…</span>
+                    }
+                </article>
+            }
+        </div>
+        <div class="chat-composer">
+            @if (Error is { } error)
+            {
+                <div class="chat-error" role="alert">@error</div>
+            }
+            <label for="chat-question">Your question</label>
+            <div class="composer-input">
+                <textarea id="chat-question" @ref="Composer" rows="2" maxlength="2000" @bind="Question" @bind:event="oninput"
+                          placeholder="Ask a question about the knowledge base" disabled="@(!Ready)"></textarea>
+                @if (Sending)
+                {
+                    <button class="send" @onclick="Stop">Stop</button>
+                }
+                else
+                {
+                    <button class="send" @onclick="Submit" disabled="@(Busy || string.IsNullOrWhiteSpace(Question))">Send</button>
+                }
+            </div>
+        </div>
+    </section>
+</div>
