@@ -120,3 +120,6 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .source-grid .source-selected { border-color: var(--accent); background: var(--accent-bg); }
 .source-grid summary { color: var(--accent); cursor: pointer; }
 .source-grid pre { white-space: pre-wrap; }
+.evaluation-run { margin: .55rem 0; padding: .5rem .85rem; border: 1px solid var(--line); border-radius: .45rem; }
+.evaluation-run summary { color: var(--accent); cursor: pointer; }
+.evaluation-dashboard th { color: var(--muted); }
