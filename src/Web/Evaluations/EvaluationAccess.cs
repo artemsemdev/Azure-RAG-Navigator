@@ -5,7 +5,7 @@ namespace RAGNavigator.Web.Evaluations;
 
 internal static class EvaluationAccess
 {
-    public static bool CanRead(HttpContext context, IConfiguration settings) => settings.BindEndpointAuthOptions().UseBearer
+    public static bool CanRead(HttpContext context, IConfiguration settings) => settings.BindEndpointAuthOptions().UseIdentity
         ? context.User.Identity?.IsAuthenticated == true
         : context.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address);
 
@@ -18,7 +18,7 @@ internal static class EvaluationAccess
             context.Response.Headers.CacheControl = "no-store";
             return TypedResults.Ok(await reader.ReadAsync(context.RequestAborted));
         }).WithTags("Evaluation");
-        if (auth.UseBearer)
+        if (auth.UseIdentity)
             route.RequireAuthorization("chat-user");
     }
 }

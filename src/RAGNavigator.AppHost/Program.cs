@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Python;
@@ -5,6 +6,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using RAGNavigator.Knowledge.Search.Postgres;
+using RAGNavigator.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -88,6 +90,20 @@ var agent = AddAgent(builder)
     .WithEnvironment("KNOWLEDGE_MCP_TOKEN", mcpToken)
     .WithEnvironment("AGENT_API_TOKEN", agentToken)
     .WaitFor(knowledgeService);
+if (builder.ConnectIdentity(web) is { } authority)
+{
+    using var signingKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    var privateKey = builder.AddParameter("caller-signing-key",
+        Convert.ToBase64String(signingKey.ExportPkcs8PrivateKey()), secret: true);
+    var publicKey = Convert.ToBase64String(signingKey.ExportSubjectPublicKeyInfo());
+    web.WithEnvironment("Security__AuthMode", "Oidc")
+        .WithEnvironment("Security__Jwt__Authority", authority)
+        .WithEnvironment("Security__Jwt__Audience", builder.Configuration["OIDC_CLIENT_ID"] ?? "ragnav")
+        .WithEnvironment("Security__Jwt__AdminRoles__0", "Admin")
+        .WithEnvironment("Security__CallerContextPrivateKey", privateKey);
+    agent.WithEnvironment("CALLER_CONTEXT_PUBLIC_KEY", publicKey);
+    knowledgeService.WithEnvironment("Security__CallerContextPublicKey", publicKey);
+}
 ConnectChat(builder, web, agent, persist: true);
 builder.AddLangfuse(agent, web);
 if (contextual)

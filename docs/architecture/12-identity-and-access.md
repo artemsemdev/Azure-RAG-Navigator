@@ -146,3 +146,24 @@ The current implementation provides API-key endpoint gates but does not yet mode
 2. **Rotate keys regularly** if using API key auth for development.
 3. **Managed identity eliminates key rotation** — this is the primary reason to prefer it.
 4. **RBAC follows least privilege** — each role grants only the permissions needed for the app's operations.
+
+### Local OIDC integration
+
+When the local AppHost receives `OIDC_AUTHORITY`, Web activates the OIDC
+authorization code flow with PKCE and a short-lived sign-in cookie. Configure
+the realm's `roles` and `groups` claims for the client and register Web's
+`/signin-oidc` callback. Use HTTPS metadata outside Development.
+
+The AppHost assigns a P-256 signing key to Web and distributes its public key
+to Agent and Knowledge. Web signs the hashed subject plus verified groups and
+roles for two minutes. Agent validates the owner binding and forwards the
+same signed context to Knowledge, which verifies the signature independently.
+Service credentials remain separate from the user's OIDC tokens.
+
+Set `Features__Identity=true` to start the pinned Keycloak container with the
+`ragnav` realm. Under the local Development profile, sign in at
+`http://127.0.0.1:5080/signin` as `reader`, `security-reader`, or `admin`.
+Aspire generates the demo passwords from the `keycloak-reader`,
+`keycloak-security-reader`, and `keycloak-admin` secret parameters. Read these
+values through the local Aspire configuration, and keep them out of shared
+logs and screenshots. Supply `OIDC_AUTHORITY` to use an existing provider.

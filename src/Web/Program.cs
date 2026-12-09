@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Microsoft.OpenApi;
 using Microsoft.Extensions.FileProviders;
@@ -57,7 +59,7 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();
 
-if (endpointAuth.UseBearer)
+if (endpointAuth.UseIdentity)
 {
     app.UseAuthentication();
     app.UseAuthorization();
@@ -70,6 +72,9 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = "/diagrams"
 });
 app.MapStaticAssets();
+if (endpointAuth.UseOidc)
+    app.MapGet("/signin", () => Results.Challenge(new AuthenticationProperties { RedirectUri = "/" },
+        [OpenIdConnectDefaults.AuthenticationScheme])).ExcludeFromDescription();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.MapDefaultEndpoints();
 app.MapOpenApi();

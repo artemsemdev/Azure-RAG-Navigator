@@ -16,7 +16,7 @@ internal static partial class AgentEndpoints
     {
         var debug = app.Environment.IsDevelopment() && app.Configuration.GetValue("Security:DebugModeEnabled", true);
         var group = app.MapGroup("/api").WithTags("Agent");
-        if (auth.UseBearer)
+        if (auth.UseIdentity)
             group.RequireAuthorization("chat-user");
 
         group.AddEndpointFilter(async (invocation, next) =>
@@ -26,7 +26,7 @@ internal static partial class AgentEndpoints
                 return TypedResults.Problem(statusCode: 503, detail: "The agent connection is unavailable.");
             if (HttpMethods.IsPost(context.Request.Method) && !IsSameOrigin(context.Request))
                 return TypedResults.Problem(statusCode: 403);
-            var owner = context.RequestServices.GetRequiredService<ChatOwner>().Get(context, auth.UseBearer);
+            var owner = context.RequestServices.GetRequiredService<ChatOwner>().Get(context, auth.UseIdentity);
             if (owner is null)
                 return TypedResults.Problem(statusCode: 401);
             context.Items[typeof(ChatOwner)] = owner;

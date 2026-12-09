@@ -19,10 +19,10 @@ internal static class SourceEndpoints
     internal static void MapSourceEndpoints(this WebApplication app, EndpointAuthOptions auth)
     {
         var routes = app.MapGroup("/api/sources").WithTags("Sources");
-        if (auth.UseBearer)
+        if (auth.UseIdentity)
             routes.RequireAuthorization("chat-user");
         routes.AddEndpointFilter((context, next) =>
-            context.HttpContext.RequestServices.GetRequiredService<ChatOwner>().Get(context.HttpContext, auth.UseBearer) is not null
+            context.HttpContext.RequestServices.GetRequiredService<ChatOwner>().Get(context.HttpContext, auth.UseIdentity) is not null
                 ? next(context) : ValueTask.FromResult<object?>(TypedResults.Unauthorized()));
         routes.MapGet("", (string? type, string? q, string? after, IHttpClientFactory clients, HttpContext context) =>
             Forward(QueryHelpers.AddQueryString("/library/documents", new Dictionary<string, string?>

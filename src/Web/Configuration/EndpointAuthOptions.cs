@@ -4,7 +4,9 @@ public sealed record EndpointAuthOptions(
     string Mode,
     string? Authority,
     string? Audience,
-    IReadOnlyList<string> AdminRoles)
+    IReadOnlyList<string> AdminRoles,
+    string? ClientSecret)
 {
-    public bool UseBearer => string.Equals(Mode, "Bearer", StringComparison.OrdinalIgnoreCase);
+    public bool UseOidc => string.Equals(Mode, "Oidc", StringComparison.OrdinalIgnoreCase);
+    public bool UseIdentity => UseOidc || string.Equals(Mode, "Bearer", StringComparison.OrdinalIgnoreCase);
 }
