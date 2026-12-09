@@ -11,7 +11,7 @@ public sealed class ChatExperienceTests(BrowserFixture fixture) : IClassFixture<
     [Fact]
     public Task ChatStreamsAndOpensTheCitedChunk() => fixture.RunAsync(nameof(ChatStreamsAndOpensTheCitedChunk), async page =>
     {
-        await page.GotoAsync("/Chat");
+        await page.GotoAsync("/");
         await AskAsync(page, "What is the SQL failover listener?");
         var answer = page.Locator(".chat-message.assistant").First;
         await Expect(answer.Locator(".answer-markdown")).ToContainTextAsync("failover", new() { IgnoreCase = true });
@@ -35,7 +35,7 @@ public sealed class ChatExperienceTests(BrowserFixture fixture) : IClassFixture<
     [Fact]
     public Task ChatRestoresTurnsAndRefusesAnOverride() => fixture.RunAsync(nameof(ChatRestoresTurnsAndRefusesAnOverride), async page =>
     {
-        await page.GotoAsync("/Chat");
+        await page.GotoAsync("/");
         await AskAsync(page, "What is the SQL failover listener?");
         await Expect(page.Locator(".chat-message.assistant .answer-markdown")).ToHaveCountAsync(1);
         await AskAsync(page, "And which application endpoint should I use?");
@@ -77,7 +77,7 @@ public sealed class ChatExperienceTests(BrowserFixture fixture) : IClassFixture<
             ContentType = "text/event-stream",
             Body = stream.ToString()
         }));
-        await page.GotoAsync("/Chat");
+        await page.GotoAsync("/");
         await AskAsync(page, "Synthetic rewrite example");
         var timeline = page.Locator(".agent-timeline").First;
         await Expect(timeline.Locator("summary")).ToContainTextAsync("55 tokens");

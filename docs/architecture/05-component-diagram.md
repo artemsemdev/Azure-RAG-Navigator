@@ -1,5 +1,7 @@
 # Component Diagram
 
+> v1 architecture before the Blazor cutover. The [v2 ADR](27-adr-005-polyglot-agentic-architecture.md) describes the current separation between Web, Agent, and Knowledge.
+
 ## Overview
 
 This diagram details the internal components of the RAG Navigator application, showing how the Application layer interfaces connect to Infrastructure implementations and how the Web layer orchestrates the two primary workflows: document ingestion and question answering.

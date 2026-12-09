@@ -8,9 +8,10 @@ namespace RAGNavigator.Web.Endpoints;
 
 internal static class PlaygroundEndpoints
 {
-    internal static void MapPlaygroundEndpoints(this WebApplication app, EndpointAuthOptions auth, bool offline)
+    internal static void MapPlaygroundEndpoints(this WebApplication app, EndpointAuthOptions auth)
     {
         var routes = app.MapGroup("/api/playground").WithTags("Retrieval playground");
+        var offline = string.Equals(app.Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
         var local = offline || app.Configuration["Runtime:Profile"] is null or "local";
         if (!local && auth.UseBearer)
             routes.RequireAuthorization("reindex-admin");

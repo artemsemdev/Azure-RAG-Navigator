@@ -8,7 +8,6 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 using ModelContextProtocol.Client;
-using RAGNavigator.Application.Models;
 using RAGNavigator.Tests.Evaluation;
 using Xunit;
 
@@ -40,13 +39,6 @@ public sealed class OfflineAspireTests
         Assert.Equal(HttpStatusCode.OK, health.StatusCode);
 
         using var web = application.CreateHttpClient("web");
-        using var response = await web.PostAsJsonAsync("/api/chat", new { question = GoldenQuestionCatalog.All[0].Question }, token);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var chat = await response.Content.ReadFromJsonAsync<ChatResponse>(token);
-        Assert.NotNull(chat);
-        Assert.Equal("offline", chat.Mode);
-        Assert.Contains("Offline demo response", chat.Answer, StringComparison.Ordinal);
-
         await AssertAgentChatAsync(web, token);
 
         using var knowledge = application.CreateHttpClient("knowledge-service");

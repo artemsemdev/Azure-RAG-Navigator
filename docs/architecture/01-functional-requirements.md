@@ -117,10 +117,11 @@ Input: User question (string)
   └─ Return: answer, citations[], optional debug info
 ```
 
-## Admin / Reindex Actions
+## Chat and corpus endpoints
 
-| Action | Endpoint | Method | Behavior |
-|--------|----------|--------|----------|
-| Reindex all documents | `/api/index/reindex` | POST | Requires admin key outside development; scans folders, chunks, embeds, deletes/recreates index, uploads |
-| List indexed documents | `/api/index/documents` | GET | Returns unique documents with chunk counts |
-| Ask a question | `/api/chat` | POST | Full RAG pipeline, returns answer + citations |
+| Action | Host and method | Behavior |
+|--------|-----------------|----------|
+| Start a chat | Web `POST /api/threads` | Creates a thread for the current browser session or bearer identity |
+| Ask a question | Web `POST /api/threads/{id}/messages/stream` | Streams answer tokens, progress, and citations |
+| Browse published documents | Web `GET /api/sources` | Lists indexed public documents with filters and chunk counts |
+| Queue ingestion | Knowledge `POST /admin/ingestions` | Requires `X-Admin-Key`; returns a job ID for progress polling |

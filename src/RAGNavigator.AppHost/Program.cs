@@ -14,7 +14,6 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
 {
     var offlineWeb = builder.AddProject<Projects.RAGNavigator_Web>("web")
         .WithEnvironment("RAGNAV_MODE", "offline")
-        .WithEnvironment("Features__ContextualRetrieval", contextual ? "true" : "false")
         .WithHttpEndpoint(name: "http")
         .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
         .WithHttpHealthCheck("/health");
@@ -33,7 +32,7 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
         .WaitFor(offlineKnowledge);
     offlineWeb.WithEnvironment("Knowledge__Endpoint", offlineKnowledge.GetEndpoint("http"));
     ConnectChat(builder, offlineWeb, offlineAgent, persist: false);
-    builder.AddLangfuse(offlineAgent);
+    builder.AddLangfuse(offlineAgent, offlineWeb);
 
     await builder.Build().RunAsync();
     return;
@@ -47,7 +46,6 @@ var adminKey = builder.AddParameter(
 
 var web = builder.AddProject<Projects.RAGNavigator_Web>("web")
     .WithEnvironment("Runtime__Profile", "local")
-    .WithEnvironment("Security__AdminApiKey", adminKey)
     .WithHttpEndpoint(name: "http")
     .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
     .WithHttpHealthCheck("/health");
@@ -91,24 +89,20 @@ var agent = AddAgent(builder)
     .WithEnvironment("AGENT_API_TOKEN", agentToken)
     .WaitFor(knowledgeService);
 ConnectChat(builder, web, agent, persist: true);
-builder.AddLangfuse(agent);
+builder.AddLangfuse(agent, web);
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
 string[] sharedNames = ["Chunking:Strategy", "Ollama:EmbeddingDimensions", "Postgres:VectorCompression", "Postgres:HnswEfSearch"];
 var sharedSettings = sharedNames.Select(name => (Name: name.Replace(":", "__", StringComparison.Ordinal), Value: builder.Configuration[name]))
     .Where(setting => setting.Value is not null);
 foreach (var (name, value) in sharedSettings)
-{
-    web.WithEnvironment(name, value);
     knowledgeService.WithEnvironment(name, value);
-}
 string[] chunkingNames = ["TokenizerPath", "TargetTokens", "OverlapTokens"];
 var chunkingSettings = chunkingNames.Select(name => (Name: name, Value: builder.Configuration[$"Chunking:{name}"]))
     .Where(setting => setting.Value is not null);
 foreach (var (name, value) in chunkingSettings)
     knowledgeService.WithEnvironment($"Chunking__{name}", value);
-web.WithReference(knowledge)
-    .WithEnvironment("Knowledge__Endpoint", knowledgeService.GetEndpoint("http"))
+web.WithEnvironment("Knowledge__Endpoint", knowledgeService.GetEndpoint("http"))
     .WithEnvironment("Knowledge__McpToken", mcpToken)
     .WaitFor(knowledgeService);
 
@@ -134,18 +128,13 @@ if (builder.Configuration.GetValue("Features:Reranker", false))
         .WithHttpEndpoint(targetPort: 80, name: "http")
         .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
         .WithHttpHealthCheck("/health");
-    web.WithEnvironment("Features__Reranker", "true").WithEnvironment("Reranker__Endpoint", tei.GetEndpoint("http")).WaitFor(tei);
     knowledgeService.WithEnvironment("Features__Reranker", "true")
         .WithEnvironment("Reranker__Endpoint", tei.GetEndpoint("http")).WaitFor(tei);
 }
 
-var reasoning = builder.Configuration["MODEL_CHAT_REASONING"] ?? "qwen3:4b";
 var fast = builder.Configuration["MODEL_CHAT_FAST"] ?? "qwen3:4b";
 var agentReasoning = builder.Configuration["MODEL_CHAT_REASONING"] ?? "qwen3:8b";
 var embeddings = builder.Configuration["MODEL_EMBEDDINGS"] ?? "qwen3-embedding:0.6b";
-web.WithEnvironment("MODEL_CHAT_REASONING", reasoning)
-    .WithEnvironment("MODEL_CHAT_FAST", fast)
-    .WithEnvironment("MODEL_EMBEDDINGS", embeddings);
 agent.WithEnvironment("MODEL_CHAT_REASONING", agentReasoning).WithEnvironment("MODEL_CHAT_FAST", fast);
 knowledgeService.WithEnvironment("MODEL_EMBEDDINGS", embeddings)
     .WithEnvironment("MODEL_CHAT_FAST", fast);
@@ -157,11 +146,10 @@ if (builder.Configuration.GetValue("Ollama:UseContainer", OperatingSystem.IsLinu
         .WithDataVolume();
     ollama.WithEndpoint(ollama.Resource.PrimaryEndpoint.EndpointName, endpoint => endpoint.TargetHost = "127.0.0.1");
 
-    foreach (var model in new[] { reasoning, agentReasoning, fast, embeddings }.Distinct(StringComparer.Ordinal))
+    foreach (var model in new[] { agentReasoning, fast, embeddings }.Distinct(StringComparer.Ordinal))
         ollama.AddModel(model);
 
     agent.WithEnvironment("OLLAMA_ENDPOINT", ollama.Resource.PrimaryEndpoint);
-    web.WithEnvironment("OLLAMA_ENDPOINT", ollama.Resource.PrimaryEndpoint);
     knowledgeService.WithEnvironment("OLLAMA_ENDPOINT", ollama.Resource.PrimaryEndpoint);
 }
 else
@@ -169,7 +157,6 @@ else
     var endpoint = builder.AddParameter(
         "ollama-endpoint", builder.Configuration["OLLAMA_ENDPOINT"] ?? "http://127.0.0.1:11434");
     agent.WithEnvironment("OLLAMA_ENDPOINT", endpoint);
-    web.WithEnvironment("OLLAMA_ENDPOINT", endpoint);
     knowledgeService.WithEnvironment("OLLAMA_ENDPOINT", endpoint);
 }
 

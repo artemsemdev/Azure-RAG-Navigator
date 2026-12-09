@@ -66,10 +66,8 @@ Multi-layered defense against prompt injection:
 
 ### Rate Limiting (per-IP)
 
-| Endpoint | Limit | Window |
-|----------|-------|--------|
-| `POST /api/chat` | 20 requests | Per minute |
-| `POST /api/index/reindex` | 3 requests | Per hour |
+The Web chat policy allows 20 requests per IP per minute across thread creation
+and stream submission. Agent applies its own feedback limit.
 
 Rate limiting uses fixed-window partitioned by client IP. Excess requests receive HTTP 429.
 
@@ -86,27 +84,29 @@ Every response includes OWASP-recommended headers via `SecurityHeadersMiddleware
 | `Permissions-Policy` | `interest-cohort=()` | Opt out of tracking |
 | `Strict-Transport-Security` | Via `UseHsts()` in production | Force HTTPS |
 
-### CSRF Protection
+### Browser session and request validation
 
-API POST endpoints validate `Content-Type: application/json`. HTML forms cannot submit JSON payloads without CORS preflight, preventing cross-site request forgery attacks.
+Web checks the origin of chat POST requests and uses an HttpOnly, SameSite
+Strict session cookie in the loopback profile. Stream requests require JSON.
+The BFF forwards a protected caller identity and an internal credential to
+Agent, where every thread operation checks that identity.
 
-### Admin Key Protection
+### Knowledge admin access
 
-The `POST /api/index/reindex` endpoint requires an `X-Admin-Key` header matching the `ADMIN_API_KEY` environment variable outside Development. The comparison uses a SHA-256 hash plus fixed-time comparison to avoid leaking timing information. If `ADMIN_API_KEY` is missing in a non-development environment, reindexing is disabled with HTTP 503. This prevents unauthorized reindexing (which could be used for DoS).
+Knowledge requires `X-Admin-Key` on ingestion and operator document routes.
+It verifies the key in constant time and fails closed if the key is missing.
 
-### Chat API Key Protection
+### Bearer authentication
 
-The `POST /api/chat` endpoint is anonymous by default for local demo use. When `CHAT_API_KEY` / `Security:ChatApiKey` is configured, chat requests must include `X-Chat-Key`. Validation uses the same SHA-256 plus fixed-time comparison pattern as the admin key. If `REQUIRE_CHAT_API_KEY=true` is set without a configured key, the chat endpoint fails closed with HTTP 503.
+`Security:AuthMode=Bearer` requires authenticated identity for Web chat,
+sources, and evaluations. Startup requires an authority
+and audience when bearer authentication is enabled.
 
-### Bearer Authentication Mode
+### Debug mode gating
 
-For production-style deployments, `Security:AuthMode=Bearer` enables JWT bearer authentication using `Security:Jwt:Authority` and `Security:Jwt:Audience`. In this mode, chat requests require an authenticated token and reindex requests require an authenticated token with one of the configured admin roles. If bearer mode is selected without authority or audience, startup fails closed.
-
-### Debug Mode Gating
-
-- Debug mode is **disabled by default** in production (enabled only in Development environment or when `Security:DebugModeEnabled` is explicitly set to `true`).
-- When enabled, the **system prompt is stripped** from debug output — only the user prompt and retrieved context are visible.
-- This prevents attackers from using debug mode to learn system instructions.
+Inspect must be explicitly enabled and the Web process must be in Development.
+Agent also checks its debug configuration. The final user prompt and retrieval
+details are emitted in debug responses. The system prompt stays server-side.
 
 ### Error Handling
 
