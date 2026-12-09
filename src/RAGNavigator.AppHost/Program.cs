@@ -11,7 +11,7 @@ var contextual = builder.Configuration.GetValue("Features:ContextualRetrieval", 
 var mode = builder.Configuration["RAGNAV_MODE"] ?? builder.Configuration["Parameters:runtime-mode"];
 if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
 {
-    builder.AddProject<Projects.RAGNavigator_Web>("web")
+    var offlineWeb = builder.AddProject<Projects.RAGNavigator_Web>("web")
         .WithEnvironment("RAGNAV_MODE", "offline")
         .WithEnvironment("Features__ContextualRetrieval", contextual ? "true" : "false")
         .WithHttpEndpoint(name: "http")
@@ -28,6 +28,7 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
         .WithEnvironment("RAGNAV_MODE", "offline")
         .WithEnvironment("KNOWLEDGE_ENDPOINT", offlineKnowledge.GetEndpoint("http"))
         .WaitFor(offlineKnowledge);
+    ConnectChat(builder, offlineWeb, offlineAgent, persist: false);
     builder.AddLangfuse(offlineAgent);
 
     await builder.Build().RunAsync();
@@ -85,6 +86,7 @@ var agent = AddAgent(builder)
     .WithEnvironment("KNOWLEDGE_MCP_TOKEN", mcpToken)
     .WithEnvironment("AGENT_API_TOKEN", agentToken)
     .WaitFor(knowledgeService);
+ConnectChat(builder, web, agent, persist: true);
 builder.AddLangfuse(agent);
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
@@ -168,6 +170,16 @@ else
 
 await builder.Build().RunAsync();
 
+
+static void ConnectChat<T>(IDistributedApplicationBuilder app, IResourceBuilder<ProjectResource> web,
+    IResourceBuilder<T> agent, bool persist) where T : IResourceWithEnvironment, IResourceWithEndpoints
+{
+    var token = app.AddParameter("agent-bff-token", new GenerateParameterDefault { MinLength = 32 },
+        secret: true, persist: persist);
+    agent.WithEnvironment("AGENT_BFF_TOKEN", token);
+    var endpoint = agent.GetEndpoint("http");
+    web.WithEnvironment("Agent__BffToken", token).WithEnvironment("Agent__Endpoint", endpoint).WithReference(endpoint);
+}
 
 static IResourceBuilder<UvicornAppResource> AddAgent(IDistributedApplicationBuilder app)
 {
