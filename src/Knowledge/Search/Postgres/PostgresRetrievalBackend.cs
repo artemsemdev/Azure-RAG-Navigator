@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using Npgsql;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
+using RAGNavigator.Knowledge.Observability;
 
 namespace RAGNavigator.Knowledge.Search.Postgres;
 
@@ -97,6 +99,9 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
         if (query.Embedding.Length != profile.Dimensions)
             throw new ArgumentException($"Embedding must have {profile.Dimensions} dimensions.", nameof(query));
 
+        using var activity = RagTelemetry.ActivitySource.StartActivity("postgresql.retrieve", ActivityKind.Client);
+        activity?.SetTag("db.system.name", "postgresql");
+        activity?.SetTag("db.operation.name", "SELECT");
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using var command = connection.CreateCommand();

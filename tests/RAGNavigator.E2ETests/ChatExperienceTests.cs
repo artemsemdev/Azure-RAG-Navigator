@@ -66,7 +66,10 @@ public sealed class ChatExperienceTests(BrowserFixture fixture) : IClassFixture<
         }
         Event("run.completed", new
         {
-            runId, answer = "Synthetic answer", citations = Array.Empty<object>(), durationMs = 261,
+            runId,
+            answer = "Synthetic answer",
+            citations = Array.Empty<object>(),
+            durationMs = 261,
             usage = new { inputTokens = 44, outputTokens = 11 }
         });
         await page.RouteAsync("**/api/threads/*/messages/stream", route => route.FulfillAsync(new()
