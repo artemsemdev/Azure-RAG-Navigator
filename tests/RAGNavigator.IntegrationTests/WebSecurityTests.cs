@@ -132,6 +132,44 @@ public sealed class WebSecurityTests
         }
         using var rejected = await client.PostAsJsonAsync(StreamPath, new { question = "Hello" });
         Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+        Assert.NotNull(rejected.Headers.RetryAfter);
+    }
+
+    [Fact]
+    public async Task StreamConcurrencyLimitReleasesLeasesWhenRequestsFinish()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var forwarded = 0;
+        var token = TestContext.Current.CancellationToken;
+        await using var app = new TestWebFactory(send: async (_, cancellation) =>
+        {
+            if (Interlocked.Increment(ref forwarded) == 2)
+                entered.TrySetResult();
+            await release.Task.WaitAsync(cancellation);
+            return AgentStub.EventStream();
+        });
+        using var client = app.CreateClient();
+        var body = new { question = "Hello" };
+        var first = client.PostAsJsonAsync(StreamPath, body, token);
+        var second = client.PostAsJsonAsync(StreamPath, body, token);
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), token);
+            using var rejected = await client.PostAsJsonAsync(StreamPath, body, token);
+            Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+            Assert.NotNull(rejected.Headers.RetryAfter);
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+        using var firstResponse = await first;
+        using var secondResponse = await second;
+        firstResponse.EnsureSuccessStatusCode();
+        secondResponse.EnsureSuccessStatusCode();
+        using var recovered = await client.PostAsJsonAsync(StreamPath, body, token);
+        recovered.EnsureSuccessStatusCode();
     }
 
     [Fact]

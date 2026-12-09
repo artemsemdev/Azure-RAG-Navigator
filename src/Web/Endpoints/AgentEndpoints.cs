@@ -78,7 +78,7 @@ internal static partial class AgentEndpoints
             context.Response.Headers["X-Accel-Buffering"] = "no";
             var stream = await response.Content.ReadAsStreamAsync(context.RequestAborted);
             return TypedResults.ServerSentEvents(SseParser.Create(stream).EnumerateAsync(context.RequestAborted));
-        }).RequireRateLimiting("chat");
+        }).RequireRateLimiting("chat").WithMetadata(new RateLimitingExtensions.ChatStream());
     }
 
     internal static bool IsSameOrigin(HttpRequest request)
