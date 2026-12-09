@@ -48,3 +48,6 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .diagram h2 { margin: 0 0 .65rem; font-size: 1.125rem; }
 .diagram iframe { width: 100%; height: clamp(24rem, 56vw, 39rem); border: 0; }
 .diagram summary { cursor: pointer; color: var(--accent); }
+.evaluation-run { margin: .55rem 0; padding: .5rem .85rem; border: 1px solid var(--line); border-radius: .45rem; }
+.evaluation-run summary { color: var(--accent); cursor: pointer; }
+.evaluation-dashboard th { color: var(--muted); }

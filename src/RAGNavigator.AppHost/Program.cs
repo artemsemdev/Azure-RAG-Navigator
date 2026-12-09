@@ -11,7 +11,7 @@ var contextual = builder.Configuration.GetValue("Features:ContextualRetrieval", 
 var mode = builder.Configuration["RAGNAV_MODE"] ?? builder.Configuration["Parameters:runtime-mode"];
 if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
 {
-    builder.AddProject<Projects.RAGNavigator_Web>("web")
+    var offlineWeb = builder.AddProject<Projects.RAGNavigator_Web>("web")
         .WithEnvironment("RAGNAV_MODE", "offline")
         .WithEnvironment("Features__ContextualRetrieval", contextual ? "true" : "false")
         .WithHttpEndpoint(name: "http")
@@ -28,7 +28,7 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
         .WithEnvironment("RAGNAV_MODE", "offline")
         .WithEnvironment("KNOWLEDGE_ENDPOINT", offlineKnowledge.GetEndpoint("http"))
         .WaitFor(offlineKnowledge);
-    builder.AddLangfuse(offlineAgent);
+    builder.AddLangfuse(offlineAgent, offlineWeb);
 
     await builder.Build().RunAsync();
     return;
@@ -85,7 +85,7 @@ var agent = AddAgent(builder)
     .WithEnvironment("KNOWLEDGE_MCP_TOKEN", mcpToken)
     .WithEnvironment("AGENT_API_TOKEN", agentToken)
     .WaitFor(knowledgeService);
-builder.AddLangfuse(agent);
+builder.AddLangfuse(agent, web);
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
 string[] sharedNames = ["Chunking:Strategy", "Ollama:EmbeddingDimensions", "Postgres:VectorCompression", "Postgres:HnswEfSearch"];
