@@ -11,4 +11,6 @@ target described in [ADR-010](36-adr-010-local-first-runtime.md).
 - [Controls and evidence](../security/controls-matrix.md) links implementations to tests and tracks open assumptions.
 - [Security policy](../../SECURITY.md) explains how to report a security issue privately.
 
-For workspace onboarding, use the [local runtime diagram](../diagrams/svg/local-runtime-v2.svg).
+The [security layers diagram](../diagrams/svg/security-layers.svg) locates the
+control points by component. The [retrieved content screening sequence](../diagrams/svg/indirect-injection-blocked.svg)
+shows where access filters and document checks act during an answer run.

@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Retrieved content screening",
+    "output": "docs/diagrams/html/indirect-injection-blocked.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "viewBox": [
+      1000,
+      575
+    ],
+    "column_fit": "spread",
+    "animation": "trace"
+  },
+  "participants": [
+    {
+      "id": "web",
+      "type": "backend",
+      "label": "Web gateway",
+      "sublabel": "Origin and caller checks"
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent",
+      "sublabel": "Budgets and output checks"
+    },
+    {
+      "id": "knowledge",
+      "type": "backend",
+      "label": "Knowledge",
+      "sublabel": "Read-only MCP tools"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Access filters on retrieval"
+    }
+  ],
+  "segments": [
+    {
+      "from": 138,
+      "to": 284,
+      "label": "Retrieve authorized evidence"
+    },
+    {
+      "from": 310,
+      "to": 436,
+      "label": "Screen evidence and respond"
+    }
+  ],
+  "messages": [
+    {
+      "id": "ask",
+      "from": "web",
+      "to": "agent",
+      "label": "start answer run",
+      "variant": "default",
+      "y": 160
+    },
+    {
+      "id": "search",
+      "from": "agent",
+      "to": "knowledge",
+      "label": "MCP search",
+      "variant": "security",
+      "y": 183
+    },
+    {
+      "id": "filter",
+      "from": "knowledge",
+      "to": "postgres",
+      "label": "apply retrieval ACL",
+      "variant": "security",
+      "y": 215
+    },
+    {
+      "id": "rows",
+      "from": "postgres",
+      "to": "knowledge",
+      "label": "visible chunks",
+      "variant": "return",
+      "y": 246
+    },
+    {
+      "id": "evidence",
+      "from": "knowledge",
+      "to": "agent",
+      "label": "candidate evidence",
+      "variant": "return",
+      "y": 276
+    },
+    {
+      "id": "answer",
+      "from": "agent",
+      "to": "web",
+      "label": "flagged content withheld",
+      "variant": "return",
+      "y": 361
+    }
+  ],
+  "activations": [
+    {
+      "participant": "agent",
+      "from": 160,
+      "to": 366,
+      "type": "backend"
+    },
+    {
+      "participant": "knowledge",
+      "from": 182,
+      "to": 278,
+      "type": "backend"
+    },
+    {
+      "participant": "postgres",
+      "from": 214,
+      "to": 249,
+      "type": "database"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Retrieval boundary",
+      "items": [
+        "The storage query selects only authorized evidence."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Content boundary",
+      "items": [
+        "The document screen drops flagged chunks before generation."
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Response",
+      "items": [
+        "The run abstains when no usable evidence remains."
+      ]
+    }
+  ]
+}
