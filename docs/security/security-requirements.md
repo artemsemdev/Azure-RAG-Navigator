@@ -51,6 +51,16 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 | SR-18 | Thread history must store only user and assistant messages and citation ids, never retrieved content. Replayed history is treated as untrusted input. | T-12 | #48 |
 | SR-19 | MCP sessions must be bound to the authenticated caller identity. Session ids are random and are never used for authentication. | T-14 | #35 |
 
+### Prompt and evidence boundaries
+
+The chat gateway screens normalized questions. `Security:PromptAttackPolicy` defaults
+to `block`. Setting it to `flag` records the decision and lets the agent guard
+make its own decision. The agent also screens returned chunks and rechecks packed
+evidence before generation. The generation system message cannot interpolate
+runtime data. The human message wraps retrieved JSON in fresh markers and the
+system policy treats this material as untrusted evidence. The offline checks use
+heuristic detection and require no model download.
+
 ## L4 · Output
 
 | Id | Requirement | Threats | Implemented in |
@@ -100,12 +110,19 @@ the caps. When either budget is exhausted, new runs return 429 with Retry-After.
 Completed runs settle against recorded usage. Reservations without a recorded
 result remain charged for the current budget window.
 
-### Prompt and evidence boundaries
+### Ingestion preprocessing
 
-The chat gateway screens normalized questions. `Security:PromptAttackPolicy` defaults
-to `block`. Setting it to `flag` records the decision and lets the agent guard
-make its own decision. The agent also screens returned chunks and rechecks packed
-evidence before generation. The generation system message cannot interpolate
-runtime data. The human message wraps retrieved JSON in fresh markers and the
-system policy treats this material as untrusted evidence. The offline checks use
-heuristic detection and require no model download.
+Both indexes screen documents before chunking or generating context. Ingestion reads
+bounded UTF-8 Markdown and plain-text files from the configured corpus folders. Files
+above 2 MiB, invalid UTF-8, and linked inputs are excluded. The processor strips HTML
+comments, executable HTML blocks, HTML tags, and invisible Unicode formatting characters.
+It redacts email addresses and recognizable international telephone numbers, and uses a heuristic scanner in the local and offline profiles.
+Documents flagged by the scanner are excluded before generating context or embeddings.
+Audit events record the reason, source name, and SHA-256
+when available. The completed ingestion job shows the quarantine count and a bounded list of reasons.
+Re-indexing removes a rejected document's previously indexed chunks.
+
+Completed jobs also record a relative source path, SHA-256, ingestion time,
+and the latest Git commit and author for tracked sources when Git is available.
+The target Prompt Shields and PII services are adapter candidates. Local
+screening and redaction run without network dependencies.

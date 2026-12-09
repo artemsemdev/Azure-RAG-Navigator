@@ -1645,6 +1645,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "azure-identity" },
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "langchain" },
     { name = "langchain-mcp-adapters" },
@@ -1657,6 +1658,7 @@ dependencies = [
     { name = "opentelemetry-instrumentation-fastapi" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pydantic-settings" },
+    { name = "pyjwt" },
     { name = "pyyaml" },
     { name = "uvicorn" },
 ]
@@ -1676,6 +1678,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "azure-identity", specifier = ">=1.25,<2" },
+    { name = "cryptography", specifier = ">=50,<51" },
     { name = "fastapi", specifier = ">=0.120,<1" },
     { name = "langchain", specifier = ">=1,<2" },
     { name = "langchain-mcp-adapters", specifier = ">=0.2,<1" },
@@ -1688,6 +1691,7 @@ requires-dist = [
     { name = "opentelemetry-instrumentation-fastapi", specifier = ">=0.59b0,<1" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2,<4" },
     { name = "pydantic-settings", specifier = ">=2,<3" },
+    { name = "pyjwt", specifier = ">=2,<3" },
     { name = "pyyaml", specifier = ">=6,<7" },
     { name = "uvicorn", specifier = ">=0.40,<1" },
 ]

@@ -22,7 +22,7 @@ internal static partial class AgentEndpoints
             throw new InvalidOperationException("Security:PromptAttackPolicy must be block or flag.");
         var debug = app.Environment.IsDevelopment() && app.Configuration.GetValue("Security:DebugModeEnabled", true);
         var group = app.MapGroup("/api").WithTags("Agent");
-        if (auth.UseBearer)
+        if (auth.UseIdentity)
             group.RequireAuthorization("chat-user");
 
         group.AddEndpointFilter(async (invocation, next) =>
@@ -32,7 +32,7 @@ internal static partial class AgentEndpoints
                 return TypedResults.Problem(statusCode: 503, detail: "The agent connection is unavailable.");
             if (HttpMethods.IsPost(context.Request.Method) && !IsSameOrigin(context.Request))
                 return TypedResults.Problem(statusCode: 403);
-            var owner = context.RequestServices.GetRequiredService<ChatOwner>().Get(context, auth.UseBearer);
+            var owner = context.RequestServices.GetRequiredService<ChatOwner>().Get(context, auth.UseIdentity);
             if (owner is null)
                 return TypedResults.Problem(statusCode: 401);
             context.Items[typeof(ChatOwner)] = owner;
@@ -64,6 +64,8 @@ internal static partial class AgentEndpoints
         group.MapPost("/threads/{id:guid}/messages/stream", async Task<IResult> (
             Guid id, AgentQuestion input, HttpContext context, AgentClient agent) =>
         {
+            if (!app.Configuration.GetValue("Security:ChatEnabled", true))
+                return TypedResults.Problem(statusCode: 503, detail: "Chat is temporarily read-only.");
             if (input.Question is null || input.Question.Length > 2000)
                 return TypedResults.Problem(statusCode: 400, detail: "Enter a question of at most 2000 characters.");
             var sanitized = InputSanitizer.Sanitize(input.Question);

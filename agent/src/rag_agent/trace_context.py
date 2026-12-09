@@ -6,6 +6,8 @@ import httpx
 from opentelemetry.context import Context, get_current
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
+from rag_agent.caller_context import HEADER, caller_context
+
 _ASPIRE_CONTEXT: ContextVar[Context | None] = ContextVar("aspire_trace_context", default=None)
 _PROPAGATOR = TraceContextTextMapPropagator()
 
@@ -24,6 +26,8 @@ async def inject_trace_context(request: httpx.Request) -> None:
     carrier: dict[str, str] = {}
     _PROPAGATOR.inject(carrier, context=_ASPIRE_CONTEXT.get())
     request.headers.update(carrier)
+    if signed := caller_context.get():
+        request.headers[HEADER] = signed
 
 
 def knowledge_http_client(

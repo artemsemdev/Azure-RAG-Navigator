@@ -1,0 +1,140 @@
+{
+  "realm": "ragnav",
+  "enabled": true,
+  "registrationAllowed": false,
+  "sslRequired": "none",
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "Reader"
+      },
+      {
+        "name": "SecurityReader"
+      },
+      {
+        "name": "Admin"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "engineering"
+    },
+    {
+      "name": "security"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "ragnav",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${RAGNAV_WEB_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "${RAGNAV_WEB_ORIGIN}/signin-oidc"
+      ],
+      "webOrigins": [
+        "${RAGNAV_WEB_ORIGIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "rag application roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "multivalued": "true",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "rag document groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "full.path": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "reader",
+      "enabled": true,
+      "firstName": "Reader",
+      "lastName": "Fixture",
+      "email": "reader@example.invalid",
+      "emailVerified": true,
+      "realmRoles": [
+        "Reader"
+      ],
+      "groups": [
+        "/engineering"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${RAGNAV_READER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "security-reader",
+      "enabled": true,
+      "firstName": "SecurityReader",
+      "lastName": "Fixture",
+      "email": "security-reader@example.invalid",
+      "emailVerified": true,
+      "realmRoles": [
+        "SecurityReader"
+      ],
+      "groups": [
+        "/security"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${RAGNAV_SECURITY_READER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "firstName": "Admin",
+      "lastName": "Fixture",
+      "email": "admin@example.invalid",
+      "emailVerified": true,
+      "realmRoles": [
+        "Admin"
+      ],
+      "groups": [
+        "/security"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${RAGNAV_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

@@ -96,6 +96,19 @@ public sealed class WebSecurityTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Fact]
+    public async Task EntraModeChallengesAnonymousCallersWithoutContactingAnIdentityProvider()
+    {
+        await using var app = new TestWebFactory(configure: builder => builder
+            .UseSetting("Security:AuthMode", "Entra")
+            .UseSetting("AzureAd:Instance", "https://login.microsoftonline.com/")
+            .UseSetting("AzureAd:TenantId", "7fee832a-5efe-4d61-803e-d1d08fd1386b")
+            .UseSetting("AzureAd:ClientId", "2254dab3-4ee9-4397-be85-f587c43a8848"));
+        using var client = app.CreateClient();
+        using var response = await client.GetAsync("/api/threads");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("Development", true, true)]
     [InlineData("Development", false, false)]
@@ -174,6 +187,18 @@ public sealed class WebSecurityTests
         secondResponse.EnsureSuccessStatusCode();
         using var recovered = await client.PostAsJsonAsync(StreamPath, body, token);
         recovered.EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task IncidentSwitchStopsNewChatRunsBeforeForwarding()
+    {
+        await using var app = new TestWebFactory(
+            send: (_, _) => throw new InvalidOperationException("The switch should block forwarding."),
+            configure: builder => builder.UseSetting("Security:ChatEnabled", "false"));
+        using var client = app.CreateClient();
+        using var response = await client.PostAsJsonAsync(StreamPath, new { question = "Hello" });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Contains("temporarily read-only", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
