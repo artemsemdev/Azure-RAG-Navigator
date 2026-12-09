@@ -77,9 +77,9 @@ Each control has an explicit behavior when it errors or times out. **Fail closed
 
 ### Measuring effectiveness
 
-- The red-team suite (SR-35, #75) reports **attack success rate** per category (direct injection, indirect injection, prompt extraction, exfiltration, ACL bypass) on every release candidate. The release gate is a maximum rate per category, agreed in #75.
-- The adversarial slice in the evaluation dataset ([ADR-009](34-adr-009-rag-reference-design.md)) tracks the same cases alongside quality metrics. This also catches controls that hurt answer quality through false positives.
-- Guard false-positive rate on the benign golden set is tracked as a quality metric. A control that blocks real questions is a defect.
+- The [Defensive Security workflow](../security/defensive-regression-tests.md) (SR-35, #75) checks fixed security invariants with protections enabled. The [offline Security Lab](../../src/Web/Components/Pages/SecurityLab.razor) (#76) presents six synthetic control walkthroughs.
+- The versioned RAG evaluation dataset ([ADR-009](34-adr-009-rag-reference-design.md)) measures answer quality separately from those security checks.
+- Representative benign questions can reveal false positives. A control that blocks legitimate questions is a defect.
 
 ## Options Considered
 

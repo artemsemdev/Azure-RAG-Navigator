@@ -7,9 +7,13 @@ from rag_agent.output_security import filter_answer
 
 
 def finalize(state: AgentState) -> AgentState:
+    draft = state.get("answer")
     answer, citations, blocked = filter_answer(
-        state.get("answer") or INSUFFICIENT_CONTEXT, state.get("citations", [])
+        draft or INSUFFICIENT_CONTEXT, state.get("citations", [])
     )
+    disposition = state.get("disposition")
+    if blocked or not draft:
+        disposition = Disposition.insufficient_context
     question = state.get("question", "")
     assistant = AIMessage(
         content=answer,
@@ -23,6 +27,6 @@ def finalize(state: AgentState) -> AgentState:
     return {
         "answer": answer,
         "citations": citations,
-        "disposition": Disposition.insufficient_context if blocked else state.get("disposition"),
+        "disposition": disposition,
         "messages": [HumanMessage(content=question), assistant],
     }
