@@ -106,6 +106,8 @@ internal static partial class AgentEndpoints
         public async Task ExecuteAsync(HttpContext context)
         {
             context.Response.StatusCode = (int)Message.StatusCode;
+            if (Message.Headers.RetryAfter is { } retry)
+                context.Response.Headers.RetryAfter = retry.ToString();
             var mediaType = Message.Content.Headers.ContentType?.MediaType;
             if (mediaType is "application/json" or "application/problem+json")
             {

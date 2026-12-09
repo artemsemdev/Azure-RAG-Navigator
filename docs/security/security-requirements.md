@@ -81,3 +81,13 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 
 - Each SR above maps to at least one threat, and each of the 36 threats maps to at least one SR.
 - The M6 security case (#79) adds an evidence column (test, screenshot or configuration) for every SR.
+
+### Usage limits
+
+The gateway partitions limits by authenticated subject or by connection IP in
+offline mode. PostgreSQL-backed Agent reserves each run against the caller's
+UTC daily token budget and the service's UTC hourly estimated cost budget.
+`AGENT_MAX_TURNS`, `AGENT_DAILY_TOKENS`, and `AGENT_HOURLY_COST_USD` set
+the caps. When either budget is exhausted, new runs return 429 with Retry-After.
+Completed runs settle against recorded usage. Reservations without a recorded
+result remain charged for the current budget window.
