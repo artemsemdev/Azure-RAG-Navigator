@@ -10,7 +10,7 @@ internal sealed class DocumentationCatalog
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
         .UsePipeTables().UseAutoIdentifiers().DisableHtml().Build();
     private readonly Dictionary<string, string> _files = Directory
-        .GetFiles(Path.Combine(AppContext.BaseDirectory, "Documentation"), "*.md")
+        .GetFiles(Path.Join(AppContext.BaseDirectory, "Documentation"), "*.md")
         .ToDictionary(path => Path.GetFileNameWithoutExtension(path), StringComparer.OrdinalIgnoreCase);
 
     public string? Render(string name)
@@ -20,9 +20,8 @@ internal sealed class DocumentationCatalog
         var document = Markdown.Parse(File.ReadAllText(file), Pipeline);
         if (document.FirstOrDefault() is HeadingBlock { Level: 1 } heading)
             document.Remove(heading);
-        foreach (var link in document.Descendants<LinkInline>())
-            if (link.Url is { } url)
-                link.Url = Resolve(url);
+        foreach (var link in document.Descendants<LinkInline>().Where(link => link.Url is not null))
+            link.Url = Resolve(link.Url!);
         using var output = new StringWriter(CultureInfo.InvariantCulture);
         var renderer = new Markdig.Renderers.HtmlRenderer(output);
         Pipeline.Setup(renderer);
@@ -30,7 +29,9 @@ internal sealed class DocumentationCatalog
         return output.ToString();
     }
 
-    public static bool HasDiagram(string name) => File.Exists(Path.Combine(AppContext.BaseDirectory, "Diagrams", $"{name}.html"));
+    public static bool HasDiagram(string name) =>
+        !string.IsNullOrWhiteSpace(name) && Path.GetFileName(name) == name &&
+        File.Exists(Path.Join(AppContext.BaseDirectory, "Diagrams", $"{name}.html"));
 
     private string Resolve(string url)
     {

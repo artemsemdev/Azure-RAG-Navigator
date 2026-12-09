@@ -25,9 +25,8 @@ internal static class AnswerMarkdown
             link.GetDynamicUrl = null;
             link.Url = HttpAddress(url)?.AbsoluteUri ?? "#";
         }
-        foreach (var link in document.Descendants<AutolinkInline>().ToList())
-            if (HttpAddress(link.Url) is null)
-                link.ReplaceBy(new LiteralInline(link.Url));
+        foreach (var link in document.Descendants<AutolinkInline>().Where(link => HttpAddress(link.Url) is null).ToList())
+            link.ReplaceBy(new LiteralInline(link.Url));
         using var output = new StringWriter(CultureInfo.InvariantCulture);
         var renderer = new HtmlRenderer(output);
         Pipeline.Setup(renderer);
