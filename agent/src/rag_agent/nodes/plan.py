@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from rag_agent.api.contracts import ChunkHit, Filters1, SearchKnowledgeBaseInput
 from rag_agent.graph.state import AgentState, RetrievalBatch
+from rag_agent.input_security import screen_documents
 from rag_agent.nodes.retrieve import SearchKnowledge
 from rag_agent.nodes.structured import ask, tally
 
@@ -106,8 +107,10 @@ def search_plan_node(
                 embedding_query=embedding_query,
             )
         )
+        allowed, rejected = screen_documents(result.results)
         return {
-            "retrieval_batches": [RetrievalBatch(query=query, chunks=result.results, usage=usage)]
+            "retrieval_batches": [RetrievalBatch(query=query, chunks=allowed, usage=usage)],
+            "document_chunks_filtered": rejected,
         }
 
     return retrieve_query

@@ -3,6 +3,7 @@ from typing import Protocol
 
 from rag_agent.api.contracts import Filters1, SearchKnowledgeBaseInput, SearchKnowledgeBaseOutput
 from rag_agent.graph.state import AgentState
+from rag_agent.input_security import screen_documents
 
 
 class SearchKnowledge(Protocol):
@@ -30,6 +31,11 @@ def retrieve_node(
                 filters=search_filters,
             )
         )
-        return {"retrieved_chunks": result.results, "attempts": state.get("attempts", 0) + 1}
+        allowed, rejected = screen_documents(result.results)
+        return {
+            "retrieved_chunks": allowed,
+            "attempts": state.get("attempts", 0) + 1,
+            "document_chunks_filtered": rejected,
+        }
 
     return retrieve

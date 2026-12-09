@@ -51,6 +51,16 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 | SR-18 | Thread history must store only user and assistant messages and citation ids, never retrieved content. Replayed history is treated as untrusted input. | T-12 | #48 |
 | SR-19 | MCP sessions must be bound to the authenticated caller identity. Session ids are random and are never used for authentication. | T-14 | #35 |
 
+### Prompt and evidence boundaries
+
+The chat gateway screens normalized questions. `Security:PromptAttackPolicy` defaults
+to `block`. Setting it to `flag` records the decision and lets the agent guard
+make its own decision. The agent also screens returned chunks and rechecks packed
+evidence before generation. The generation system message cannot interpolate
+runtime data. The human message wraps retrieved JSON in fresh markers and the
+system policy treats this material as untrusted evidence. The offline checks use
+heuristic detection and require no model download.
+
 ## L4 · Output
 
 | Id | Requirement | Threats | Implemented in |

@@ -260,7 +260,14 @@ async def execute(
                 if run.request.route is Route.baseline and settings.ragnav_mode != "offline":
                     result = await _baseline(run, settings)
                 else:
-                    result = await _run_graph(run, graph, start, settings, callback)
+                    result = await _run_graph(
+                        run,
+                        graph,
+                        start,
+                        settings,
+                        callback,
+                        tracing.record_security_verdicts if tracing is not None else None,
+                    )
         answer, citations, blocked = filter_answer(result.answer, result.citations)
         result.answer = answer
         result.citations = citations
@@ -320,6 +327,7 @@ async def _run_graph(
     started: float,
     settings: Settings,
     callback: BaseCallbackHandler | None = None,
+    security_verdicts: Callable[[bool, int], None] | None = None,
 ) -> RunResult:
     config = graph_config(run.thread_id)
     if callback is not None:
@@ -328,6 +336,7 @@ async def _run_graph(
     running: dict[str, tuple[int, float]] = {}
     next_step = 0
     generation_prompt: str | None = None
+    prompt_declined = False
     graded = False
     state = initial_state(run.request)
     state.update(
@@ -356,12 +365,24 @@ async def _run_graph(
                 next_step += 1
             elif task_id in running:
                 step, task_start = running.pop(task_id)
+                result = payload.get("result")
+                summary = None
+                if isinstance(result, dict):
+                    if result.get("intent") == "suspected_injection":
+                        summary = "Question declined by the agent guard"
+                        prompt_declined = True
+                    elif (
+                        isinstance(rejected := result.get("document_chunks_filtered"), int)
+                        and rejected > 0
+                    ):
+                        summary = f"Document screen withheld {rejected} chunk(s)"
                 run.emit(
                     "node.completed",
                     {
                         "node": node,
                         "step": step,
                         "durationMs": int((perf_counter() - task_start) * 1000),
+                        **({"summary": summary} if summary is not None else {}),
                     },
                 )
         if not run.request.debug:
@@ -396,6 +417,8 @@ async def _run_graph(
                     ],
                 },
             )
+    if security_verdicts is not None:
+        security_verdicts(prompt_declined, values.get("document_chunks_filtered", 0))
     answer = values.get("answer") or INSUFFICIENT_CONTEXT
     verdict = values.get("verification")
     route = values.get("route", Route1.agentic)

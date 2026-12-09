@@ -120,6 +120,17 @@ class RunTracing:
             return None
         return cls(client, settings, public_key, salt)
 
+    def record_security_verdicts(self, prompt_declined: bool, filtered_documents: int) -> None:
+        try:
+            self.client.update_current_span(
+                metadata={
+                    "security.prompt_declined": prompt_declined,
+                    "security.filtered_chunks": filtered_documents,
+                }
+            )
+        except Exception:
+            _LOG.info("Could not record security verdicts in Langfuse")
+
     @contextmanager
     def observe(
         self, trace_id: str, thread_id: str, owner: str, route: str

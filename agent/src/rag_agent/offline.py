@@ -13,6 +13,9 @@ class OfflineChatModel(GenericFakeChatModel):
         match schema.__name__:
             case "AnswerWithCitations":
                 _, _, source_json = user_text.partition("\nEvidence (JSON): ")
+                marker, separator, body = source_json.partition("\n")
+                if separator and marker.startswith("RAG_DATA_"):
+                    source_json = body.removesuffix(f"\n/{marker}")
                 hits = json.loads(source_json or "[]")
                 claims = []
                 if hits:

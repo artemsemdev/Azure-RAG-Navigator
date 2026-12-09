@@ -12,8 +12,14 @@ internal static partial class AgentEndpoints
     [LoggerMessage(Level = LogLevel.Warning, Message = "The agent request failed ({ErrorType}).")]
     private static partial void LogAgentFailure(ILogger logger, string errorType);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "prompt_attack_detected at the chat gateway")]
+    private static partial void LogPromptAttack(ILogger logger);
+
     public static void MapAgentEndpoints(this WebApplication app, EndpointAuthOptions auth)
     {
+        var promptAttackPolicy = app.Configuration["Security:PromptAttackPolicy"] ?? "block";
+        if (promptAttackPolicy is not ("block" or "flag"))
+            throw new InvalidOperationException("Security:PromptAttackPolicy must be block or flag.");
         var debug = app.Environment.IsDevelopment() && app.Configuration.GetValue("Security:DebugModeEnabled", true);
         var group = app.MapGroup("/api").WithTags("Agent");
         if (auth.UseIdentity)
@@ -62,7 +68,15 @@ internal static partial class AgentEndpoints
                 return TypedResults.Problem(statusCode: 503, detail: "Chat is temporarily read-only.");
             if (input.Question is null || input.Question.Length > 2000)
                 return TypedResults.Problem(statusCode: 400, detail: "Enter a question of at most 2000 characters.");
-            var question = InputSanitizer.Sanitize(input.Question).SanitizedInput;
+            var sanitized = InputSanitizer.Sanitize(input.Question);
+            var question = sanitized.SanitizedInput;
+            if (sanitized.IsSuspicious)
+            {
+                System.Diagnostics.Activity.Current?.SetTag("security.event", "prompt_attack_detected");
+                LogPromptAttack(app.Logger);
+                if (promptAttackPolicy == "block")
+                    return TypedResults.Problem(statusCode: 422, detail: "The question was declined by the input safety policy.");
+            }
             if (question.Length == 0)
                 return TypedResults.Problem(statusCode: 400, detail: "Enter a question.");
             var cursor = context.Request.Headers["Last-Event-ID"].FirstOrDefault();

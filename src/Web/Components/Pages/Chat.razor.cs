@@ -306,6 +306,7 @@ public partial class Chat : IAsyncDisposable
     private static string StatusMessage(int status) => status switch
     {
         401 => "Sign in to access the chat.",
+        422 => "The question was declined by the input safety policy.",
         429 => "Too many requests. Wait a moment and retry.",
         503 => "The agent is temporarily unavailable.",
         _ => "The request could not be completed. Try again."
