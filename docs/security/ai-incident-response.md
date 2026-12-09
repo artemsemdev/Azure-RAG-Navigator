@@ -46,3 +46,11 @@ Use a synthetic incident record with a fixture trace identifier. Exercise the
 chat switch and recovery against an isolated stack. Verify that new requests
 are blocked, the status response contains no sensitive information, and
 authorized source viewers can still be used during investigation.
+
+## Azure target rules
+
+Terraform defines five-minute queries for prompt or document detection, private
+canaries, tool catalog integrity, and quota rejection. Rules are scoped to the
+configured Log Analytics workspace and group events by signal and the hashed
+caller dimension when present. Confirm telemetry routing and incident-owner
+notification before enabling these rules in a deployment.
