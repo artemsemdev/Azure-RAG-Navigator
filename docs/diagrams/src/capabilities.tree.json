@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "RAG Navigator capabilities",
+    "output": "docs/diagrams/html/capabilities.html",
+    "quality_profile": "showcase"
+  },
+  "nodes": [
+    {
+      "id": "navigator",
+      "label": "RAG Navigator",
+      "sublabel": "Engineering knowledge assistant"
+    },
+    {
+      "id": "ask",
+      "label": "Ask",
+      "parent": "navigator",
+      "sublabel": "Grounded answers"
+    },
+    {
+      "id": "inspect",
+      "label": "Inspect",
+      "parent": "navigator",
+      "sublabel": "Evidence and execution"
+    },
+    {
+      "id": "sources",
+      "label": "Sources",
+      "parent": "navigator",
+      "sublabel": "Indexed documents"
+    },
+    {
+      "id": "evaluate",
+      "label": "Evaluate",
+      "parent": "navigator",
+      "sublabel": "Quality and cost"
+    },
+    {
+      "id": "operate",
+      "label": "Operate",
+      "parent": "navigator",
+      "sublabel": "Local-first runtime"
+    },
+    {
+      "id": "timeline",
+      "label": "Live timeline",
+      "parent": "inspect"
+    },
+    {
+      "id": "citation",
+      "label": "Open citations",
+      "parent": "sources"
+    },
+    {
+      "id": "compare",
+      "label": "Compare experiments",
+      "parent": "evaluate"
+    },
+    {
+      "id": "trace",
+      "label": "Trace an answer",
+      "parent": "operate"
+    },
+    {
+      "id": "follow",
+      "label": "Follow up",
+      "parent": "ask"
+    }
+  ]
+}
