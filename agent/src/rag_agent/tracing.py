@@ -12,15 +12,11 @@ from langfuse.langchain import CallbackHandler
 from langfuse.types import MaskFunction, TraceContext
 from opentelemetry.trace import get_current_span
 
+from rag_agent.output_security import CANARY_PATTERN, SECRET_PATTERN
 from rag_agent.settings import Settings
 
 _LOG = logging.getLogger("rag_agent.tracing")
-_CREDENTIAL = re.compile(
-    r"(?i)\bBearer\s+[^\s,;\"']+|\b(?:sk-lf-|pk-lf-|sk-(?:proj-)?)[\w-]+"
-    r"|\beyJ[\w-]+\.eyJ[\w-]+\.[\w-]+"
-    r"|\b(?:postgres(?:ql)?|redis|amqp|mongodb(?:\+srv)?)://[^\s\"']+"
-    r"|\b(?:api[_ -]?key|password|token)\s*[:=]\s*[^\s,;\"']+"
-)
+_CREDENTIAL = re.compile(SECRET_PATTERN + "|" + CANARY_PATTERN)
 _PII = re.compile(r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}|(?<!\w)\+?\d(?:[ ().-]*\d){7,14}(?!\w)")
 _PRIVATE_KEYS = frozenset(
     {"authorization", "cookies", "callercontext", "groups", "roles", "password", "apikey", "secret"}

@@ -107,3 +107,17 @@ Each control has an explicit behavior when it errors or times out. **Fail closed
 - [ADR-010](36-adr-010-local-first-runtime.md): the local and target profiles each layer is implemented in.
 - [ADR-009](34-adr-009-rag-reference-design.md): grounding, abstention and the adversarial evaluation slice.
 - [Security requirements](../security/security-requirements.md) and [threat register](../security/threat-register.md).
+
+### MCP tool contract enforcement
+
+The agent verifies the complete Knowledge catalog and its read-only annotations
+at startup and on the connection used for each tool invocation. The SHA-256 pin
+covers sorted names, descriptions, input schemas and output schemas with local
+references expanded. A contract change must update the pin and its fixture
+test in the same PR.
+
+The graph receives only `search_knowledge_base` and `get_chunk`. Conversation
+and refusal routes bypass retrieval. The per-run MCP call budget counts
+connection attempts and retries, including calls from parallel branches.
+Malformed structured results fail schema validation before they can become
+graph inputs.
