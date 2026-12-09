@@ -1,0 +1,128 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Pull request to verified container release",
+    "output": "docs/diagrams/html/release-delivery.html",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "change",
+      "label": "Repository"
+    },
+    {
+      "id": "validation",
+      "label": "Verification"
+    },
+    {
+      "id": "evaluation",
+      "label": "Release evaluation"
+    }
+  ],
+  "mainPath": [
+    "pr",
+    "checks",
+    "squash",
+    "tag",
+    "signed",
+    "smoke"
+  ],
+  "nodes": [
+    {
+      "id": "pr",
+      "lane": "change",
+      "col": 0,
+      "type": "frontend",
+      "label": "Pull request",
+      "sublabel": "Review and commit checks",
+      "width": 160
+    },
+    {
+      "id": "checks",
+      "lane": "validation",
+      "col": 1,
+      "type": "backend",
+      "label": "CI and retrieval",
+      "sublabel": "Build, test and evaluate",
+      "width": 160
+    },
+    {
+      "id": "squash",
+      "lane": "change",
+      "col": 2,
+      "type": "backend",
+      "label": "Squash to master",
+      "sublabel": "Protected branch",
+      "width": 160
+    },
+    {
+      "id": "tag",
+      "lane": "change",
+      "col": 3,
+      "type": "external",
+      "label": "Version tag",
+      "sublabel": "Select a commit",
+      "width": 160
+    },
+    {
+      "id": "signed",
+      "lane": "validation",
+      "col": 4,
+      "type": "security",
+      "label": "Sign and publish",
+      "sublabel": "GHCR, SBOM, provenance",
+      "width": 160
+    },
+    {
+      "id": "smoke",
+      "lane": "validation",
+      "col": 5,
+      "type": "backend",
+      "label": "Verify and smoke",
+      "sublabel": "Pull by digest",
+      "width": 160
+    },
+    {
+      "id": "eval",
+      "lane": "evaluation",
+      "col": 4,
+      "type": "database",
+      "label": "Full evaluation",
+      "sublabel": "Versioned corpus and gates",
+      "width": 160
+    }
+  ],
+  "edges": [
+    {
+      "id": "pr-checks",
+      "from": "pr",
+      "to": "checks"
+    },
+    {
+      "id": "checks-squash",
+      "from": "checks",
+      "to": "squash"
+    },
+    {
+      "id": "squash-tag",
+      "from": "squash",
+      "to": "tag"
+    },
+    {
+      "id": "tag-signed",
+      "from": "tag",
+      "to": "signed"
+    },
+    {
+      "id": "signed-smoke",
+      "from": "signed",
+      "to": "smoke"
+    },
+    {
+      "id": "tag-eval",
+      "from": "tag",
+      "to": "eval"
+    }
+  ]
+}
