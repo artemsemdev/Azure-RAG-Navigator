@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Reliability and Resilience
 
 ## Overview

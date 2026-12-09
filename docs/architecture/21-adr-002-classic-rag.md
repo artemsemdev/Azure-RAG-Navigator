@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-002: Code-First Classic RAG Over Orchestration Frameworks
 
 **Status:** Superseded by [ADR-005](27-adr-005-polyglot-agentic-architecture.md)

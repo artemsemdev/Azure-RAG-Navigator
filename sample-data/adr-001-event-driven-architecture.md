@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-001: Adopt Event-Driven Architecture for Order Processing
 
 **Status:** Accepted

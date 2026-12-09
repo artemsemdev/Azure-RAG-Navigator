@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Post-Incident Review: API Gateway Outage — February 8, 2024
 
 **Incident ID:** INC-2024-0208

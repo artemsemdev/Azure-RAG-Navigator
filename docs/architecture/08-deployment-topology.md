@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Deployment Topology
 
 ## Local Development Topology

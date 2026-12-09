@@ -101,5 +101,6 @@ Mark new sources with frontmatter. Use `classification: public` for explicitly
 public data, `classification: internal` for all signed-in app roles, and
 `classification: restricted` plus an `allowed_groups` YAML sequence of absolute
 group paths for a narrower audience. Access to restricted groups also requires
-the SecurityReader or Admin role. Legacy sources without access metadata retain
-their existing public visibility until corpus migration.
+the SecurityReader or Admin role. Unclassified documents are internal. The PostgreSQL migration moves legacy
+public rows to the staff group in both active and rollback indexes. Re-index
+the corpus to restore explicitly public documents.

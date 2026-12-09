@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 using ModelContextProtocol.AspNetCore;
@@ -71,9 +72,11 @@ internal static class KnowledgeTools
         return new SearchKnowledgeBaseOutput(hits.ToArray(), indexVersion, page.CandidateCount);
     }
 
-    private static IReadOnlyList<string> CallerGroups(IServiceProvider services)
+    private static IReadOnlyList<string> CallerGroups(IServiceProvider services) =>
+        CallerGroups(services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User);
+
+    internal static IReadOnlyList<string> CallerGroups(ClaimsPrincipal? principal)
     {
-        var principal = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
         if (principal?.Identity?.IsAuthenticated != true ||
             !(principal.IsInRole("Reader") || principal.IsInRole("SecurityReader") || principal.IsInRole("Admin")))
             return [];

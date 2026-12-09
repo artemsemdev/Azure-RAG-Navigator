@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # API Design Guidelines
 
 **Version:** 2.1

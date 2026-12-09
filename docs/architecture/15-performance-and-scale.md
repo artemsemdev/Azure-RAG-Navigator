@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Performance and Scale
 
 ## Query Latency Breakdown

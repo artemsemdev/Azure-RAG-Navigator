@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-009: RAG Reference Design v2 and Evidence-Based Experiment Plan
 
 **Status:** Accepted

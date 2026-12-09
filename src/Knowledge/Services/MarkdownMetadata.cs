@@ -12,7 +12,7 @@ internal sealed partial record MarkdownMetadata(
     internal static MarkdownMetadata Read(string content, string fileName, string fallbackTitle)
     {
         if (!content.StartsWith("---\n", StringComparison.Ordinal) && !content.StartsWith("---\r\n", StringComparison.Ordinal))
-            return Create(content, fileName, fallbackTitle, ReadLegacyFields(content), []);
+            return Create(content, fileName, fallbackTitle, ReadLegacyFields(content), ["@staff"]);
 
         var start = content.IndexOf('\n', StringComparison.Ordinal) + 1;
         var end = FrontmatterEnd().Match(content, start);
@@ -72,7 +72,7 @@ internal sealed partial record MarkdownMetadata(
                 string.Equals(key.Value, "classification", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(key.Value, "allowed_groups", StringComparison.OrdinalIgnoreCase)))
                 throw new FormatException("Documents with access metadata require a scalar classification.");
-            return [];
+            return ["@staff"];
         }
 
         return value?.Trim().ToLowerInvariant() switch

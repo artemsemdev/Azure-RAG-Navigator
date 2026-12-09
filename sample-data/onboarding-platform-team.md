@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Platform Engineering Team — Onboarding Guide
 
 **Last Updated:** 2024-03-01

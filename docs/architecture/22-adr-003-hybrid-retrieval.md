@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-003: Hybrid Retrieval with Semantic Ranking
 
 **Status:** Accepted (updated with semantic ranking; refined by [ADR-009](34-adr-009-rag-reference-design.md))

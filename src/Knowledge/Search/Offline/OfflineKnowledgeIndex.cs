@@ -180,13 +180,13 @@ public sealed partial class OfflineKnowledgeIndex(
     public Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadAsync(string sourceId, CancellationToken cancellationToken = default) =>
         ReadCore(sourceId, publicOnly: false);
 
-    private Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadCore(string sourceId, bool publicOnly) =>
+    private Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadCore(string sourceId, bool publicOnly, IReadOnlyList<string>? callerGroups = null) =>
         Task.FromResult<IReadOnlyList<Interfaces.IndexedChunk>>(_chunks.Select(item => item.Chunk)
-            .Where(chunk => chunk.DocumentId == sourceId && (!publicOnly || Visible(chunk, null))).OrderBy(chunk => chunk.ChunkIndex)
+            .Where(chunk => chunk.DocumentId == sourceId && (!publicOnly || Visible(chunk, callerGroups))).OrderBy(chunk => chunk.ChunkIndex)
             .Select(chunk => new Interfaces.IndexedChunk(chunk.ChunkId, chunk.ChunkIndex, chunk.Section, chunk.Content)).ToArray());
 
-    public Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadPublicAsync(string sourceId, CancellationToken cancellationToken = default) =>
-        ReadCore(sourceId, publicOnly: true);
+    public Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadVisibleAsync(string sourceId, IReadOnlyList<string> callerGroups, CancellationToken cancellationToken = default) =>
+        ReadCore(sourceId, publicOnly: true, callerGroups);
 
     public Task CreateOrUpdateIndexAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 

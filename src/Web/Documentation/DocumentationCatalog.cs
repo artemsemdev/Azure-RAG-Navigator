@@ -8,7 +8,7 @@ namespace RAGNavigator.Web.Documentation;
 internal sealed class DocumentationCatalog
 {
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-        .UsePipeTables().UseAutoIdentifiers().DisableHtml().Build();
+        .UsePipeTables().UseAutoIdentifiers().UseYamlFrontMatter().DisableHtml().Build();
     private readonly Dictionary<string, string> _files = Directory
         .GetFiles(Path.Join(AppContext.BaseDirectory, "Documentation"), "*.md")
         .ToDictionary(path => Path.GetFileNameWithoutExtension(path), StringComparer.OrdinalIgnoreCase);
@@ -18,7 +18,7 @@ internal sealed class DocumentationCatalog
         if (!_files.TryGetValue(name, out var file))
             return null;
         var document = Markdown.Parse(File.ReadAllText(file), Pipeline);
-        if (document.FirstOrDefault() is HeadingBlock { Level: 1 } heading)
+        if (document.OfType<HeadingBlock>().FirstOrDefault() is { Level: 1 } heading)
             document.Remove(heading);
         foreach (var link in document.Descendants<LinkInline>().Where(link => link.Url is not null))
             link.Url = Resolve(link.Url!);

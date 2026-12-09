@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Non-Functional Requirements
 
 This document defines the non-functional requirements for RAG Navigator, distinguishing between what is implemented in the current demo and what would be expected in a production deployment.

@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Security and Threat Model
 
 ## Trust Boundaries

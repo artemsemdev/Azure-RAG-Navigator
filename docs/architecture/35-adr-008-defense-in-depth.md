@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-008: Defense in Depth for Agentic RAG
 
 **Status:** Accepted

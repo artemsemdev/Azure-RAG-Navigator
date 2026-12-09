@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Solution Overview
 
 ## Business Context

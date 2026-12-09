@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-011: Self-Hosted Langfuse for LLM Tracing, Evaluation, Prompt Management and Feedback
 
 **Status:** Accepted

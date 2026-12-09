@@ -28,6 +28,18 @@ public class MarkdownDocumentChunkerTests
     }
 
     [Fact]
+    public void DocumentsWithoutClassificationAreInternal()
+    {
+        const string content = """
+            # Maintenance guide
+
+            This synthetic maintenance guide includes enough text to create a chunk for the
+            default classification test. The applicable access group is staff.
+            """;
+        Assert.Equal(["@staff"], Assert.Single(_chunker.Chunk(content, "fixture.md", "Fixture")).AclGroups);
+    }
+
+    [Fact]
     public void RestrictedFrontmatterWithoutGroupsFailsClosed()
     {
         const string content = "---\nclassification: restricted\n---\n\nFixture.";

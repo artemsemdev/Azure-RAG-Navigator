@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using RAGNavigator.Contracts;
+using RAGNavigator.Knowledge.Service.Mcp;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
 
@@ -17,31 +18,31 @@ internal static class SourceLibrary
             routes.RequireAuthorization("mcp");
 
         routes.MapGet("/documents", async Task<IResult> (string? type, string? q, string? after,
-            [FromServices] IMcpKnowledgeReader? reader, CancellationToken token) =>
+            [FromServices] IMcpKnowledgeReader? reader, HttpContext context, CancellationToken token) =>
         {
             if (q?.Length > 120 || (after is not null && !ValidId(after, 64)))
                 return TypedResults.BadRequest();
             if (reader is null)
                 return TypedResults.StatusCode(503);
             var types = RetrievalContractMapping.ExpandContractDocTypes(type is null or "" ? [] : [type]);
-            return TypedResults.Ok(await reader.ListDocumentsAsync(types, 40, after ?? "", token, q?.Trim()));
+            return TypedResults.Ok(await reader.ListDocumentsAsync(types, 40, after ?? "", token, q?.Trim(), KnowledgeTools.CallerGroups(context.User)));
         });
-        routes.MapGet("/documents/{id}/chunks", async Task<IResult> (string id, [FromServices] IDocumentChunkReader? reader, CancellationToken token) =>
+        routes.MapGet("/documents/{id}/chunks", async Task<IResult> (string id, [FromServices] IDocumentChunkReader? reader, HttpContext context, CancellationToken token) =>
         {
             if (!ValidId(id, 64))
                 return TypedResults.BadRequest();
             if (reader is null)
                 return TypedResults.StatusCode(503);
-            var chunks = await reader.ReadPublicAsync(id, token);
+            var chunks = await reader.ReadVisibleAsync(id, KnowledgeTools.CallerGroups(context.User), token);
             return chunks.Count == 0 ? TypedResults.NotFound() : TypedResults.Ok(chunks);
         });
-        routes.MapGet("/chunks/{id}", async Task<IResult> (string id, [FromServices] IMcpKnowledgeReader? reader, CancellationToken token) =>
+        routes.MapGet("/chunks/{id}", async Task<IResult> (string id, [FromServices] IMcpKnowledgeReader? reader, HttpContext context, CancellationToken token) =>
         {
             if (!ValidId(id, 128))
                 return TypedResults.BadRequest();
             if (reader is null)
                 return TypedResults.StatusCode(503);
-            var chunk = await reader.FetchChunkAsync(new GetChunkInput(id), token);
+            var chunk = await reader.FetchChunkAsync(new GetChunkInput(id), token, KnowledgeTools.CallerGroups(context.User));
             return chunk is null ? TypedResults.NotFound() : TypedResults.Ok(chunk.Chunk);
         });
     }
