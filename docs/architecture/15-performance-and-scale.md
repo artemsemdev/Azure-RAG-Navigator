@@ -4,6 +4,18 @@ classification: public
 
 # Performance and Scale
 
+## Measured single-request latency
+
+[![Measured Agent node durations from a successful local answer](../diagrams/svg/query-latency.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/query-latency.html)
+
+This request asked about the automatic failover grace period in the sample
+database runbook. Local Aspire and Ollama used Qwen3 4B for both chat tiers.
+The client received the first answer token at 25.46 seconds and the terminal
+event roughly 0.1 ms later. The graph's axis starts at the server's first
+run event. The client clock starts before the Web request. The [event
+measurements](../diagrams/evidence/local-query-m8.json) record client elapsed time and the eight observed node durations. This is one successful local
+request. The load-test percentiles are reported separately below.
+
 ## M7 capacity run
 
 The local Aspire stack ran on a MacBook Pro with an Apple M1 Max, 64 GB RAM,

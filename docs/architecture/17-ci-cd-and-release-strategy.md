@@ -4,6 +4,8 @@ classification: public
 
 # CI/CD and Release Strategy
 
+[![Pull request checks, signing and digest-based smoke tests](../diagrams/svg/release-delivery.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/release-delivery.html)
+
 ## Changes to master
 
 The repository uses [trunk-based development](../../CONTRIBUTING.md). Short-lived

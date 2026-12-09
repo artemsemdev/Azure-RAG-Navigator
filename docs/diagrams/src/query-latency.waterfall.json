@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "diagram_type": "waterfall",
+  "meta": {
+    "title": "One local Agent run · measured node latency",
+    "output": "docs/diagrams/html/query-latency.html",
+    "quality_profile": "showcase",
+    "evidence": "measured",
+    "unit": "ms"
+  },
+  "spans": [
+    {
+      "id": "route",
+      "name": "Route",
+      "service": "Agent",
+      "start": 19.0,
+      "duration": 7075
+    },
+    {
+      "id": "contextualize",
+      "name": "Contextualize",
+      "service": "Agent",
+      "start": 7095.38,
+      "duration": 3
+    },
+    {
+      "id": "retrieve",
+      "name": "Retrieve",
+      "service": "Agent",
+      "start": 7099.02,
+      "duration": 664
+    },
+    {
+      "id": "grade",
+      "name": "Grade",
+      "service": "Agent",
+      "start": 7765.0,
+      "duration": 8523
+    },
+    {
+      "id": "pack_context",
+      "name": "Pack context",
+      "service": "Agent",
+      "start": 16290.45,
+      "duration": 2475
+    },
+    {
+      "id": "generate",
+      "name": "Generate",
+      "service": "Agent",
+      "start": 18766.4,
+      "duration": 4632
+    },
+    {
+      "id": "verify",
+      "name": "Verify",
+      "service": "Agent",
+      "start": 23399.78,
+      "duration": 1299
+    },
+    {
+      "id": "finalize",
+      "name": "Finalize",
+      "service": "Agent",
+      "start": 24700.22,
+      "duration": 14
+    }
+  ]
+}

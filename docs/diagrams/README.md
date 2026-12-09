@@ -83,3 +83,7 @@ Run `scripts/diagrams/compare.sh` after rendering the source diagrams to build t
 comparison locally. The two snapshots preserve stable IDs for the engineer
 and browser-facing app. The three v2 topology diagrams also have PNG downloads
 from the [diagram gallery](https://artemsemdev.github.io/Azure-RAG-Navigator/).
+
+The [Agent run lifecycle](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/agent-run.html)
+documents the SSE terminal outcomes. The [measured waterfall](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/query-latency.html)
+uses a successful local request. [Event measurement](evidence/local-query-m8.json).
