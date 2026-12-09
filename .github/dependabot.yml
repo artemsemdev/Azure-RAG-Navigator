@@ -3,7 +3,6 @@ version: 2
 # Weekly grouped updates keep dependency PRs small and reviewable.
 # New ecosystems are added together with the code that introduces them:
 #   - uv (agent/)            with the Python agent scaffold (M3)
-#   - docker (agent/)        with the agent container image (M3)
 #   - npm (scripts/diagrams) only if the diagram toolchain gains a package.json
 
 updates:
@@ -51,3 +50,11 @@ updates:
     groups:
       terraform-providers:
         patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /agent
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build
