@@ -33,13 +33,19 @@ public static partial class Program
         builder.Services.AddAuthorizationBuilder().AddPolicy("mcp", policy =>
             policy.AddAuthenticationSchemes(LocalMcpAuthentication.SchemeName).RequireAuthenticatedUser());
         var offline = string.Equals(builder.Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
+        var (serveQueries, serveIngestion) = builder.Configuration["Knowledge:Workload"] switch
+        {
+            null or "combined" => (true, !offline),
+            "query" => (true, false),
+            "ingestion" when !offline => (false, true),
+            _ => throw new InvalidOperationException("The selected Knowledge workload is invalid for this runtime.")
+        };
         if (offline)
-        {
             builder.Services.AddOfflineServices(builder.Configuration);
-        }
         else
+            builder.Services.AddLocalModelServices(builder.Configuration, ownsIngestion: serveIngestion);
+        if (serveIngestion)
         {
-            builder.Services.AddLocalModelServices(builder.Configuration);
             builder.Services.AddSingleton<DocumentFolderResolver>();
             builder.Services.AddSingleton<IngestionQueue>();
             builder.Services.AddHostedService(services => services.GetRequiredService<IngestionQueue>());
@@ -48,6 +54,8 @@ public static partial class Program
         await using var app = builder.Build();
         if (builder.Configuration.GetValue<bool>("Knowledge:RebuildProfile"))
         {
+            if (!serveIngestion)
+                throw new InvalidOperationException("Index rebuilds require the Knowledge ingestion workload.");
             var folders = app.Services.GetRequiredService<DocumentFolderResolver>().ResolveFolders();
             if (folders.Error is not null)
                 throw new InvalidOperationException(folders.Error);
@@ -62,10 +70,13 @@ public static partial class Program
         app.MapDefaultEndpoints();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp"), branch =>
-            branch.Use(LocalMcpAuthentication.LimitRequestAsync));
-        app.MapSourceLibrary(offline);
-        PlaygroundSearch.MapPlaygroundSearch(app, offline);
+        if (serveQueries)
+        {
+            app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp"), branch =>
+                branch.Use(LocalMcpAuthentication.LimitRequestAsync));
+            app.MapSourceLibrary(offline);
+            PlaygroundSearch.MapPlaygroundSearch(app, offline);
+        }
         if (offline)
         {
             app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp") && !IsLoopback(context), branch =>
@@ -79,8 +90,17 @@ public static partial class Program
             return;
         }
 
-        app.MapMcp("/mcp").RequireAuthorization("mcp");
-        app.MapBaselineEvaluation();
+        if (serveQueries)
+        {
+            app.MapMcp("/mcp").RequireAuthorization("mcp");
+            app.MapBaselineEvaluation();
+        }
+
+        if (!serveIngestion)
+        {
+            await app.RunAsync();
+            return;
+        }
 
         var admin = app.MapGroup("/admin/ingestions").AddEndpointFilter<AdminKeyFilter>();
         admin.MapPost("", ([FromServices] IngestionQueue queue, DocumentFolderResolver folders) =>

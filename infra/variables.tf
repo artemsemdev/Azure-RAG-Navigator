@@ -67,22 +67,23 @@ variable "search_index_name" {
   default     = "rag-navigator-index"
 }
 
-# --- App Service ---
-
-variable "app_service_sku" {
-  description = "App Service plan SKU (B1, S1, P1v3, etc.)"
-  type        = string
-  default     = "B1"
-}
-
-variable "admin_api_key_key_vault_reference" {
-  description = "Optional App Service Key Vault reference for ADMIN_API_KEY, e.g. @Microsoft.KeyVault(SecretUri=...)"
-  type        = string
-  default     = ""
-}
-
 variable "log_analytics_workspace_id" {
   description = "Optional Log Analytics workspace resource ID for diagnostic settings"
   type        = string
   default     = null
+}
+
+
+variable "release_image_digests" {
+  description = "Immutable SHA-256 digests of the verified release images mirrored into the target registry."
+  type = object({
+    web       = string
+    agent     = string
+    knowledge = string
+  })
+
+  validation {
+    condition     = alltrue([for digest in values(var.release_image_digests) : can(regex("^sha256:[0-9a-f]{64}$", digest))])
+    error_message = "All release images must be pinned by SHA-256 digest."
+  }
 }

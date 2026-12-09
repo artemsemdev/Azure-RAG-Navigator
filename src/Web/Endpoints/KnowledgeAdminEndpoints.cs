@@ -42,7 +42,7 @@ internal static class KnowledgeAdminEndpoints
 
         try
         {
-            using var client = clients.CreateClient("source-library");
+            using var client = clients.CreateClient("knowledge-admin");
             using var request = new HttpRequestMessage(method, target);
             request.Headers.Add(SignedCallerContext.HeaderName, caller);
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
