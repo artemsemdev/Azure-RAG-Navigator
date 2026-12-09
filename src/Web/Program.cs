@@ -20,6 +20,8 @@ builder.Configuration.AddMappedEnvironmentVariables();
 var endpointAuth = builder.Configuration.BindEndpointAuthOptions();
 
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+if (endpointAuth.UseOidc)
+    builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddSingleton<DocumentationCatalog>();
 builder.Services.AddOpenApi(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
 builder.Services.AddProblemDetails();

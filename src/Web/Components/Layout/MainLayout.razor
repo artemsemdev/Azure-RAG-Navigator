@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
 @inject IConfiguration Configuration
 
 <a class="skip-link" href="#content">Skip to content</a>
@@ -14,7 +15,14 @@
         <NavLink href="Playground">Playground</NavLink>
         @if (string.Equals(Configuration["Security:AuthMode"], "Oidc", StringComparison.OrdinalIgnoreCase))
         {
-            <a href="/signin">Sign in</a>
+            <AuthorizeView Context="auth">
+                <Authorized>
+                    <span class="signed-in-user">Signed in as @auth.User.Identity?.Name</span>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="/signin">Sign in</a>
+                </NotAuthorized>
+            </AuthorizeView>
         }
     </nav>
 </header>
