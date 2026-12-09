@@ -4,6 +4,38 @@ classification: public
 
 # Cost Considerations
 
+## M7 Azure chat cost projection
+
+The capacity run recorded 48,393 input and
+14,365 output tokens across 16 completed
+responses. Failed attempts can consume tokens. Their consumption is outside
+this projection because their usage was unavailable at completion.
+[Aggregated data](../../evals/results/local-capacity-m7.json)
+
+| Local model tier | Measured input tokens | Measured output tokens |
+|---|---:|---:|
+| fast | 32,749 | 7,964 |
+| reasoning | 15,644 | 6,401 |
+
+The Terraform target specifies GPT-4o (2024-11-20) Regional Standard in
+Sweden Central. The estimate applies the same target rate to both local chat
+tiers and uses uncached input rates.
+
+| Azure target meter | USD per million tokens |
+|---|---:|
+| GPT-4o input | $3.025 |
+| GPT-4o output | $12.10 |
+
+The projection is **$20.01 per 1,000 completed questions**, calculated as
+`1000 × (input_tokens × 3.025 + output_tokens × 12.10) / (completed × 1,000,000)`.
+It excludes embedding, Search, hosting, storage, and telemetry. The small
+successful sample makes this an indicative estimate. The local run incurred no
+Azure charges. The Langfuse dashboard stores the figure as an explicitly named
+estimated-cost score. Aspire exposes request and trace timings.
+[Regional price table](https://www.azurespeed.com/AzureAiModelPricing/Models/openai-gpt-4-o-1120) · [Dashboard procedure](../../scripts/performance/README.md)
+
+## Earlier v1 sizing estimates
+
 ## Cost Drivers
 
 ### Azure OpenAI

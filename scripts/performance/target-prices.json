@@ -1,0 +1,9 @@
+{
+  "currency": "USD",
+  "region": "swedencentral",
+  "deployment": "Standard",
+  "model": "gpt-4o (2024-11-20)",
+  "input_per_million": 3.025,
+  "output_per_million": 12.1,
+  "source": "https://www.azurespeed.com/AzureAiModelPricing/Models/openai-gpt-4-o-1120"
+}

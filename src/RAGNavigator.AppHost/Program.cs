@@ -46,6 +46,9 @@ var web = builder.AddProject<Projects.RAGNavigator_Web>("web")
     .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
     .WithHttpHealthCheck("/health");
 
+if (builder.Configuration.GetValue<int?>("Endpoints:WebPort") is { } webPort)
+    web.WithEndpoint("http", endpoint => endpoint.Port = webPort);
+
 var postgresPassword = builder.AddParameter(
     "local-postgres-password",
     new GenerateParameterDefault { MinLength = 32 },
@@ -71,6 +74,9 @@ var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Servic
     .WithHttpEndpoint(name: "http")
     .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
     .WithHttpHealthCheck("/health");
+if (builder.Configuration.GetValue<int?>("Endpoints:KnowledgePort") is { } knowledgePort)
+    knowledgeService.WithEndpoint("http", endpoint => endpoint.Port = knowledgePort);
+
 var agentToken = builder.AddParameter(
     "local-agent-token",
     new GenerateParameterDefault { MinLength = 32 },
