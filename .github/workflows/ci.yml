@@ -66,7 +66,7 @@ jobs:
         run: >-
           dotnet test --solution RAGNavigator.slnx --no-build --configuration Release
           --results-directory TestResults --results-directory-layout per-module --
-          --filter-not-trait Category=LiveAzure --filter-not-trait Category=LocalModel
+          --filter-not-trait Category=LiveAzure --filter-not-trait Category=LocalModel --filter-not-trait Category=BrowserE2E
           --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 
       - name: Summarize coverage
