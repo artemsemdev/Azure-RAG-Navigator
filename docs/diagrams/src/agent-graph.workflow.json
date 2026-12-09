@@ -1,0 +1,233 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "The LangGraph answer pipeline",
+    "output": "docs/diagrams/html/agent-graph.html",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "query",
+      "label": "Intake"
+    },
+    {
+      "id": "search",
+      "label": "Optional multi-query path"
+    },
+    {
+      "id": "answer",
+      "label": "Evidence and answer"
+    },
+    {
+      "id": "retry",
+      "label": "Retrieval recovery"
+    },
+    {
+      "id": "generation",
+      "label": "Context budget"
+    },
+    {
+      "id": "response",
+      "label": "Verified response"
+    }
+  ],
+  "mainPath": [
+    "route",
+    "contextualize",
+    "retrieve",
+    "grade",
+    "pack",
+    "generate",
+    "verify",
+    "finalize"
+  ],
+  "nodes": [
+    {
+      "id": "route",
+      "lane": "query",
+      "col": 0,
+      "type": "security",
+      "label": "Route",
+      "sublabel": "Classify intent",
+      "width": 158
+    },
+    {
+      "id": "contextualize",
+      "lane": "query",
+      "col": 1,
+      "type": "backend",
+      "label": "Contextualize",
+      "sublabel": "Resolve follow-ups",
+      "width": 158
+    },
+    {
+      "id": "plan",
+      "lane": "search",
+      "col": 1,
+      "type": "backend",
+      "label": "Plan queries",
+      "sublabel": "Optional fan-out",
+      "width": 158
+    },
+    {
+      "id": "retrieve-many",
+      "lane": "search",
+      "col": 2,
+      "type": "backend",
+      "label": "Retrieve queries",
+      "sublabel": "Read-only MCP",
+      "width": 158
+    },
+    {
+      "id": "fuse",
+      "lane": "search",
+      "col": 3,
+      "type": "backend",
+      "label": "Fuse",
+      "sublabel": "Rank and deduplicate",
+      "width": 158
+    },
+    {
+      "id": "retrieve",
+      "lane": "answer",
+      "col": 2,
+      "type": "backend",
+      "label": "Retrieve",
+      "sublabel": "Read-only MCP",
+      "width": 158
+    },
+    {
+      "id": "grade",
+      "lane": "answer",
+      "col": 3,
+      "type": "security",
+      "label": "Grade",
+      "sublabel": "Check evidence",
+      "width": 158
+    },
+    {
+      "id": "pack",
+      "lane": "generation",
+      "col": 4,
+      "type": "backend",
+      "label": "Pack context",
+      "sublabel": "Apply context budget",
+      "width": 158
+    },
+    {
+      "id": "generate",
+      "lane": "answer",
+      "col": 4,
+      "type": "backend",
+      "label": "Generate",
+      "sublabel": "Ground in sources",
+      "width": 158
+    },
+    {
+      "id": "verify",
+      "lane": "answer",
+      "col": 5,
+      "type": "security",
+      "label": "Verify",
+      "sublabel": "Check claims and citations",
+      "width": 158
+    },
+    {
+      "id": "finalize",
+      "lane": "response",
+      "col": 5,
+      "type": "backend",
+      "label": "Finalize",
+      "sublabel": "Answer or refusal",
+      "width": 158
+    },
+    {
+      "id": "rewrite",
+      "lane": "retry",
+      "col": 3,
+      "type": "backend",
+      "label": "Rewrite",
+      "sublabel": "Bounded retries",
+      "width": 158
+    }
+  ],
+  "edges": [
+    {
+      "id": "route-contextualize",
+      "from": "route",
+      "to": "contextualize"
+    },
+    {
+      "id": "contextualize-retrieve",
+      "from": "contextualize",
+      "to": "retrieve"
+    },
+    {
+      "id": "contextualize-plan",
+      "from": "contextualize",
+      "to": "plan",
+      "label": "Complex question"
+    },
+    {
+      "id": "plan-retrieve-many",
+      "from": "plan",
+      "to": "retrieve-many"
+    },
+    {
+      "id": "retrieve-many-fuse",
+      "from": "retrieve-many",
+      "to": "fuse"
+    },
+    {
+      "id": "fuse-grade",
+      "from": "fuse",
+      "to": "grade"
+    },
+    {
+      "id": "retrieve-grade",
+      "from": "retrieve",
+      "to": "grade"
+    },
+    {
+      "id": "grade-pack",
+      "from": "grade",
+      "to": "pack"
+    },
+    {
+      "id": "pack-generate",
+      "from": "pack",
+      "to": "generate"
+    },
+    {
+      "id": "generate-verify",
+      "from": "generate",
+      "to": "verify"
+    },
+    {
+      "id": "verify-finalize",
+      "from": "verify",
+      "to": "finalize"
+    },
+    {
+      "id": "grade-rewrite",
+      "from": "grade",
+      "to": "rewrite"
+    },
+    {
+      "id": "rewrite-retrieve",
+      "from": "rewrite",
+      "to": "retrieve"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Other terminal paths",
+      "items": [
+        "Non-knowledge intent and exhausted retrieval route to finalize.",
+        "Verification can retry generation once before finalizing."
+      ]
+    }
+  ]
+}

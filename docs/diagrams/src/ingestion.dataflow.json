@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "From Markdown to the local hybrid index",
+    "output": "docs/diagrams/html/ingestion.html",
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    {
+      "label": "Read"
+    },
+    {
+      "label": "Screen"
+    },
+    {
+      "label": "Chunk"
+    },
+    {
+      "label": "Embed"
+    },
+    {
+      "label": "Index"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "docs",
+      "type": "external",
+      "label": "Markdown corpus",
+      "sublabel": "Configured source roots",
+      "stage": 0,
+      "row": 1
+    },
+    {
+      "id": "policy",
+      "type": "security",
+      "label": "Ingestion policy",
+      "sublabel": "Safety and classification",
+      "stage": 1,
+      "row": 1
+    },
+    {
+      "id": "chunk",
+      "type": "backend",
+      "label": "Chunker",
+      "sublabel": "Headings and metadata",
+      "stage": 2,
+      "row": 1
+    },
+    {
+      "id": "embed",
+      "type": "cloud",
+      "label": "Embeddings",
+      "sublabel": "Ollama",
+      "stage": 3,
+      "row": 1
+    },
+    {
+      "id": "index",
+      "type": "database",
+      "label": "Hybrid index",
+      "sublabel": "PostgreSQL and pgvector",
+      "stage": 4,
+      "row": 1
+    }
+  ],
+  "flows": [
+    {
+      "from": "docs",
+      "to": "policy",
+      "label": "Source text"
+    },
+    {
+      "from": "policy",
+      "to": "chunk",
+      "label": "Accepted text"
+    },
+    {
+      "from": "chunk",
+      "to": "embed",
+      "label": "Chunk text"
+    },
+    {
+      "from": "embed",
+      "to": "index",
+      "label": "Vectors and metadata"
+    }
+  ]
+}
