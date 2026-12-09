@@ -33,7 +33,7 @@ internal static class KeycloakResources
             .WithEnvironment("RAGNAV_READER_PASSWORD", Secret(app, "reader"))
             .WithEnvironment("RAGNAV_SECURITY_READER_PASSWORD", Secret(app, "security-reader"))
             .WithEnvironment("RAGNAV_ADMIN_PASSWORD", Secret(app, "admin"))
-            .WithBindMount("keycloak", "/opt/keycloak/data/import", isReadOnly: true)
+            .WithBindMount(app.Configuration["Keycloak:RealmDirectory"] ?? "keycloak", "/opt/keycloak/data/import", isReadOnly: true)
             .WithHttpEndpoint(port: keycloakPort, targetPort: 8080, name: "http", isProxied: false)
             .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
             .WithHttpHealthCheck("/realms/ragnav/.well-known/openid-configuration");
