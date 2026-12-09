@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import re
 from collections import OrderedDict
 from collections.abc import AsyncIterator
@@ -13,7 +15,7 @@ from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from rag_agent.api import contracts
-from rag_agent.api.contracts import Thread
+from rag_agent.api.contracts import Message, Role, Thread
 from rag_agent.graph.state import RetrievalBatch
 
 _KEYS = {
@@ -48,8 +50,14 @@ def postgres_conninfo(value: str) -> str:
 
 
 class ThreadStore:
-    def __init__(self, pool: AsyncConnectionPool[AsyncConnection[DictRow]] | None = None) -> None:
+    def __init__(
+        self,
+        pool: AsyncConnectionPool[AsyncConnection[DictRow]] | None = None,
+        *,
+        demo_threads: bool = False,
+    ) -> None:
         self._pool = pool
+        self._demo_threads = demo_threads
         self._threads: dict[UUID, tuple[str, Thread]] = {}
         self._traces: OrderedDict[UUID, tuple[str, str]] = OrderedDict()
 
@@ -123,7 +131,9 @@ class ThreadStore:
     async def get(self, owner: str, thread_id: UUID) -> Thread | None:
         if self._pool is None:
             saved = self._threads.get(thread_id)
-            return saved[1].model_copy() if saved is not None and saved[0] == owner else None
+            return (
+                saved[1].model_copy(deep=True) if saved is not None and saved[0] == owner else None
+            )
         async with self._pool.connection() as conn:
             result = await conn.execute(
                 "SELECT thread_id, created_at, title FROM agent_thread "
@@ -135,7 +145,13 @@ class ThreadStore:
 
     async def list(self, owner: str) -> list[Thread]:
         if self._pool is None:
-            own = [thread.model_copy() for key, thread in self._threads.values() if key == owner]
+            own = [
+                thread.model_copy(update={"messages": []})
+                for key, thread in self._threads.values()
+                if key == owner
+            ]
+            if self._demo_threads and not own:
+                own = self._seed_demo_threads(owner)
             return sorted(own, key=lambda thread: thread.created_at, reverse=True)[:100]
         async with self._pool.connection() as conn:
             result = await conn.execute(
@@ -145,6 +161,30 @@ class ThreadStore:
             )
             rows = await result.fetchall()
         return [Thread.model_validate({**row, "messages": []}) for row in rows]
+
+    def _seed_demo_threads(self, owner: str) -> list[Thread]:
+        starters = (
+            (
+                "Demo · Database failover",
+                "Try asking: What is the grace period configured for automatic failover "
+                "in the database failover runbook?",
+            ),
+            (
+                "Demo · Local architecture",
+                "Try asking: How is the local Aspire stack configured?",
+            ),
+        )
+        threads = []
+        for title, prompt in starters:
+            thread = Thread(
+                thread_id=uuid4(),
+                created_at=datetime.now(UTC),
+                title=title,
+                messages=[Message(role=Role.assistant, content=f"Offline demo. {prompt}")],
+            )
+            self._threads[thread.thread_id] = (owner, thread)
+            threads.append(thread.model_copy(update={"messages": []}))
+        return threads
 
     async def set_title(self, owner: str, thread_id: UUID, question: str) -> None:
         title = " ".join(question.split())[:200]
@@ -190,9 +230,11 @@ class ThreadStore:
 @asynccontextmanager
 async def open_thread_store(
     connection: str | None,
+    *,
+    demo_threads: bool = False,
 ) -> AsyncIterator[tuple[ThreadStore, AsyncPostgresSaver | InMemorySaver]]:
     if connection is None:
-        yield ThreadStore(), InMemorySaver()
+        yield ThreadStore(demo_threads=demo_threads), InMemorySaver()
         return
 
     # Database content may select only known contract types during deserialization.

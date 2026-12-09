@@ -69,10 +69,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.info("Agent is ready (%s)", config.ragnav_mode)
         try:
             connection = config.checkpoints_connection
-            async with open_thread_store(connection.get_secret_value() if connection else None) as (
-                threads,
-                checkpointer,
-            ):
+            async with open_thread_store(
+                connection.get_secret_value() if connection else None,
+                demo_threads=config.ragnav_mode == "offline" and config.agent_demo_threads,
+            ) as (threads, checkpointer):
                 app.state.threads = threads
                 app.state.checkpointer = checkpointer
                 app.state.runs = RunRegistry()
