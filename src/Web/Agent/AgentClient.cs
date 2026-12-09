@@ -1,0 +1,37 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Microsoft.Extensions.Http.Resilience;
+
+namespace RAGNavigator.Web.Agent;
+
+internal sealed class AgentClient(HttpClient client, IConfiguration configuration)
+{
+    public static void Register(IServiceCollection services, IConfiguration configuration)
+    {
+#pragma warning disable EXTEXP0001 // Replace the default pipeline so streaming POSTs have exactly one attempt.
+        services.AddHttpClient<AgentClient>(client =>
+            client.BaseAddress = new Uri(configuration["Agent:Endpoint"] ?? "https+http://agent"))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                MaxResponseDrainSize = 0
+            })
+            .RemoveAllResilienceHandlers()
+            .AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
+#pragma warning restore EXTEXP0001
+    }
+
+    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string owner,
+        object? body, string? cursor, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", configuration["Agent:BffToken"]);
+        request.Headers.Add("X-Bff-Owner", owner);
+        if (cursor is not null)
+            request.Headers.Add("Last-Event-ID", cursor);
+        if (body is not null)
+            request.Content = JsonContent.Create(body);
+        return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+    }
+}

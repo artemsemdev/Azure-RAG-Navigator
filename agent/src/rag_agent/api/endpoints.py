@@ -1,4 +1,5 @@
 import ipaddress
+import re
 from secrets import compare_digest
 from typing import Annotated
 from uuid import UUID
@@ -32,9 +33,17 @@ def _owner(request: Request) -> str:
         )
     if not _loopback(peer):
         raise RunFailure(403, Code.input_blocked, "Only local callers are allowed.")
+    auth = request.headers.get("authorization", "")
+    bff_token = settings.agent_bff_token
+    if bff_token is not None and compare_digest(
+        auth.encode(), f"Bearer {bff_token.get_secret_value()}".encode()
+    ):
+        owner = request.headers.get("x-bff-owner", "")
+        if re.fullmatch(r"[0-9a-f]{64}", owner) is None:
+            raise RunFailure(401, Code.input_blocked, "The BFF caller identity is invalid.")
+        return f"bff:{owner}"
     token = settings.agent_api_token
     if token is not None:
-        auth = request.headers.get("authorization", "")
         expected = f"Bearer {token.get_secret_value()}"
         if not compare_digest(auth.encode(), expected.encode()):
             raise RunFailure(401, Code.input_blocked, "Agent authentication failed.")
@@ -101,7 +110,10 @@ async def _begin(
     settings: Settings = request.app.state.settings
     if not body.question.strip():
         raise RunFailure(400, Code.validation_failed, "Question must include text.")
-    if body.debug and (settings.agent_api_token is None or not settings.agent_debug):
+    if body.debug and (
+        not settings.agent_debug
+        or (settings.agent_api_token is None and not owner.startswith("bff:"))
+    ):
         raise RunFailure(403, Code.input_blocked, "The caller does not have the Debug role.")
     graph = _graph(request)
     await request.app.state.threads.set_title(owner, thread_id, body.question)
