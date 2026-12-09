@@ -195,3 +195,35 @@ Three runs from the comparison illustrate the trade-offs. Each entry in [the ann
 - **The CPU cross-encoder is not worth its cost.** It raises MRR, but the 0.1 threshold drops relevant sections, which costs 0.168 recall@10. A P95 of 6.8 s rules it out for the local demo, and a 0.7 threshold is worse.
 
 `chunking-v2` therefore goes to the agent and judge stage, together with the agent-level variants.
+
+## RAG techniques scorecard
+
+The full stage ran the agent on all 119 dev examples for `current`, `chunking-v2` and the agent-level variants `top-8`, `multi-query` and `unpacked-context`. Each variant ran on its own disposable Aspire stack. Host Ollama served `qwen3:4b` for both chat tiers with a pinned 20,480-token context, and `qwen3-embedding:0.6b` for embeddings. Three agent runs ran in parallel. The variant with the best dev result then ran with `current` on the 62 held-out test examples.
+
+Correctness and answer relevance were scored outside the run with the rubric in `evals/judge.py`. Refusals follow the rubric directly: a refusal is correct on an unanswerable question and incorrect on an answerable one. An answer identical to one already scored for the same question keeps that verdict. Every other answer was reviewed against the reference answer; the same review agreed with all 15 calibration labels, where the local `qwen3:4b` judge agreed with 12. Each verdict, with its basis and a short note, is in [the verdict export](../../evals/results/golden-v2-agentic-verdicts.jsonl). Intervals are paired bootstrap 95% intervals of the correctness difference from `current` on the same examples. Cost applies the GPT-4.1 mini rates above to each run's measured tokens.
+
+| Technique | Variant | Δ correctness [95% CI] | Δ P50 | Δ cost per 1k | Adopted? |
+|---|---|---:|---:|---:|---|
+| Hybrid retrieval | `vector-only`, `keyword-only` | nDCG@10 −0.150 and −0.005 without it | — | — | Yes, already the default |
+| Structure-aware 400-token chunks | `chunking-v2` | dev +0.017 [−0.042, +0.076]; nDCG@10 +0.035 [+0.006, +0.064] | −1.8 s | −1% | No |
+| Eight evidence chunks instead of five | `top-8` | dev +0.042 [+0.000, +0.084]; test +0.032 [−0.032, +0.097] | dev +0.6 s, test +5.8 s | dev +36%, test +26% | No |
+| Multi-query paraphrases | `multi-query` | dev +0.000 [−0.025, +0.025] | +0.9 s | +2% | No |
+| Context engineering (removed) | `unpacked-context` | dev +0.008 [−0.050, +0.067] | −4.5 s | +1% | Kept, see below |
+| Contextual retrieval, 768/512-d embeddings, binary quantization, pool size, cross-encoder | retrieval stage | no nDCG@10 gain above zero | — | — | No |
+
+On dev, `current` answered 34.5% of examples correctly. `chunking-v2` reached 36.1%, `top-8` 38.7%, `unpacked-context` 35.3% and `multi-query` 34.5%. On test, `current` reached 37.1% and `top-8` 40.3%. Full scorecards, with slices, P95 and token cost, are in the [dev](../../evals/results/golden-v2-agentic-scorecard-dev.json) and [test](../../evals/results/golden-v2-agentic-scorecard-test.json) exports.
+
+- **No technique clears the adoption bar end to end.** `top-8` won on dev, but its held-out interval includes zero. It also adds a quarter to the token cost and 5.8 s to the test P50.
+- **Retrieval gains do not reach the answers yet.** Structure-aware chunking is the only significant retrieval gain, but answer correctness does not move. It also needs the pinned tokenizer at ingestion. It stays a candidate for a stronger generator.
+- **The generator abstains too often.** `current` refused 48 of 107 answerable dev questions and 29 of 55 on test. Every such refusal counts as incorrect, and no variant changed this by more than four questions. Follow-up and ambiguous questions scored zero in every variant. Prompt-injection and unanswerable questions scored 80–100%.
+- **Context engineering stays on.** Removing it cut the dev P50 by 4.5 s, but its correctness interval reaches −5 points. Its latency effect was not measured on test.
+- **HyDE, decomposition and the top-12 and threshold sweeps were not run in the full stage.** Each full run takes 40–50 minutes on this machine.
+
+The production configuration therefore stays `current`:
+- hybrid retrieval with lifecycle ranking;
+- v1 heading chunks and 1024-d halfvec embeddings;
+- a 50-candidate pool, query planning, context engineering and five evidence chunks.
+
+The CI gate thresholds are unchanged. In four dev variants one question failed after three retries, because a truncated answer made the agent return HTTP 500. The runner counted it as incorrect. The agent was fixed in #224 before the test runs. The test corpus includes the retrieval section of this document. Both test variants used the same corpus.
+
+Reproduce from a separate checkout with `EVAL_WITH_JUDGE=false make eval EVAL_ABLATION="--stage full --reviewed evals/datasets/golden-v2.jsonl --split dev --shortlist chunking-v2 top-8 multi-query unpacked-context"`, then score each report with `python -m evals.apply_verdicts` and rerun the same command to build the scorecard. For held-out results, use `--split test --shortlist top-8`.
