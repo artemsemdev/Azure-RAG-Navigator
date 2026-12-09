@@ -1,0 +1,182 @@
+name: Signed Container Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      web: ${{ steps.publish.outputs.web }}
+      agent: ${{ steps.publish.outputs.agent }}
+      knowledge: ${{ steps.publish.outputs.knowledge }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Build all release images
+        run: scripts/release/build-images.sh "$GITHUB_SHA"
+
+      - name: Scan Web for critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          scanners: vuln
+          image-ref: ragnavigator-web:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: '1'
+
+      - name: Scan Agent for critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          scanners: vuln
+          image-ref: ragnavigator-agent:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: '1'
+
+      - name: Scan Knowledge for critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          scanners: vuln
+          image-ref: ragnavigator-knowledge:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: '1'
+
+      - name: Publish commit-addressed images to GHCR
+        id: publish
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          for service in web agent knowledge; do
+            name="ghcr.io/$owner/ragnavigator-$service"
+            image="$name:$GITHUB_SHA"
+            docker tag "ragnavigator-$service:$GITHUB_SHA" "$image"
+            docker push "$image" | tee "$RUNNER_TEMP/push-$service.log"
+            digest="$(awk '/digest: sha256:/ {for (i=1;i<NF;i++) if ($i=="digest:") print $(i+1)}' "$RUNNER_TEMP/push-$service.log" | tail -1)"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            printf '%s=%s@%s\n%s_name=%s\n%s_digest=%s\n' \
+              "$service" "$name" "$digest" "$service" "$name" "$service" "$digest" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Build Web SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.publish.outputs.web }}
+          output-file: web.spdx.json
+          upload-artifact: false
+
+      - name: Build Agent SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.publish.outputs.agent }}
+          output-file: agent.spdx.json
+          upload-artifact: false
+
+      - name: Build Knowledge SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.publish.outputs.knowledge }}
+          output-file: knowledge.spdx.json
+          upload-artifact: false
+
+      - name: Attest Web provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.publish.outputs.web_name }}
+          subject-digest: ${{ steps.publish.outputs.web_digest }}
+          push-to-registry: true
+
+      - name: Attest Agent provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.publish.outputs.agent_name }}
+          subject-digest: ${{ steps.publish.outputs.agent_digest }}
+          push-to-registry: true
+
+      - name: Attest Knowledge provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.publish.outputs.knowledge_name }}
+          subject-digest: ${{ steps.publish.outputs.knowledge_digest }}
+          push-to-registry: true
+
+      - name: Sign immutable images and attach signed SBOM attestations
+        env:
+          WEB: ${{ steps.publish.outputs.web }}
+          AGENT: ${{ steps.publish.outputs.agent }}
+          KNOWLEDGE: ${{ steps.publish.outputs.knowledge }}
+        run: |
+          for service in web agent knowledge; do
+            variable="${service^^}"
+            image="${!variable}"
+            cosign sign --yes "$image"
+            cosign attest --yes --type spdxjson --predicate "$service.spdx.json" "$image"
+          done
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Verify published signatures, SBOMs and provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEB: ${{ needs.publish.outputs.web }}
+          AGENT: ${{ needs.publish.outputs.agent }}
+          KNOWLEDGE: ${{ needs.publish.outputs.knowledge }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          signer="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF"
+          issuer="https://token.actions.githubusercontent.com"
+          for image in "$WEB" "$AGENT" "$KNOWLEDGE"; do
+            cosign verify --certificate-identity "$signer" --certificate-oidc-issuer "$issuer" "$image" >/dev/null
+            cosign verify-attestation --type spdxjson --certificate-identity "$signer" --certificate-oidc-issuer "$issuer" "$image" >/dev/null
+            gh attestation verify "oci://$image" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+            docker pull "$image"
+          done
+
+      - name: Run smoke tests on images pulled by digest
+        env:
+          WEB: ${{ needs.publish.outputs.web }}
+          AGENT: ${{ needs.publish.outputs.agent }}
+          KNOWLEDGE: ${{ needs.publish.outputs.knowledge }}
+        run: |
+          scripts/release/smoke-images.sh "$WEB" "$AGENT" "$KNOWLEDGE"
+          printf 'Verified and smoke-tested images\n\n- %s\n- %s\n- %s\n' "$WEB" "$AGENT" "$KNOWLEDGE" >> "$GITHUB_STEP_SUMMARY"
