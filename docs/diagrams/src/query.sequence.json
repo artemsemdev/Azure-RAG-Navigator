@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "From a question to a grounded answer",
+    "output": "docs/diagrams/html/query.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1080,
+      600
+    ],
+    "column_fit": "spread"
+  },
+  "participants": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Browser",
+      "sublabel": "Blazor circuit"
+    },
+    {
+      "id": "web",
+      "type": "backend",
+      "label": "Web and BFF",
+      "sublabel": "Session and quota"
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent",
+      "sublabel": "LangGraph run"
+    },
+    {
+      "id": "knowledge",
+      "type": "backend",
+      "label": "Knowledge",
+      "sublabel": "Read-only MCP"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Hybrid index"
+    },
+    {
+      "id": "model",
+      "type": "cloud",
+      "label": "Ollama",
+      "sublabel": "Chat model"
+    }
+  ],
+  "segments": [
+    {
+      "from": 130,
+      "to": 202,
+      "label": "Request"
+    },
+    {
+      "from": 210,
+      "to": 334,
+      "label": "Retrieve"
+    },
+    {
+      "from": 342,
+      "to": 465,
+      "label": "Answer"
+    }
+  ],
+  "messages": [
+    {
+      "id": "message-0",
+      "from": "browser",
+      "to": "web",
+      "label": "Submit question",
+      "y": 160,
+      "variant": "default"
+    },
+    {
+      "id": "message-1",
+      "from": "web",
+      "to": "agent",
+      "label": "POST run stream",
+      "y": 193,
+      "variant": "emphasis"
+    },
+    {
+      "id": "message-2",
+      "from": "agent",
+      "to": "knowledge",
+      "label": "Search tools",
+      "y": 226,
+      "variant": "security"
+    },
+    {
+      "id": "message-3",
+      "from": "knowledge",
+      "to": "pg",
+      "label": "ACL-scoped hybrid search",
+      "y": 259,
+      "variant": "default"
+    },
+    {
+      "id": "message-4",
+      "from": "pg",
+      "to": "knowledge",
+      "label": "Ranked rows",
+      "y": 292,
+      "variant": "return"
+    },
+    {
+      "id": "message-5",
+      "from": "knowledge",
+      "to": "agent",
+      "label": "Chunks and citation IDs",
+      "y": 325,
+      "variant": "return"
+    },
+    {
+      "id": "message-6",
+      "from": "agent",
+      "to": "model",
+      "label": "Grounded context",
+      "y": 358,
+      "variant": "default"
+    },
+    {
+      "id": "message-7",
+      "from": "model",
+      "to": "agent",
+      "label": "Generated answer",
+      "y": 391,
+      "variant": "return"
+    },
+    {
+      "id": "message-8",
+      "from": "agent",
+      "to": "web",
+      "label": "Run events and verified answer",
+      "y": 424,
+      "variant": "return"
+    },
+    {
+      "id": "message-9",
+      "from": "web",
+      "to": "browser",
+      "label": "Timeline and citations",
+      "y": 457,
+      "variant": "return"
+    }
+  ]
+}
