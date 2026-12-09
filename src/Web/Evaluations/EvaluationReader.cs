@@ -68,7 +68,10 @@ internal sealed class EvaluationReader(IHttpClientFactory clients, IConfiguratio
         var since = DateTimeOffset.UtcNow.AddDays(-30).ToString("O", CultureInfo.InvariantCulture);
         var index = QueryHelpers.AddQueryString("/api/public/experiments", new Dictionary<string, string?>
         {
-            ["fromStartTime"] = since, ["datasetId"] = selected.Id, ["fields"] = "core,metadata", ["limit"] = "6"
+            ["fromStartTime"] = since,
+            ["datasetId"] = selected.Id,
+            ["fields"] = "core,metadata",
+            ["limit"] = "6"
         });
         var catalog = await client.GetFromJsonAsync<Page<Experiment>>(index, token);
         var records = await Task.WhenAll((catalog?.Data ?? []).Select(run => FetchRunAsync(client, run, since, token)));
@@ -83,8 +86,11 @@ internal sealed class EvaluationReader(IHttpClientFactory clients, IConfiguratio
         {
             var url = QueryHelpers.AddQueryString("/api/public/experiment-items", new Dictionary<string, string?>
             {
-                ["fromStartTime"] = since, ["experimentId"] = run.Id, ["fields"] = "core,dataset,scores",
-                ["limit"] = "100", ["cursor"] = cursor
+                ["fromStartTime"] = since,
+                ["experimentId"] = run.Id,
+                ["fields"] = "core,dataset,scores",
+                ["limit"] = "100",
+                ["cursor"] = cursor
             });
             var items = await client.GetFromJsonAsync<Page<ExperimentItem>>(url, token);
             foreach (var item in items?.Data ?? [])
