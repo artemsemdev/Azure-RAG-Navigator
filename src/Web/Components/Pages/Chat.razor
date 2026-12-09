@@ -44,6 +44,11 @@
                     {
                         <p class="message-text">@message.Text</p>
                     }
+                    @if (message.Steps.Count > 0)
+                    {
+                        <AgentTimeline Steps="message.Steps" Finished="@(Current != message || message.Completed)"
+                                       Succeeded="@(message.Html is not null)" DurationMs="message.DurationMs" Tokens="message.Tokens" />
+                    }
                     @if (message.Note is { } note)
                     {
                         <p class="answer-note">@note</p>

@@ -315,8 +315,6 @@ async def _run_graph(
             continue
         if mode == "values":
             values = cast(AgentState, payload)
-        if not run.request.debug:
-            continue
         if mode == "tasks":
             task_id, node = payload["id"], payload["name"]
             if "result" not in payload and "error" not in payload:
@@ -333,6 +331,8 @@ async def _run_graph(
                         "durationMs": int((perf_counter() - task_start) * 1000),
                     },
                 )
+        if not run.request.debug:
+            continue
         if mode == "updates" and (retrieval := payload.get("retrieve")):
             run.emit(
                 "retrieval.results",
