@@ -8,6 +8,33 @@ public class MarkdownDocumentChunkerTests
     private readonly MarkdownDocumentChunker _chunker = new();
 
     [Fact]
+    public void RestrictedFrontmatterIsAppliedToEveryChunk()
+    {
+        const string content = """
+            ---
+            classification: restricted
+            allowed_groups:
+              - /security
+            ---
+
+            # Synthetic checklist
+
+            The fixture describes a routine maintenance rehearsal with enough prose to create at least one valid chunk.
+            """;
+
+        var chunks = _chunker.Chunk(content, "fixture.md", "Fixture");
+        Assert.NotEmpty(chunks);
+        Assert.All(chunks, chunk => Assert.Equal(["/security"], chunk.AclGroups));
+    }
+
+    [Fact]
+    public void RestrictedFrontmatterWithoutGroupsFailsClosed()
+    {
+        const string content = "---\nclassification: restricted\n---\n\nFixture.";
+        Assert.Throws<FormatException>(() => _chunker.Chunk(content, "fixture.md", "Fixture"));
+    }
+
+    [Fact]
     public void Chunk_EmptyContent_ReturnsEmpty()
     {
         var result = _chunker.Chunk("", "test.md", "Test");
