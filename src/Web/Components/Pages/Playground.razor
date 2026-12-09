@@ -83,7 +83,7 @@
                         {
                             <li @key="hit.Chunk.ChunkId">
                                 <details>
-                                    <summary>@(hit.Chunk.Title ?? hit.Chunk.FileName)</summary>
+                                    <summary>@(hit.Chunk.Title ?? hit.Chunk.FileName) <small>@hit.Chunk.SectionPath.LastOrDefault()</small></summary>
                                     <p>@string.Join(" / ", hit.Chunk.SectionPath)</p>
                                     <p>@hit.Chunk.Status @if (result.PackedAvailable) { <span>· @(hit.Packed ? "Selected for context" : "Outside context")</span> }</p>
                                     @if (hit.Grade > 0)
