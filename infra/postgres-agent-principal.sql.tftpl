@@ -1,0 +1,9 @@
+-- Run the registration in the postgres database as the Entra bootstrap group.
+SELECT pg_catalog.pgaadauth_create_principal_with_oid('${role}', '${oid}', 'service', false, false);
+
+-- Configure the dedicated checkpoint database in a separate connection.
+REVOKE CONNECT ON DATABASE checkpoints FROM PUBLIC;
+GRANT CONNECT ON DATABASE checkpoints TO "${role}";
+\connect checkpoints
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE, CREATE ON SCHEMA public TO "${role}";

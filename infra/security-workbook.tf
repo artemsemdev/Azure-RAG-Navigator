@@ -1,17 +1,15 @@
 resource "azurerm_application_insights_workbook" "navigator_security" {
-  count = var.log_analytics_workspace_id == null ? 0 : 1
-
   name                = uuidv5("url", "ragnavigator:${azurerm_resource_group.main.name}:security")
   display_name        = "RAG Navigator Security"
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
-  source_id           = lower(var.log_analytics_workspace_id)
+  source_id           = lower(local.monitoring_workspace_id)
   tags                = local.tags
 
   data_json = jsonencode({
     version             = "Notebook/1.0"
     isLocked            = true
-    fallbackResourceIds = [lower(var.log_analytics_workspace_id)]
+    fallbackResourceIds = [lower(local.monitoring_workspace_id)]
     items = [
       {
         type = 1

@@ -97,6 +97,7 @@ class Run:
         self.failure = failure
         if not self.admission.is_set():
             self.admission_failure = failure
+        _LOG.info("agent.run.failed")
         self.emit(
             "run.failed", failure.problem(self.trace_id).model_dump(mode="json", by_alias=True)
         )
@@ -178,7 +179,8 @@ class RunRegistry:
 
 def _cancel_before_start(run: Run, task: asyncio.Task[None]) -> None:
     if task.cancelled() and not run.finished:
-        run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
+        _LOG.info("agent.run.started")
+    run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
         run.fail(RunFailure(409, Code.run_cancelled, "The run was cancelled."))
         run.complete()
 

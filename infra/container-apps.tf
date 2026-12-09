@@ -21,13 +21,25 @@ locals {
     AzureSearch__IndexName           = var.search_index_name
     AzureSearch__VectorDimensions    = tostring(var.embedding_dimensions)
   }
+  agent_secret_env = {
+    LANGFUSE_PUBLIC_KEY = "langfuse-public-key"
+    LANGFUSE_SECRET_KEY = "langfuse-secret-key"
+    LANGFUSE_MASK_SALT  = "langfuse-mask-salt"
+  }
+  app_secret_env = {
+    agent = local.agent_secret_env
+    web   = { APPLICATIONINSIGHTS_CONNECTION_STRING = "appi-connection-string" }
+  }
   container_env = {
     web = {
-      Agent__Endpoint              = "https://agent.${local.internal_app_domain}"
-      Knowledge__Endpoint          = "https://knowledge.${local.internal_app_domain}"
-      Knowledge__IngestionEndpoint = "https://knowledge-ingest.${local.internal_app_domain}"
+      RAGNAV_MODE                         = "azure"
+      Security__CallerContextSigningKeyId = azurerm_key_vault_key.caller_context.versionless_id
+      Agent__Endpoint                     = "https://agent.${local.internal_app_domain}"
+      Knowledge__Endpoint                 = "https://knowledge.${local.internal_app_domain}"
+      Knowledge__IngestionEndpoint        = "https://knowledge-ingest.${local.internal_app_domain}"
     }
     agent = {
+      CHECKPOINTS_DSN                   = "host=${azurerm_postgresql_flexible_server.target.fqdn} dbname=checkpoints user=${azurerm_user_assigned_identity.container["agent"].name} sslmode=verify-full"
       KNOWLEDGE_ENDPOINT                = "https://knowledge.${local.internal_app_domain}"
       RAGNAV_MODE                       = "azure"
       AZURE_OPENAI_ENDPOINT             = module.openai.endpoint
@@ -61,6 +73,15 @@ resource "azurerm_container_app" "target" {
   registry {
     server   = azurerm_container_registry.target.login_server
     identity = azurerm_user_assigned_identity.container[each.key].id
+  }
+
+  dynamic "secret" {
+    for_each = toset(values(lookup(local.app_secret_env, each.key, {})))
+    content {
+      name                = secret.value
+      identity            = azurerm_user_assigned_identity.container[each.key].id
+      key_vault_secret_id = "${azurerm_key_vault.runtime.vault_uri}secrets/${secret.value}"
+    }
   }
 
   ingress {
@@ -104,6 +125,14 @@ resource "azurerm_container_app" "target" {
         }
       }
 
+      dynamic "env" {
+        for_each = lookup(local.app_secret_env, each.key, {})
+        content {
+          name        = env.key
+          secret_name = env.value
+        }
+      }
+
       liveness_probe {
         transport = "HTTP"
         port      = local.app_ports[each.key]
@@ -118,5 +147,5 @@ resource "azurerm_container_app" "target" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.container_pull, azurerm_private_endpoint.registry]
+  depends_on = [azurerm_role_assignment.container_pull, azurerm_private_endpoint.registry, azurerm_role_assignment.agent_langfuse_secrets, azurerm_role_assignment.web_monitoring_secret]
 }

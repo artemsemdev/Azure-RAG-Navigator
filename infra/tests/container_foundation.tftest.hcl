@@ -1,6 +1,12 @@
 mock_provider "azurerm" {}
 
 variables {
+  caller_context_key_expires_at = "2027-03-09T00:00:00Z"
+  azure_tenant_id               = "00000000-0000-4000-8000-000000000002"
+  postgres_admin_group = {
+    name      = "Fixture database operators"
+    object_id = "00000000-0000-4000-8000-000000000001"
+  }
   release_image_digests = {
     web       = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
     agent     = "sha256:1111111111111111111111111111111111111111111111111111111111111111"
