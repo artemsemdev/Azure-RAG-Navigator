@@ -129,9 +129,9 @@ internal sealed partial class PlaygroundSearch(IServiceProvider services, IConfi
 
     private static Dictionary<string, Relevance[]> LoadLabels()
     {
-        var folder = Path.Combine(AppContext.BaseDirectory, "EvaluationFixtures");
-        var labels = JsonSerializer.Deserialize<Dictionary<string, Relevance[]>>(File.ReadAllText(Path.Combine(folder, "golden-qrels-v1.json")), JsonSerializerOptions.Web)!;
-        return File.ReadLines(Path.Combine(folder, "golden.jsonl"))
+        var folder = Path.Join(AppContext.BaseDirectory, "EvaluationFixtures");
+        var labels = JsonSerializer.Deserialize<Dictionary<string, Relevance[]>>(File.ReadAllText(Path.Join(folder, "golden-qrels-v1.json")), JsonSerializerOptions.Web)!;
+        return File.ReadLines(Path.Join(folder, "golden.jsonl"))
             .Select(line => JsonSerializer.Deserialize<LabelQuestion>(line, JsonSerializerOptions.Web)!)
             .Where(row => labels.ContainsKey(row.Id))
             .GroupBy(row => row.Question, StringComparer.OrdinalIgnoreCase)

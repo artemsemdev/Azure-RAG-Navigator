@@ -185,10 +185,8 @@
     private IEnumerable<(string Text, bool Match)> Highlight(string content)
     {
         var position = 0;
-        foreach (Match word in Regex.Matches(content, @"\p{L}[\p{L}\p{N}-]{2,}"))
+        foreach (var word in Regex.Matches(content, @"\p{L}[\p{L}\p{N}-]{2,}").Where(word => Terms.Contains(word.Value)))
         {
-            if (!Terms.Contains(word.Value))
-                continue;
             yield return (content[position..word.Index], false);
             yield return (word.Value, true);
             position = word.Index + word.Length;
