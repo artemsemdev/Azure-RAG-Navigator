@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Cost Considerations
 
 ## Cost Drivers

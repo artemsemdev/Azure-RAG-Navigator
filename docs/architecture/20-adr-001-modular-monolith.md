@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-001: Modular Monolith Over Microservices
 
 **Status:** Accepted

@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Functional Requirements
 
 ## Core Use Cases

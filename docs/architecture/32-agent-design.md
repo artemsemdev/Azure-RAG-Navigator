@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Agent design
 
 The Python agent hosts a LangGraph state machine. Web is the API gateway and

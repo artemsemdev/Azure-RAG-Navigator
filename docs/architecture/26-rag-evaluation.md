@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # RAG Evaluation
 
 ## Purpose

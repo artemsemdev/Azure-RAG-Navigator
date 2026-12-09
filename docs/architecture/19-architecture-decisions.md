@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Architecture Decisions
 
 ## Decision Summary

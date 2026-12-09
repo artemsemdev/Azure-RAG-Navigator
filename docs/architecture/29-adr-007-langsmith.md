@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-007: LangSmith for LLM Tracing, Evaluation, Prompt Management and Feedback
 
 **Status:** Superseded by [ADR-011](37-adr-011-langfuse.md)

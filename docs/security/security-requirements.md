@@ -38,6 +38,21 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 | SR-12 | Ingestion must scan documents for injection patterns and PII. Suspicious documents are quarantined, not indexed, until an admin releases them. | T-02, T-03, T-18 | #70 |
 | SR-13 | Ingestion must enforce a file-type allowlist, size limits and path canonicalization. | T-32 | #70, #33 |
 
+### Retrieval disclosure
+
+MCP resolves access groups on the server from the authenticated principal.
+Tool arguments contain search filters and IDs only. PostgreSQL applies its
+ACL predicate before ranking and while fetching chunks, neighbors, or
+document listings. Anonymous and service-only calls see public records.
+
+Mark new sources with frontmatter. Use `classification: public` for explicitly
+public data, `classification: internal` for all signed-in app roles, and
+`classification: restricted` plus an `allowed_groups` YAML sequence of absolute
+group paths for a narrower audience. Access to restricted groups also requires
+the SecurityReader or Admin role. Unclassified documents are internal. The PostgreSQL migration moves legacy
+public rows to the staff group in both active and rollback indexes. Re-index
+the corpus to restore explicitly public documents.
+
 ## L3 · Agent and prompt
 
 | Id | Requirement | Threats | Implemented in |

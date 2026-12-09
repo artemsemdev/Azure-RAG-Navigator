@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-005: Polyglot Agentic Architecture (.NET 11 Platform + Python LangGraph Agent)
 
 **Status:** Accepted

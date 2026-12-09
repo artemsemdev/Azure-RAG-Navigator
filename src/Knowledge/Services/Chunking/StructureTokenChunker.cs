@@ -73,6 +73,7 @@ public sealed class StructureTokenChunker : IDocumentChunker
                     DocumentOwner = metadata.Owner,
                     DocumentReference = metadata.DocumentReference,
                     SupersededBy = metadata.SupersededBy,
+                    AclGroups = metadata.AclGroups,
                     LastReviewed = metadata.LastReviewed,
                 });
             }

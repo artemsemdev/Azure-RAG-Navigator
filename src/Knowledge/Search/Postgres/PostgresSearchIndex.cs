@@ -253,17 +253,18 @@ public sealed class PostgresSearchIndex(NpgsqlDataSource dataSource, PostgresEmb
     public Task<IReadOnlyList<IndexedChunk>> ReadAsync(string sourceId, CancellationToken cancellationToken = default) =>
         ReadCoreAsync(sourceId, publicOnly: false, cancellationToken);
 
-    public Task<IReadOnlyList<IndexedChunk>> ReadPublicAsync(string sourceId, CancellationToken cancellationToken = default) =>
-        ReadCoreAsync(sourceId, publicOnly: true, cancellationToken);
+    public Task<IReadOnlyList<IndexedChunk>> ReadVisibleAsync(string sourceId, IReadOnlyList<string> callerGroups, CancellationToken cancellationToken = default) =>
+        ReadCoreAsync(sourceId, publicOnly: true, cancellationToken, callerGroups);
 
-    private async Task<IReadOnlyList<IndexedChunk>> ReadCoreAsync(string sourceId, bool publicOnly, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<IndexedChunk>> ReadCoreAsync(string sourceId, bool publicOnly, CancellationToken cancellationToken, IReadOnlyList<string>? callerGroups = null)
     {
         await using var command = dataSource.CreateCommand("""
             SELECT chunk_id, chunk_index, section, content FROM chunk
-            WHERE source_id = @source AND (NOT @public_only OR acl_groups = '{}') ORDER BY chunk_index, chunk_id
+            WHERE source_id = @source AND (NOT @public_only OR acl_groups = '{}' OR acl_groups && @caller_groups) ORDER BY chunk_index, chunk_id
             """);
         command.Parameters.AddWithValue("source", sourceId);
         command.Parameters.AddWithValue("public_only", publicOnly);
+        command.Parameters.AddWithValue("caller_groups", callerGroups?.ToArray() ?? Array.Empty<string>());
         var chunks = new List<IndexedChunk>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))

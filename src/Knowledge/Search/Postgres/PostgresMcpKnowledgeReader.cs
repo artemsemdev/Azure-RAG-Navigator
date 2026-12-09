@@ -7,18 +7,18 @@ namespace RAGNavigator.Knowledge.Search.Postgres;
 
 public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IMcpKnowledgeReader
 {
-    public async Task<GetChunkOutput?> FetchPublicChunkAsync(GetChunkInput request, CancellationToken cancellationToken)
+    public async Task<GetChunkOutput?> FetchChunkAsync(GetChunkInput request, CancellationToken cancellationToken, IReadOnlyList<string>? callerGroups = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         await using var command = dataSource.CreateCommand("""
             WITH target AS (
                 SELECT chunk_id, source_id, section, chunk_index, parent_id, previous_chunk_id, next_chunk_id FROM chunk
-                WHERE chunk_id = @id AND acl_groups = '{}'
+                WHERE chunk_id = @id AND (acl_groups = '{}' OR acl_groups && @caller_groups)
             )
             SELECT c.chunk_id, c.source_id, c.file_name, c.title, c.section, c.doc_type, c.content,
                    c.chunk_id = t.chunk_id AS is_target, c.status, c.superseded_by, c.document_date, c.last_reviewed, c.section_path, c.parent_id, c.parent_text
             FROM chunk AS c JOIN target AS t USING (source_id)
-            WHERE c.acl_groups = '{}' AND
+            WHERE (c.acl_groups = '{}' OR c.acl_groups && @caller_groups) AND
                 (c.chunk_id = t.chunk_id OR
                  (@expand = 'parent' AND t.parent_id IS NULL AND c.section = t.section) OR
                  (@expand = 'neighbors' AND
@@ -26,6 +26,7 @@ public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IM
                        ELSE c.chunk_id IN (t.previous_chunk_id, t.next_chunk_id) END))
             ORDER BY is_target DESC, c.chunk_index, c.chunk_id LIMIT 11
             """);
+        command.Parameters.AddWithValue("caller_groups", callerGroups?.ToArray() ?? Array.Empty<string>());
         command.Parameters.AddWithValue("id", request.ChunkId);
         command.Parameters.AddWithValue("expand", request.Expand ?? "none");
 
@@ -57,19 +58,20 @@ public sealed class PostgresMcpKnowledgeReader(NpgsqlDataSource dataSource) : IM
         return primary is null ? null : new GetChunkOutput(primary, expanded);
     }
 
-    public async Task<ListDocumentsOutput> ListPublicDocumentsAsync(
-        IReadOnlyList<string> docTypes, int limit, string afterSourceId, CancellationToken cancellationToken, string? query = null)
+    public async Task<ListDocumentsOutput> ListDocumentsAsync(
+        IReadOnlyList<string> docTypes, int limit, string afterSourceId, CancellationToken cancellationToken, string? query = null, IReadOnlyList<string>? callerGroups = null)
     {
         ArgumentNullException.ThrowIfNull(docTypes);
         await using var command = dataSource.CreateCommand("""
             SELECT source_id, min(file_name), min(title), min(doc_type), min(status),
                    count(*)::integer, max(last_indexed_at)
             FROM chunk
-            WHERE acl_groups = '{}' AND source_id > @after
+            WHERE (acl_groups = '{}' OR acl_groups && @caller_groups) AND source_id > @after
               AND (cardinality(@doc_types) = 0 OR doc_type = ANY(@doc_types))
               AND (@query = '' OR strpos(lower(title), lower(@query)) > 0 OR strpos(lower(file_name), lower(@query)) > 0)
             GROUP BY source_id ORDER BY source_id LIMIT @limit
             """);
+        command.Parameters.AddWithValue("caller_groups", callerGroups?.ToArray() ?? Array.Empty<string>());
         command.Parameters.AddWithValue("doc_types", docTypes.ToArray());
         command.Parameters.AddWithValue("after", afterSourceId);
         command.Parameters.AddWithValue("query", query ?? string.Empty);

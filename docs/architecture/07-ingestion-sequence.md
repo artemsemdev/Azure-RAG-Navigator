@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Ingestion Sequence Diagram
 
 ## Overview

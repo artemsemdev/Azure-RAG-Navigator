@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-002: AKS Multi-Tenancy Strategy Using Namespaces
 
 **Status:** Accepted

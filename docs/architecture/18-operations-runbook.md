@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Operations Runbook
 
 ## How to Reindex Documents
