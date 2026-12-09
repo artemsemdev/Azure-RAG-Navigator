@@ -58,6 +58,19 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         Assert.Equal(2, vectorResults.CandidateCount);
         Assert.Equal(1.0 / 61, keywordResults.Results[0].Score, precision: 10);
 
+        var compared = await backend.RetrieveAsync(question with
+        {
+            Limit = 5,
+            Mode = "hybrid",
+            PublicOnly = true,
+            CallerGroups = ["operators"]
+        }, cancellationToken);
+        var scored = compared.Results[0];
+        Assert.Equal("runbook", scored.Chunk.DocumentId);
+        Assert.True(scored.FullTextScore > 0);
+        Assert.Equal(1d, scored.VectorScore!.Value, precision: 10);
+        Assert.DoesNotContain(compared.Results, result => result.Chunk.DocumentId == "restricted");
+
         var byType = await backend.RetrieveAsync(question with { DocTypes = ["guide"] }, cancellationToken);
         Assert.Equal("guide", Assert.Single(byType.Results).Chunk.DocType);
         Assert.Equal(2.0 / 61, top.Score, precision: 10);

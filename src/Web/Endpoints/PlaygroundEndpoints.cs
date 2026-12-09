@@ -66,12 +66,19 @@ internal static class PlaygroundEndpoints
             var request = new PlaygroundPackRequest(question, column.Hits.Select(hit => hit.Chunk).ToArray());
             using var response = await agent.SendAsync(HttpMethod.Post, "/v1/retrieval/pack", owner, request, null, token);
             if (response.IsSuccessStatusCode && await response.Content.ReadFromJsonAsync<HashSet<string>>(token) is { } selected)
-                return column with { PackedAvailable = true, Hits = column.Hits.Select(hit => hit with
+                return column with
                 {
-                    Packed = selected.Contains(hit.Chunk.ChunkId)
-                }).ToArray() };
+                    PackedAvailable = true,
+                    Hits = column.Hits.Select(hit => hit with
+                    {
+                        Packed = selected.Contains(hit.Chunk.ChunkId)
+                    }).ToArray()
+                };
         }
-        catch (Exception error) when (Unavailable(error)) { }
+        catch (Exception error) when (Unavailable(error))
+        {
+            return column;
+        }
         return column;
     }
 

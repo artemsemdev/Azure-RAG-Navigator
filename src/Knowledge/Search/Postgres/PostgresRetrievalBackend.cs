@@ -40,8 +40,11 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
         )
         SELECT c.chunk_id, c.source_id, c.title, c.file_name, c.section, c.chunk_index, c.content,
                c.doc_type, c.status, c.document_date, c.document_owner, f.score, count(*) OVER ()::integer AS candidate_count,
-               c.superseded_by, c.last_reviewed, history.predecessors, c.section_path, c.chunking_strategy
+               c.superseded_by, c.last_reviewed, history.predecessors, c.section_path, c.chunking_strategy,
+               k.relevance::double precision, 1.0 - v.distance
         FROM fused AS f JOIN chunk AS c USING (chunk_id)
+        LEFT JOIN keywords AS k ON @with_scores AND k.chunk_id = c.chunk_id
+        LEFT JOIN vectors AS v ON @with_scores AND v.chunk_id = c.chunk_id
         LEFT JOIN LATERAL (
             SELECT array_agg(item.document_reference ORDER BY item.document_reference) AS predecessors
             FROM (
@@ -49,7 +52,7 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
                 FROM chunk AS older
                 WHERE older.superseded_by = c.document_reference AND older.source_id <> c.source_id
                   AND older.document_reference IS NOT NULL AND older.status = 'superseded'
-                  AND (older.acl_groups = '{}' OR older.acl_groups && @caller_groups)
+                  AND (older.acl_groups = '{}' OR (NOT @public_only AND older.acl_groups && @caller_groups))
                 ORDER BY older.document_reference LIMIT 20
             ) AS item
         ) AS history ON c.document_reference IS NOT NULL
@@ -121,6 +124,7 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
         command.Parameters.AddWithValue("use_vectors", mode != "keyword");
         command.Parameters.AddWithValue("use_keywords", mode != "vector");
         command.Parameters.AddWithValue("rank_lifecycle", _options.RankLifecycle);
+        command.Parameters.AddWithValue("with_scores", query.Mode is not null);
 
         var results = new List<RetrievalResult>();
         var candidates = 0;
@@ -148,6 +152,8 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
                     ChunkingStrategy = reader.GetString(17),
                 },
                 Score = reader.GetDouble(11),
+                FullTextScore = reader.IsDBNull(18) ? null : reader.GetDouble(18),
+                VectorScore = reader.IsDBNull(19) ? null : reader.GetDouble(19),
                 Supersedes = reader.IsDBNull(15) ? [] : reader.GetFieldValue<string[]>(15),
             });
             candidates = reader.GetInt32(12);

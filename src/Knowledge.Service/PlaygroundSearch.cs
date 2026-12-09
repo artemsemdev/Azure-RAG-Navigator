@@ -68,9 +68,9 @@ internal sealed partial class PlaygroundSearch(IServiceProvider services, IConfi
             var words = await backend.RetrieveAsync(request with { Mode = "keyword" }, token);
             var vectors = await backend.RetrieveAsync(request with { Mode = "vector" }, token);
             foreach (var hit in words.Results)
-                keywordScores.TryAdd(hit.Chunk.ChunkId, hit.Score);
+                keywordScores.TryAdd(hit.Chunk.ChunkId, hit.FullTextScore ?? hit.Score);
             foreach (var hit in vectors.Results)
-                vectorScores.TryAdd(hit.Chunk.ChunkId, hit.Score);
+                vectorScores.TryAdd(hit.Chunk.ChunkId, hit.VectorScore ?? hit.Score);
             var page = variant.Mode switch
             {
                 "keyword" => words,

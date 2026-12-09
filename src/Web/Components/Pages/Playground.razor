@@ -85,12 +85,12 @@
                                 <details>
                                     <summary>@(hit.Chunk.Title ?? hit.Chunk.FileName) <small>@hit.Chunk.SectionPath.LastOrDefault()</small></summary>
                                     <p>@string.Join(" / ", hit.Chunk.SectionPath)</p>
-                                    <p>@hit.Chunk.Status @if (result.PackedAvailable) { <span>· @(hit.Packed ? "Selected for context" : "Outside context")</span> }</p>
+                                    <p><span class="playground-status">@(hit.Chunk.Status ?? "Indexed")</span> @if (result.PackedAvailable) { <span>· @(hit.Packed ? "Selected for context" : "Outside context")</span> }</p>
                                     @if (hit.Grade > 0)
                                     {
                                         <p><strong>Expected evidence · grade @hit.Grade</strong></p>
                                     }
-                                    <p>Keyword @Score(hit.FullTextScore) · Vector @Score(hit.VectorScore) · Ranking @Score(hit.Chunk.Score) · Reranker @Score(hit.Chunk.RerankerScore)</p>
+                                    <p>Keyword @Score(hit.FullTextScore) · Vector @Score(hit.VectorScore) · @((result.Variant.Mode is "hybrid" or "reranker") ? "Fused" : "Ranking") @Score(hit.Chunk.Score) · Reranker @Score(hit.Chunk.RerankerScore)</p>
                                     <pre>@foreach (var part in Highlight(hit.Chunk.Content))
                                         {
                                             if (part.Match) { <mark>@part.Text</mark> }
@@ -203,7 +203,7 @@
         if (Api is null)
             return;
         try { await Api.DisposeAsync(); }
-        catch (JSDisconnectedException) { }
+        catch (JSDisconnectedException) { Api = null; }
     }
 
     private sealed record Reply(int Status, JsonElement Data);

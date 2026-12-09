@@ -131,6 +131,7 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .retrieval-playground button:enabled, .retrieval-playground summary { cursor: pointer; }
 .retrieval-playground ol { padding-inline-start: 1.5rem; }
 .retrieval-playground li { padding-block: .35rem; border-bottom: 1px solid var(--line); }
+.playground-status { display: inline-block; padding: 0 .45rem; border-radius: .75rem; background: var(--accent-bg); color: var(--accent); }
 .retrieval-playground small { color: var(--muted); }
 .retrieval-playground pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .playground-columns { grid-template-columns: 1fr; } }
