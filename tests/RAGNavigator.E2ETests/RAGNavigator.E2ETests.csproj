@@ -9,6 +9,7 @@
     <PackageReference Include="Aspire.Hosting.Testing" />
     <PackageReference Include="Deque.AxeCore.Playwright" />
     <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="xunit.v3.mtp-v2" />
     <ProjectReference Include="../../src/RAGNavigator.AppHost/RAGNavigator.AppHost.csproj" Aliases="AspireAppHost" />
   </ItemGroup>
