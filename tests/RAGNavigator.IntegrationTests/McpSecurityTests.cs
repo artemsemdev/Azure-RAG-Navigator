@@ -48,7 +48,8 @@ public sealed class McpSecurityTests
 
         using var http = factory.CreateClient();
         http.DefaultRequestHeaders.Accept.ParseAdd("application/json, text/event-stream");
-        using var anonymous = await http.PostAsync("/mcp", new StringContent("{}", Encoding.UTF8, "application/json"), token);
+        using var anonymousBody = new StringContent("{}", Encoding.UTF8, "application/json");
+        using var anonymous = await http.PostAsync("/mcp", anonymousBody, token);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
 
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sharedToken);
