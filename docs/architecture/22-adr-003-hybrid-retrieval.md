@@ -4,6 +4,8 @@ classification: public
 
 # ADR-003: Hybrid Retrieval with Semantic Ranking
 
+Last reviewed 2026-12-10 · Owner Architecture
+
 **Status:** Accepted (updated with semantic ranking; refined by [ADR-009](34-adr-009-rag-reference-design.md))
 **Date:** 2024-03-01
 **Context:** RAG Navigator — choosing the retrieval strategy

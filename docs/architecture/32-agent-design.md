@@ -4,6 +4,10 @@ classification: public
 
 # Agent design
 
+Last reviewed 2026-12-10 · Owner Architecture
+
+See the [architecture decision index](19-architecture-decisions.md) and the [documentation guide](../README.md).
+
 The Python agent hosts a LangGraph state machine. Web is the API gateway and
 Knowledge owns retrieval and document lifecycle. The agent calls the three
 Knowledge MCP tools with the Aspire-configured service identity.

@@ -4,6 +4,10 @@ classification: public
 
 # Prompt management
 
+Last reviewed 2026-12-10 · Owner Architecture
+
+See the [architecture decision index](19-architecture-decisions.md) and the [documentation guide](../README.md).
+
 ## Langfuse generation prompt
 
 `agent/src/rag_agent/prompts/generate.yaml` holds the editable generation template. With the optional Langfuse stack running, set the three local `LANGFUSE_*` connection variables and run `uv run --project agent --locked python -m evals.push_prompts`. The upload assigns `dev` and records the git revision.

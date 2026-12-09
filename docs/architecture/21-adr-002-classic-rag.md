@@ -4,6 +4,8 @@ classification: public
 
 # ADR-002: Code-First Classic RAG Over Orchestration Frameworks
 
+Last reviewed 2026-12-10 · Owner Architecture
+
 **Status:** Superseded by [ADR-005](27-adr-005-polyglot-agentic-architecture.md)
 **Date:** 2024-03-01
 **Context:** RAG Navigator — choosing how to implement the RAG pipeline

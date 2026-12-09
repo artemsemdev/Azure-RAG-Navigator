@@ -4,6 +4,8 @@ classification: public
 
 # ADR-001: Modular Monolith Over Microservices
 
+Last reviewed 2026-12-10 · Owner Architecture
+
 **Status:** Accepted
 **Date:** 2024-03-01
 **Context:** RAG Navigator — choosing the deployment architecture

@@ -4,6 +4,10 @@ classification: public
 
 # ADR-005: Polyglot Agentic Architecture (.NET 11 Platform + Python LangGraph Agent)
 
+Last reviewed 2026-12-10 · Owner Architecture
+
+See the [architecture decision index](19-architecture-decisions.md) and the [documentation guide](../README.md).
+
 **Status:** Accepted
 **Date:** 2026-12-07
 **Context:** RAG Navigator v2: choosing the target architecture for the rewrite
