@@ -38,6 +38,21 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 | SR-12 | Ingestion must scan documents for injection patterns and PII. Suspicious documents are quarantined, not indexed, until an admin releases them. | T-02, T-03, T-18 | #70 |
 | SR-13 | Ingestion must enforce a file-type allowlist, size limits and path canonicalization. | T-32 | #70, #33 |
 
+### Retrieval disclosure
+
+MCP resolves access groups on the server from the authenticated principal.
+Tool arguments contain search filters and IDs only. PostgreSQL applies its
+ACL predicate before ranking and while fetching chunks, neighbors, or
+document listings. Anonymous and service-only calls see public records.
+
+Mark new sources with frontmatter. Use `classification: public` for explicitly
+public data, `classification: internal` for all signed-in app roles, and
+`classification: restricted` plus an `allowed_groups` YAML sequence of absolute
+group paths for a narrower audience. Access to restricted groups also requires
+the SecurityReader or Admin role. Unclassified documents are internal. The PostgreSQL migration moves legacy
+public rows to the staff group in both active and rollback indexes. Re-index
+the corpus to restore explicitly public documents.
+
 ## L3 · Agent and prompt
 
 | Id | Requirement | Threats | Implemented in |
@@ -100,17 +115,19 @@ the caps. When either budget is exhausted, new runs return 429 with Retry-After.
 Completed runs settle against recorded usage. Reservations without a recorded
 result remain charged for the current budget window.
 
-### Retrieval disclosure
+### Ingestion preprocessing
 
-MCP resolves access groups on the server from the authenticated principal.
-Tool arguments contain search filters and IDs only. PostgreSQL applies its
-ACL predicate before ranking and while fetching chunks, neighbors, or
-document listings. Anonymous and service-only calls see public records.
+Both indexes screen documents before chunking or generating context. Ingestion reads
+bounded UTF-8 Markdown and plain-text files from the configured corpus folders. Files
+above 2 MiB, invalid UTF-8, and linked inputs are excluded. The processor strips HTML
+comments, executable HTML blocks, HTML tags, and invisible Unicode formatting characters.
+It redacts email addresses and recognizable international telephone numbers, and uses a heuristic scanner in the local and offline profiles.
+Documents flagged by the scanner are excluded before generating context or embeddings.
+Audit events record the reason, source name, and SHA-256
+when available. The completed ingestion job shows the quarantine count and a bounded list of reasons.
+Re-indexing removes a rejected document's previously indexed chunks.
 
-Mark new sources with frontmatter. Use `classification: public` for explicitly
-public data, `classification: internal` for all signed-in app roles, and
-`classification: restricted` plus an `allowed_groups` YAML sequence of absolute
-group paths for a narrower audience. Access to restricted groups also requires
-the SecurityReader or Admin role. Unclassified documents are internal. The PostgreSQL migration moves legacy
-public rows to the staff group in both active and rollback indexes. Re-index
-the corpus to restore explicitly public documents.
+Completed jobs also record a relative source path, SHA-256, ingestion time,
+and the latest Git commit and author for tracked sources when Git is available.
+The target Prompt Shields and PII services are adapter candidates. Local
+screening and redaction run without network dependencies.

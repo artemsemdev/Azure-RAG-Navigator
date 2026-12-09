@@ -46,6 +46,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("CHECKPOINTS_DSN", "ConnectionStrings__checkpoints"),
     )
     agent_api_token: SecretStr | None = None
+    caller_context_public_key: str | None = None
     agent_bff_token: SecretStr | None = None
     agent_debug: bool = False
     agent_node_timeout_seconds: float = Field(default=40, gt=0, le=180)

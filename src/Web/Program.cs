@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Microsoft.OpenApi;
 using Microsoft.Extensions.FileProviders;
@@ -18,6 +20,8 @@ builder.Configuration.AddMappedEnvironmentVariables();
 var endpointAuth = builder.Configuration.BindEndpointAuthOptions();
 
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+if (endpointAuth.UseOidc)
+    builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddSingleton<DocumentationCatalog>();
 builder.Services.AddOpenApi(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
 builder.Services.AddProblemDetails();
@@ -30,7 +34,7 @@ var useAzure = builder.Configuration["Runtime:Profile"] switch
 };
 
 builder.Services.AddSourceLibraryClient(builder.Configuration);
-builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment);
+builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment, builder.Configuration);
 builder.AddServiceDefaults();
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<ChatOwner>();
@@ -56,7 +60,7 @@ if (useAzure)
 app.UseStaticFiles();
 app.UseRouting();
 
-if (endpointAuth.UseBearer)
+if (endpointAuth.UseIdentity)
 {
     app.UseAuthentication();
     app.UseAuthorization();
@@ -71,6 +75,9 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = "/diagrams"
 });
 app.MapStaticAssets();
+if (endpointAuth.UseOidc)
+    app.MapGet("/signin", () => Results.Challenge(new AuthenticationProperties { RedirectUri = "/" },
+        [OpenIdConnectDefaults.AuthenticationScheme])).ExcludeFromDescription();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.MapDefaultEndpoints();
 app.MapOpenApi();
@@ -84,6 +91,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapAgentEndpoints(endpointAuth);
+app.MapKnowledgeAdminEndpoints(endpointAuth);
 app.MapSourceEndpoints(endpointAuth);
 app.MapEvaluationEndpoints(endpointAuth);
 app.MapPlaygroundEndpoints(endpointAuth);

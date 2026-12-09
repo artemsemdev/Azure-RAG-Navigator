@@ -22,6 +22,8 @@ public sealed class DocumentProcessor
     private readonly IIncrementalSearchIndex? _incremental;
     private readonly IChunkContextGenerator? _contextGenerator;
     private readonly IChunkContextCache? _contextCache;
+    private readonly IPromptAttackDetector? _promptAttackDetector;
+    private readonly IPiiContentSanitizer? _piiSanitizer;
 
     // Azure OpenAI embeddings API supports batches of up to 16 inputs
     private const int EmbeddingBatchSize = 16;
@@ -33,7 +35,9 @@ public sealed class DocumentProcessor
         ILogger<DocumentProcessor> logger,
         IIncrementalSearchIndex? incremental = null,
         IChunkContextGenerator? contextGenerator = null,
-        IChunkContextCache? contextCache = null)
+        IChunkContextCache? contextCache = null,
+        IPromptAttackDetector? promptAttackDetector = null,
+        IPiiContentSanitizer? piiSanitizer = null)
     {
         _chunker = chunker;
         _embeddingService = embeddingService;
@@ -42,6 +46,8 @@ public sealed class DocumentProcessor
         _incremental = incremental;
         _contextGenerator = contextGenerator;
         _contextCache = contextCache;
+        _promptAttackDetector = promptAttackDetector;
+        _piiSanitizer = piiSanitizer;
     }
 
     public Task<IngestionSummary> IngestDocumentsAsync(
@@ -120,6 +126,9 @@ public sealed class DocumentProcessor
 
             var filesProcessed = 0;
             var filesFailed = 0;
+            var filesQuarantined = 0;
+            var quarantine = new List<QuarantinedDocument>();
+            var provenance = new List<IndexedDocumentProvenance>();
             reportProgress?.Invoke(new(files.Count, filesProcessed, filesFailed));
 
             foreach (var filePath in files)
@@ -134,7 +143,16 @@ public sealed class DocumentProcessor
                     if (manifest is not null && !seenSources.Add(sourceId))
                         throw new InvalidDataException("A document with this source name was already found.");
 
-                    var content = await File.ReadAllTextAsync(filePath, cancellationToken);
+                    var screened = await IngestionContentPolicy.ReadAsync(filePath, _logger, cancellationToken, _piiSanitizer);
+                    if (screened.Text is not { } content)
+                    {
+                        if (manifest is not null && manifest.ContentHashes.ContainsKey(sourceId))
+                            changes.Add(new IndexedDocumentUpdate(sourceId, IngestionContentPolicy.Version + "-quarantined", []));
+                        filesQuarantined++;
+                        if (quarantine.Count < 100)
+                            quarantine.Add(new(fileName, screened.RejectionReason!, screened.SourceHash));
+                        continue;
+                    }
                     var documentHash = ComputeHash(content);
                     string? hash = null;
                     if (manifest is not null)
@@ -144,7 +162,7 @@ public sealed class DocumentProcessor
                             : content;
                         if (_contextGenerator is not null)
                             hashInput = _contextGenerator.PromptVersion + "\n" + hashInput;
-                        hash = ComputeHash("acl-v1\n" + hashInput);
+                        hash = ComputeHash(IngestionContentPolicy.Version + "\nacl-v1\n" + screened.SourceHash + "\n" + hashInput);
                         if (manifest.ContentHashes.TryGetValue(sourceId, out var existingHash)
                             && string.Equals(hash, existingHash, StringComparison.Ordinal))
                         {
@@ -160,6 +178,15 @@ public sealed class DocumentProcessor
                     _logger.LogInformation("Chunking {FileName} ({Length} chars)", fileName, content.Length);
 
                     var chunks = _chunker.Chunk(content, fileName, title);
+                    if (IngestionContentPolicy.RejectSuspiciousChunks(chunks, _promptAttackDetector, filePath, screened.SourceHash, _logger))
+                    {
+                        if (hash is not null)
+                            changes.Add(new IndexedDocumentUpdate(sourceId, IngestionContentPolicy.Version + "-quarantined", []));
+                        filesQuarantined++;
+                        if (quarantine.Count < 100)
+                            quarantine.Add(new(fileName, "heuristic_verdict", screened.SourceHash));
+                        continue;
+                    }
                     if (_contextGenerator is not null)
                     {
                         foreach (var chunk in chunks)
@@ -172,6 +199,8 @@ public sealed class DocumentProcessor
                         }
                     }
 
+                    if (screened.SourceHash is { } sourceHash)
+                        provenance.Add(await IngestionProvenance.ReadAsync(filePath, sourceHash, cancellationToken));
                     allChunks.AddRange(chunks);
                     if (hash is not null)
                         changes.Add(new IndexedDocumentUpdate(sourceId, hash, chunks));
@@ -273,7 +302,10 @@ public sealed class DocumentProcessor
                 FilesFound = files.Count,
                 FilesProcessed = filesProcessed,
                 ChunksIndexed = allChunks.Count,
-                FilesFailed = filesFailed
+                FilesFailed = filesFailed,
+                FilesQuarantined = filesQuarantined,
+                Quarantine = quarantine.AsReadOnly(),
+                Provenance = provenance.AsReadOnly()
             };
 
             totalStopwatch.Stop();

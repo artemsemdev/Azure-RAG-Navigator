@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Python;
@@ -5,6 +6,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using RAGNavigator.Knowledge.Search.Postgres;
+using RAGNavigator.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -38,12 +40,6 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
     return;
 }
 
-var adminKey = builder.AddParameter(
-    "local-admin-key",
-    new GenerateParameterDefault { MinLength = 32 },
-    secret: true,
-    persist: true);
-
 var web = builder.AddProject<Projects.RAGNavigator_Web>("web")
     .WithEnvironment("Runtime__Profile", "local")
     .WithHttpEndpoint(name: "http")
@@ -69,7 +65,6 @@ var mcpToken = builder.AddParameter(
     secret: true,
     persist: true);
 var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Service>("knowledge-service")
-    .WithEnvironment("Security__AdminApiKey", adminKey)
     .WithEnvironment("Security__McpBearerToken", mcpToken)
     .WithReference(knowledge)
     .WaitFor(knowledge)
@@ -88,6 +83,24 @@ var agent = AddAgent(builder)
     .WithEnvironment("KNOWLEDGE_MCP_TOKEN", mcpToken)
     .WithEnvironment("AGENT_API_TOKEN", agentToken)
     .WaitFor(knowledgeService);
+if (builder.ConnectIdentity(web) is { } authority)
+{
+    using var signingKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    var privateKey = builder.AddParameter("caller-signing-key",
+        Convert.ToBase64String(signingKey.ExportPkcs8PrivateKey()), secret: true);
+    var publicKey = Convert.ToBase64String(signingKey.ExportSubjectPublicKeyInfo());
+    web.WithEnvironment("Security__AuthMode", "Oidc")
+        .WithEnvironment("Security__Jwt__Authority", authority)
+        .WithEnvironment("Security__Jwt__Audience", builder.Configuration["OIDC_CLIENT_ID"] ?? "ragnav")
+        .WithEnvironment("Security__Jwt__AdminRoles__0", "Admin")
+        .WithEnvironment("Security__CallerContextPrivateKey", privateKey);
+    agent.WithEnvironment("CALLER_CONTEXT_PUBLIC_KEY", publicKey);
+    knowledgeService.WithEnvironment("Security__CallerContextPublicKey", publicKey);
+}
+else if (!string.IsNullOrEmpty(builder.Configuration["Parameters:local-admin-key"]))
+{
+    knowledgeService.WithEnvironment("Security__AdminApiKey", builder.AddParameter("local-admin-key", secret: true));
+}
 ConnectChat(builder, web, agent, persist: true);
 builder.AddLangfuse(agent, web);
 if (contextual)

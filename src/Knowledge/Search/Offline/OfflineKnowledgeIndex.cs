@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using RAGNavigator.Contracts;
 using RAGNavigator.Knowledge.Interfaces;
 using RAGNavigator.Knowledge.Models;
@@ -8,7 +9,8 @@ using RAGNavigator.Knowledge.Services;
 namespace RAGNavigator.Knowledge.Search.Offline;
 
 public sealed partial class OfflineKnowledgeIndex(
-    DocumentFolderResolver folders, IDocumentChunker chunker, IChunkContextGenerator? contextGenerator = null) :
+    DocumentFolderResolver folders, IDocumentChunker chunker, IChunkContextGenerator? contextGenerator = null, ILogger<OfflineKnowledgeIndex>? logger = null,
+    IPromptAttackDetector? promptAttackDetector = null, IPiiContentSanitizer? piiSanitizer = null) :
     IHostedService, ISearchIndexService, IRetrievalBackend, IRetrievalService, IMcpKnowledgeReader, IDocumentChunkReader
 {
     private static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
@@ -35,9 +37,13 @@ public sealed partial class OfflineKnowledgeIndex(
             .Select(path => new FileInfo(path));
         foreach (var file in files)
         {
-            var text = await File.ReadAllTextAsync(file.FullName, cancellationToken);
+            var screened = await IngestionContentPolicy.ReadAsync(file.FullName, logger, cancellationToken, piiSanitizer);
+            if (screened.Text is not { } text)
+                continue;
             var title = text.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("# ", StringComparison.Ordinal));
             var documentChunks = chunker.Chunk(text, file.Name, title is null ? Path.GetFileNameWithoutExtension(file.Name) : title[2..]);
+            if (IngestionContentPolicy.RejectSuspiciousChunks(documentChunks, promptAttackDetector, file.FullName, screened.SourceHash, logger))
+                continue;
             foreach (var chunk in documentChunks)
             {
                 if (contextGenerator is not null)

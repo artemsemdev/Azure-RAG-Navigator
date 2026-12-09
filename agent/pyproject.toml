@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.13,<3.14"
 dependencies = [
   "azure-identity>=1.25,<2",
+  "cryptography>=50,<51",
   "fastapi>=0.120,<1",
   "langchain>=1,<2",
   "langchain-mcp-adapters>=0.2,<1",
@@ -16,6 +17,7 @@ dependencies = [
   "opentelemetry-instrumentation-fastapi>=0.59b0,<1",
   "psycopg[binary,pool]>=3.2,<4",
   "pydantic-settings>=2,<3",
+  "pyjwt>=2,<3",
   "pyyaml>=6,<7",
   "uvicorn>=0.40,<1",
 ]
