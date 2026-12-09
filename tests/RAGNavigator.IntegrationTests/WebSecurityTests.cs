@@ -30,6 +30,10 @@ public sealed class WebSecurityTests
         var policy = Assert.Single(response.Headers.GetValues("Content-Security-Policy"));
         Assert.Contains("default-src 'self'", policy);
         Assert.Contains("frame-ancestors 'none'", policy);
+        Assert.Contains("img-src 'self' data:", policy);
+        Assert.Contains("object-src 'none'", policy);
+        Assert.Contains("base-uri 'self'", policy);
+        Assert.Contains("form-action 'self'", policy);
     }
 
     [Theory]
