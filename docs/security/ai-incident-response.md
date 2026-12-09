@@ -54,3 +54,16 @@ canaries, tool catalog integrity, and quota rejection. Rules are scoped to the
 configured Log Analytics workspace and group events by signal and the hashed
 caller dimension when present. Confirm telemetry routing and incident-owner
 notification before enabling these rules in a deployment.
+
+## Local detection exercise
+
+Filter the Aspire structured log export to the most recent five minutes, and
+pipe its JSONL records to `python3 scripts/security/check-events.py`. The
+checker returns exit code 1 when a threshold is reached. It emits the signal,
+count, and available hashed caller. Keep the export in restricted local
+storage; the script ignores prompts, credentials, and document text.
+
+The local tabletop exercised a synthetic private-canary event and the Web
+containment switch on a disposable test host. The fixture produced one
+`canary_triggered` detection. The Web integration test confirmed that new
+chat submissions returned 503 before the upstream client was called.
