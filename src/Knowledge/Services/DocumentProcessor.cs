@@ -123,6 +123,8 @@ public sealed class DocumentProcessor
 
             var filesProcessed = 0;
             var filesFailed = 0;
+            var filesQuarantined = 0;
+            var quarantine = new List<QuarantinedDocument>();
             reportProgress?.Invoke(new(files.Count, filesProcessed, filesFailed));
 
             foreach (var filePath in files)
@@ -142,8 +144,9 @@ public sealed class DocumentProcessor
                     {
                         if (manifest is not null && manifest.ContentHashes.ContainsKey(sourceId))
                             changes.Add(new IndexedDocumentUpdate(sourceId, IngestionContentPolicy.Version + "-quarantined", []));
-                        filesFailed++;
-                        reportProgress?.Invoke(new(files.Count, filesProcessed, filesFailed, fileName));
+                        filesQuarantined++;
+                        if (quarantine.Count < 100)
+                            quarantine.Add(new(fileName, screened.RejectionReason!, screened.SourceHash));
                         continue;
                     }
                     var documentHash = ComputeHash(content);
@@ -175,8 +178,9 @@ public sealed class DocumentProcessor
                     {
                         if (hash is not null)
                             changes.Add(new IndexedDocumentUpdate(sourceId, IngestionContentPolicy.Version + "-quarantined", []));
-                        filesFailed++;
-                        reportProgress?.Invoke(new(files.Count, filesProcessed, filesFailed, fileName));
+                        filesQuarantined++;
+                        if (quarantine.Count < 100)
+                            quarantine.Add(new(fileName, "heuristic_verdict", screened.SourceHash));
                         continue;
                     }
                     if (_contextGenerator is not null)
@@ -290,7 +294,9 @@ public sealed class DocumentProcessor
                 FilesFound = files.Count,
                 FilesProcessed = filesProcessed,
                 ChunksIndexed = allChunks.Count,
-                FilesFailed = filesFailed
+                FilesFailed = filesFailed,
+                FilesQuarantined = filesQuarantined,
+                Quarantine = quarantine.AsReadOnly()
             };
 
             totalStopwatch.Stop();

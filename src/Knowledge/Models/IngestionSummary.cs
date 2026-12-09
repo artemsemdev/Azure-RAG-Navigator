@@ -7,4 +7,8 @@ public sealed record IngestionSummary
     public required int FilesProcessed { get; init; }
     public required int ChunksIndexed { get; init; }
     public required int FilesFailed { get; init; }
+    public int FilesQuarantined { get; init; }
+    public IReadOnlyList<QuarantinedDocument> Quarantine { get; init; } = [];
 }
+
+public sealed record QuarantinedDocument(string FileName, string Reason, string? ContentHash);

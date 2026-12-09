@@ -99,4 +99,5 @@ comments, executable HTML blocks, HTML tags, and invisible Unicode formatting ch
 It redacts email addresses and uses a heuristic scanner in the local and offline profiles.
 Documents flagged by the scanner are excluded before generating context or embeddings.
 Audit events record the reason, source name, and SHA-256
-when available. Re-indexing removes a rejected document's previously indexed chunks.
+when available. The completed ingestion job shows the quarantine count and a bounded list of reasons.
+Re-indexing removes a rejected document's previously indexed chunks.

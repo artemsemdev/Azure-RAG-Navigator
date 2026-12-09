@@ -95,7 +95,9 @@ public class DocumentProcessorTests : IDisposable
 
         var summary = await processor.IngestDocumentsAsync([_tempDir]);
 
-        Assert.Equal(1, summary.FilesFailed);
+        Assert.Equal(0, summary.FilesFailed);
+        Assert.Equal(1, summary.FilesQuarantined);
+        Assert.Equal("heuristic_verdict", Assert.Single(summary.Quarantine).Reason);
         Assert.Equal(0, summary.ChunksIndexed);
         await _embeddingService.DidNotReceive().GenerateEmbeddingsAsync(
             Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>());
@@ -109,7 +111,9 @@ public class DocumentProcessorTests : IDisposable
 
         var summary = await _processor.IngestDocumentsAsync([_tempDir]);
 
-        Assert.Equal(2, summary.FilesFailed);
+        Assert.Equal(0, summary.FilesFailed);
+        Assert.Equal(2, summary.FilesQuarantined);
+        Assert.Equal(["invalid_utf8", "source_too_large"], summary.Quarantine.Select(item => item.Reason));
         Assert.Equal(0, summary.FilesProcessed);
         _chunker.DidNotReceive().Chunk(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>());
     }

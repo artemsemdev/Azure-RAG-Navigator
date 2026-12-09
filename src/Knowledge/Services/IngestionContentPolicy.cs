@@ -43,7 +43,15 @@ internal sealed partial class IngestionContentPolicy
             return Reject(path, "invalid_utf8", logger, hash);
         }
 
-        var visible = HiddenMarkup().Replace(original, match => match.Value.Contains('\n') ? "\n" : string.Empty);
+        string visible;
+        try
+        {
+            visible = HiddenMarkup().Replace(original, match => match.Value.Contains('\n') ? "\n" : string.Empty);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return Reject(path, "markup_limit", logger, hash);
+        }
         var clean = new StringBuilder(visible.Length);
         foreach (var rune in visible.EnumerateRunes())
         {
@@ -82,7 +90,7 @@ internal sealed partial class IngestionContentPolicy
     private static IngestionContent Reject(string path, string reason, ILogger? logger, string? hash = null)
     {
         Record("doc_quarantined", reason, path, hash, logger);
-        return new(null, hash);
+        return new(null, hash, reason);
     }
 
     private static void Record(string securityEvent, string reason, string path, string? hash, ILogger? logger)
@@ -107,4 +115,4 @@ internal sealed partial class IngestionContentPolicy
     private static partial Regex ContactAddress();
 }
 
-internal sealed record IngestionContent(string? Text, string? SourceHash);
+internal sealed record IngestionContent(string? Text, string? SourceHash, string? RejectionReason = null);
