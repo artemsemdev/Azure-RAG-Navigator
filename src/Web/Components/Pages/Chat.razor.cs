@@ -14,6 +14,8 @@ public partial class Chat : IAsyncDisposable
     [Inject] private IWebHostEnvironment Environment { get; set; } = null!;
     private bool InspectEnabled => Environment.IsDevelopment() && Configuration.GetValue("Features:Inspect", false) &&
         Configuration.GetValue("Security:DebugModeEnabled", true);
+    private IReadOnlySet<string> AnswerLinkHosts =>
+        (Configuration.GetSection("Security:AnswerLinkHosts").Get<string[]>() ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
     private bool Offline => string.Equals(Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
     private bool FeedbackEnabled => Configuration.GetValue("Features:LlmOps", false);
     private string? _retryQuestion;
@@ -86,7 +88,7 @@ public partial class Chat : IAsyncDisposable
                 Messages.AddRange(history.Select(item => new ChatMessage(item.Role, item.Content)
                 {
                     RunId = item.RunId,
-                    Html = item.Role == "assistant" ? AnswerMarkdown.Render(item.Content, item.Citations) : null,
+                    Html = item.Role == "assistant" ? AnswerMarkdown.Render(item.Content, item.Citations, AnswerLinkHosts) : null,
                     Citations = item.Citations ?? []
                 }));
         }
@@ -224,7 +226,7 @@ public partial class Chat : IAsyncDisposable
                 var usage = data.GetProperty("usage");
                 message.Tokens = usage.GetProperty("inputTokens").GetInt32() + usage.GetProperty("outputTokens").GetInt32();
                 message.Citations = data.GetProperty("citations").Deserialize<Citation[]>(JsonSerializerOptions.Web) ?? [];
-                message.Html = AnswerMarkdown.Render(message.Text, message.Citations);
+                message.Html = AnswerMarkdown.Render(message.Text, message.Citations, AnswerLinkHosts);
                 if (InspectEnabled)
                     message.Result = data.Deserialize<RunResult>(JsonSerializerOptions.Web);
                 if (data.TryGetProperty("disposition", out var disposition) && disposition.GetString() == "insufficient_context")

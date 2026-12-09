@@ -16,6 +16,7 @@ from opentelemetry.trace import get_current_span
 
 from rag_agent.api.contracts import (
     Code,
+    Disposition,
     Filters,
     Problem,
     Route,
@@ -30,6 +31,7 @@ from rag_agent.graph.build import CompiledAgent
 from rag_agent.graph.reliability import BudgetExceeded, retryable
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.generate import INSUFFICIENT_CONTEXT
+from rag_agent.output_security import filter_answer, redact
 from rag_agent.settings import Settings
 from rag_agent.tools.knowledge import tool_budget
 from rag_agent.trace_context import inject_trace_context, preserve_aspire_context
@@ -248,6 +250,18 @@ async def execute(
                     result = await _baseline(run, settings)
                 else:
                     result = await _run_graph(run, graph, start, settings, callback)
+        answer, citations, blocked = filter_answer(result.answer, result.citations)
+        result.answer = answer
+        result.citations = citations
+        if blocked:
+            result.status = Status1.abstained
+            result.disposition = Disposition.insufficient_context
+            result.verification = None
+        elif result.verification is not None:
+            result.verification.unsupported_claims = [
+                claim.model_copy(update={"root": redact(claim.root)})
+                for claim in result.verification.unsupported_claims
+            ]
         if save_trace is not None:
             try:
                 await save_trace(result)
@@ -396,7 +410,9 @@ async def _run_graph(
         thread_id=run.thread_id,
         answer=answer,
         status=Status1.abstained
-        if answer == INSUFFICIENT_CONTEXT or route == Route1.out_of_scope
+        if answer == INSUFFICIENT_CONTEXT
+        or route == Route1.out_of_scope
+        or values.get("disposition") == Disposition.insufficient_context
         else Status1.answered,
         route=route,
         citations=values.get("citations", []),
