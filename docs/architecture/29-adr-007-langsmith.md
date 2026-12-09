@@ -4,6 +4,10 @@ classification: public
 
 # ADR-007: LangSmith for LLM Tracing, Evaluation, Prompt Management and Feedback
 
+Last reviewed 2026-12-10 · Owner Architecture
+
+See the [architecture decision index](19-architecture-decisions.md) and the [documentation guide](../README.md).
+
 **Status:** Superseded by [ADR-011](37-adr-011-langfuse.md)
 **Date:** 2026-12-07
 **Context:** RAG Navigator v2: choosing the LLM observability and evaluation platform

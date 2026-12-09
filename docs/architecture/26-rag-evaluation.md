@@ -4,6 +4,21 @@ classification: public
 
 # RAG Evaluation
 
+
+Last reviewed 2026-12-10 · Owner Architecture and LLMOps
+
+The local evaluation pipeline runs Baseline and Agentic variants against an
+explicit dataset and split and sends versioned experiments to Langfuse. The
+retrieval tier grades ranked source and section coverage. The smoke tier
+checks a small end-to-end slice, and a full release run uses the versioned
+evaluation plan and agentic gate. [CI workflow](../../.github/workflows/evals.yml).
+
+Use `make eval` with the local Aspire and Langfuse setup. Record the chat,
+fast, embedding and judge models with each report. Run the judge calibration
+against the 15 reference-labelled cases before relying on its scores.
+[Reproduction commands](../../evals/README.md) ·
+[Qwen3 4B judge calibration](../../evals/results/qwen3-4b-judge-calibration.json).
+
 ## Purpose
 
 RAG quality cannot be protected by unit tests alone. Chunking, retrieval parameters, prompt changes, and corpus updates can all change answer quality without breaking compilation.

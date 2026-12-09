@@ -4,6 +4,8 @@ classification: public
 
 # ADR-004: Architecture Documents as Part of the RAG Corpus
 
+Last reviewed 2026-12-10 · Owner Architecture
+
 **Status:** Accepted
 **Date:** 2024-03-15
 **Context:** RAG Navigator — choosing what documents to index

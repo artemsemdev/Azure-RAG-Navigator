@@ -4,6 +4,10 @@ classification: public
 
 # ADR-006: MCP as the Contract Between the Agent and the Knowledge Service
 
+Last reviewed 2026-12-10 · Owner Architecture
+
+See the [architecture decision index](19-architecture-decisions.md) and the [documentation guide](../README.md).
+
 **Status:** Accepted
 **Date:** 2026-12-07
 **Context:** RAG Navigator v2: how the Python agent reaches the knowledge base

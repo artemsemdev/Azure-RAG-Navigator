@@ -4,6 +4,10 @@ classification: public
 
 # MCP Knowledge Server
 
+Last reviewed 2026-12-10 · Owner Architecture
+
+See the [architecture decision index](19-architecture-decisions.md) and the [documentation guide](../README.md).
+
 The Knowledge Service exposes the v1 engineering corpus over MCP Streamable
 HTTP at `/mcp`. The [MCP knowledge contract](28-adr-006-mcp-knowledge-contract.md)
 defines the three read-only tools. The server advertises the repository’s

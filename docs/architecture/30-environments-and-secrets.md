@@ -4,6 +4,10 @@ classification: public
 
 # Environments and Secrets
 
+Last reviewed 2026-12-10 · Owner Architecture
+
+See the [architecture decision index](19-architecture-decisions.md) and the [documentation guide](../README.md).
+
 **Status:** v2 baseline (M0, #23), rewritten for the local-first runtime ([ADR-010](36-adr-010-local-first-runtime.md))
 **Related:** [ADR-005](27-adr-005-polyglot-agentic-architecture.md), [ADR-011](37-adr-011-langfuse.md), [security requirements](../security/security-requirements.md) SR-02, SR-03, SR-25
 
@@ -43,7 +47,7 @@ Aspire passes these to each service. A developer only changes them to try other 
 | `RERANKER_MODEL` | AppHost | chosen in #109 | Cross-encoder served by TEI |
 | `ConnectionStrings:knowledge` | Knowledge | set by Aspire | PostgreSQL database with pgvector for chunks and embeddings |
 | `ConnectionStrings:checkpoints` | Agent | set by Aspire | PostgreSQL database for LangGraph checkpoints and threads |
-| `OIDC_AUTHORITY` | Web, Api | set by Aspire | Keycloak realm `ragnav` with demo users and groups |
+| `OIDC_AUTHORITY` | Web and BFF | set by Aspire | Keycloak realm `ragnav` with demo users and groups |
 | `LANGFUSE_HOST` | Agent, evaluation jobs | set by Aspire | Local Langfuse web endpoint |
 | `LANGFUSE_TRACING_ENABLED` | Agent | `true` when `Features:LlmOps` is on | Kill switch (ADR-011) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | All services | set by Aspire | Aspire dashboard |
