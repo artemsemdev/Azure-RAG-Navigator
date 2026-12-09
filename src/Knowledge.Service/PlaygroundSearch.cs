@@ -43,14 +43,30 @@ internal sealed partial class PlaygroundSearch(IServiceProvider services, IConfi
 
     private bool Validate(PlaygroundRequest request, out string query)
     {
-        query = InputSanitizer.Sanitize(request.Question ?? "").SanitizedInput;
+        query = "";
+        if (request.Question is not { Length: > 0 and <= 2000 } question || request.Variants?.Count != 2)
+            return false;
+
+        query = InputSanitizer.Sanitize(question).SanitizedInput;
         var capabilities = Capabilities;
-        return request.Question?.Length is > 0 and <= 2000 && query.Length > 0 && request.Variants?.Count is 2 &&
-            request.Variants.All(variant => variant is not null && variant.Top is >= 1 and <= 20 && variant.Threshold is >= 0 and <= 1 &&
-                Modes.Contains(variant.Mode, StringComparer.Ordinal) && (variant.Mode != "reranker" || capabilities.Reranker) &&
-                (variant.Chunking is null || capabilities.VariantIndexes && Strategies.Contains(variant.Chunking, StringComparer.Ordinal) &&
-                    (variant.Chunking != StructureTokenChunker.Strategy || capabilities.V2Chunking)) &&
-                (variant.Contextual is null || capabilities.VariantIndexes));
+        return query.Length > 0 && request.Variants.All(variant => Supports(variant, capabilities));
+    }
+
+    private static bool Supports(PlaygroundVariant? variant, PlaygroundCapabilities capabilities)
+    {
+        if (variant is null || variant.Top is < 1 or > 20 || variant.Threshold is < 0 or > 1)
+            return false;
+        if (!Modes.Contains(variant.Mode, StringComparer.Ordinal) || (variant.Mode == "reranker" && !capabilities.Reranker))
+            return false;
+        if (!capabilities.VariantIndexes)
+            return variant.Chunking is null && variant.Contextual is null;
+
+        return variant.Chunking switch
+        {
+            null => true,
+            StructureTokenChunker.Strategy => capabilities.V2Chunking,
+            _ => Strategies.Contains(variant.Chunking, StringComparer.Ordinal)
+        };
     }
 
     private async Task<PlaygroundColumn> RunAsync(string query, PlaygroundVariant variant, CancellationToken token)
@@ -77,9 +93,10 @@ internal sealed partial class PlaygroundSearch(IServiceProvider services, IConfi
                 "vector" => vectors,
                 _ => await backend.RetrieveAsync(request with { Mode = "hybrid" }, token)
             };
-            foreach (var hit in page.Results)
-                if (!candidates.TryGetValue(hit.Chunk.ChunkId, out var previous) || hit.Score > previous.Score)
-                    candidates[hit.Chunk.ChunkId] = hit;
+            var improvements = page.Results.Where(hit =>
+                !candidates.TryGetValue(hit.Chunk.ChunkId, out var previous) || hit.Score > previous.Score);
+            foreach (var hit in improvements)
+                candidates[hit.Chunk.ChunkId] = hit;
         }
 
         var ranked = candidates.Values.OrderByDescending(hit => hit.Score)

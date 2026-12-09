@@ -94,7 +94,7 @@ public sealed partial class OfflineKnowledgeIndex(
             leftLength += left[index] * left[index];
             rightLength += right[index] * right[index];
         }
-        return leftLength == 0 || rightLength == 0 ? 0 : dot / Math.Sqrt(leftLength * rightLength);
+        return leftLength <= 0 || rightLength <= 0 ? 0 : dot / Math.Sqrt(leftLength * rightLength);
     }
 
     private static IndexedChunk IndexChunk(DocumentChunk chunk)

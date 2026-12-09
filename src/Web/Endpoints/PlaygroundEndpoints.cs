@@ -18,9 +18,11 @@ internal static class PlaygroundEndpoints
         routes.AddEndpointFilter(async (invocation, next) =>
         {
             var context = invocation.HttpContext;
-            if ((!local && !auth.UseBearer) ||
-                (local && (context.Connection.RemoteIpAddress is not { } address || !IPAddress.IsLoopback(address))) ||
-                (HttpMethods.IsPost(context.Request.Method) && !AgentEndpoints.IsSameOrigin(context.Request)))
+            var authorized = local
+                ? context.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address)
+                : auth.UseBearer;
+            var validOrigin = !HttpMethods.IsPost(context.Request.Method) || AgentEndpoints.IsSameOrigin(context.Request);
+            if (!authorized || !validOrigin)
                 return TypedResults.Problem(statusCode: 403);
             context.Response.Headers.CacheControl = "no-store";
             try { return await next(invocation); }
