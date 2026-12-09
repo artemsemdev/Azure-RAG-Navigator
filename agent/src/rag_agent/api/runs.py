@@ -16,6 +16,7 @@ from opentelemetry.trace import get_current_span
 
 from rag_agent.api.contracts import (
     Code,
+    Disposition,
     Filters,
     Problem,
     Route,
@@ -30,6 +31,7 @@ from rag_agent.graph.build import CompiledAgent
 from rag_agent.graph.reliability import BudgetExceeded, retryable
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.generate import INSUFFICIENT_CONTEXT
+from rag_agent.output_security import filter_answer, redact
 from rag_agent.settings import Settings
 from rag_agent.tools.knowledge import tool_budget
 from rag_agent.trace_context import inject_trace_context, preserve_aspire_context
@@ -65,6 +67,8 @@ class Run:
         self.trace_id = f"{span.trace_id:032x}" if span.is_valid else uuid4().hex
         self.events: list[str] = []
         self.ready = asyncio.Event()
+        self.admission = asyncio.Event()
+        self.admission_failure: RunFailure | None = None
         self.task: asyncio.Task[None] | None = None
         self.result: RunResult | None = None
         self.failure: RunFailure | None = None
@@ -91,12 +95,15 @@ class Run:
 
     def fail(self, failure: RunFailure) -> None:
         self.failure = failure
+        if not self.admission.is_set():
+            self.admission_failure = failure
         self.emit(
             "run.failed", failure.problem(self.trace_id).model_dump(mode="json", by_alias=True)
         )
 
     def complete(self) -> None:
         self.finished = True
+        self.admission.set()
         self.ready.set()
 
     async def stream(self, after: int) -> AsyncIterator[str]:
@@ -227,10 +234,16 @@ async def execute(
     settings: Settings,
     tracing: RunTracing | None = None,
     save_trace: Callable[[RunResult], Awaitable[None]] | None = None,
+    reserve_usage: Callable[[], Awaitable[bool]] | None = None,
 ) -> None:
     start = perf_counter()
     run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
     try:
+        if reserve_usage is not None and not await reserve_usage():
+            get_current_span().add_event("quota_exceeded", {"security.event": "quota_exceeded"})
+            _LOG.warning("quota_exceeded", extra={"security.event": "quota_exceeded"})
+            raise RunFailure(429, Code.rate_limited, "The usage budget has been reached.")
+        run.admission.set()
         observation = (
             tracing.observe(
                 run.trace_id, str(run.thread_id), run.owner, run.request.route or "auto"
@@ -248,6 +261,18 @@ async def execute(
                     result = await _baseline(run, settings)
                 else:
                     result = await _run_graph(run, graph, start, settings, callback)
+        answer, citations, blocked = filter_answer(result.answer, result.citations)
+        result.answer = answer
+        result.citations = citations
+        if blocked:
+            result.status = Status1.abstained
+            result.disposition = Disposition.insufficient_context
+            result.verification = None
+        elif result.verification is not None:
+            result.verification.unsupported_claims = [
+                claim.model_copy(update={"root": redact(claim.root)})
+                for claim in result.verification.unsupported_claims
+            ]
         if save_trace is not None:
             try:
                 await save_trace(result)
@@ -396,7 +421,9 @@ async def _run_graph(
         thread_id=run.thread_id,
         answer=answer,
         status=Status1.abstained
-        if answer == INSUFFICIENT_CONTEXT or route == Route1.out_of_scope
+        if answer == INSUFFICIENT_CONTEXT
+        or route == Route1.out_of_scope
+        or values.get("disposition") == Disposition.insufficient_context
         else Status1.answered,
         route=route,
         citations=values.get("citations", []),

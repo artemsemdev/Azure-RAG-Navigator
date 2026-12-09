@@ -88,6 +88,44 @@ public sealed class ChatExperienceTests(BrowserFixture fixture) : IClassFixture<
         await Expect(timeline.GetByText("Skipped", new() { Exact = true })).ToHaveCountAsync(2);
     });
 
+    [Fact]
+    public Task GeneratedMarkdownDoesNotLoadExternalMedia() => fixture.RunAsync(nameof(GeneratedMarkdownDoesNotLoadExternalMedia), async page =>
+    {
+        const string runId = "11111111-1111-4111-8111-111111111111";
+        const string host = "https://fixture.invalid";
+        var requests = 0;
+        await page.RouteAsync(host + "/**", async route =>
+        {
+            Interlocked.Increment(ref requests);
+            await route.AbortAsync();
+        });
+        var result = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            type = "run.completed",
+            runId,
+            seq = 2,
+            data = new
+            {
+                runId,
+                answer = $"![Fixture]({host}/sample.png) [Reference]({host}/reference)",
+                usage = new { inputTokens = 12, outputTokens = 6 },
+                citations = Array.Empty<object>()
+            }
+        });
+        await page.RouteAsync("**/api/threads/*/messages/stream", route => route.FulfillAsync(new()
+        {
+            ContentType = "text/event-stream",
+            Body = $"data: {{\"type\":\"run.started\",\"runId\":\"{runId}\",\"seq\":1,\"data\":{{}}}}\n\ndata: {result}\n\n"
+        }));
+        await page.GotoAsync("/");
+        await AskAsync(page, "Show the example fixture");
+        var answer = page.Locator(".chat-message.assistant .answer-markdown");
+        await Expect(answer).ToContainTextAsync("[image omitted]");
+        await Expect(answer.Locator("img")).ToHaveCountAsync(0);
+        await Expect(answer.GetByRole(AriaRole.Link)).ToHaveAttributeAsync("href", "#");
+        Assert.Equal(0, Volatile.Read(ref requests));
+    });
+
     private static async Task AskAsync(IPage page, string question)
     {
         var input = page.GetByLabel("Your question");

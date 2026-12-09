@@ -81,3 +81,21 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 
 - Each SR above maps to at least one threat, and each of the 36 threats maps to at least one SR.
 - The M6 security case (#79) adds an evidence column (test, screenshot or configuration) for every SR.
+
+### Output filtering on the Azure target
+
+The Azure OpenAI IaC assigns a blocking content policy to the chat deployment,
+using Medium severity for hate, sexual, violence, and self-harm in prompts and
+completions. Local Ollama has no corresponding provider filter. Local controls
+include the Agent's output checks, the Blazor renderer, and the Web CSP.
+The Azure settings are validated as Terraform configuration.
+
+### Usage limits
+
+The gateway partitions limits by authenticated subject or by connection IP in
+offline mode. PostgreSQL-backed Agent reserves each run against the caller's
+UTC daily token budget and the service's UTC hourly estimated cost budget.
+`AGENT_MAX_TURNS`, `AGENT_DAILY_TOKENS`, and `AGENT_HOURLY_COST_USD` set
+the caps. When either budget is exhausted, new runs return 429 with Retry-After.
+Completed runs settle against recorded usage. Reservations without a recorded
+result remain charged for the current budget window.
