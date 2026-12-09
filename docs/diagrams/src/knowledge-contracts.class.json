@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "diagram_type": "class",
+  "meta": {
+    "title": "Knowledge and MCP contracts",
+    "output": "docs/diagrams/html/knowledge-contracts.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "types": [
+    {
+      "id": "tools",
+      "label": "KnowledgeTools",
+      "kind": "class",
+      "row": 0,
+      "col": 0,
+      "sublabel": "Registers read-only MCP tools",
+      "methods": [
+        {
+          "name": "AddKnowledgeTools",
+          "visibility": "public"
+        }
+      ]
+    },
+    {
+      "id": "contract",
+      "label": "ContractTool<TInput, TOutput>",
+      "kind": "class",
+      "row": 0,
+      "col": 1,
+      "sublabel": "Schema-bound MCP tool"
+    },
+    {
+      "id": "search",
+      "label": "SearchKnowledgeBaseOutput",
+      "kind": "record",
+      "row": 0,
+      "col": 2,
+      "sublabel": "Results and index version"
+    },
+    {
+      "id": "processor",
+      "label": "DocumentProcessor",
+      "kind": "class",
+      "row": 1,
+      "col": 0,
+      "sublabel": "Screens, chunks, embeds, indexes",
+      "methods": [
+        {
+          "name": "IngestDocumentsAsync",
+          "visibility": "public"
+        }
+      ]
+    },
+    {
+      "id": "chunker",
+      "label": "IDocumentChunker",
+      "kind": "interface",
+      "row": 1,
+      "col": 1,
+      "sublabel": "Turns text into zero or more chunks",
+      "methods": [
+        {
+          "name": "Chunk",
+          "visibility": "public"
+        }
+      ]
+    },
+    {
+      "id": "hit",
+      "label": "ChunkHit",
+      "kind": "record",
+      "row": 1,
+      "col": 2,
+      "sublabel": "Text, metadata, citation ID"
+    },
+    {
+      "id": "retrieval",
+      "label": "IRetrievalService",
+      "kind": "interface",
+      "row": 2,
+      "col": 0,
+      "sublabel": "Classic RAG retrieval facade",
+      "methods": [
+        {
+          "name": "SearchAsync",
+          "visibility": "public"
+        }
+      ]
+    },
+    {
+      "id": "backend",
+      "label": "IRetrievalBackend",
+      "kind": "interface",
+      "row": 2,
+      "col": 1,
+      "sublabel": "Scoped retrieval query and result page",
+      "methods": [
+        {
+          "name": "RetrieveAsync",
+          "visibility": "public"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "tools-contract",
+      "from": "tools",
+      "to": "contract",
+      "label": "Registers",
+      "kind": "dependency"
+    },
+    {
+      "id": "contract-search",
+      "from": "contract",
+      "to": "search",
+      "label": "Returns",
+      "kind": "dependency"
+    },
+    {
+      "id": "search-hit",
+      "from": "search",
+      "to": "hit",
+      "label": "Contains",
+      "kind": "composition"
+    },
+    {
+      "id": "processor-chunker",
+      "from": "processor",
+      "to": "chunker",
+      "label": "Uses",
+      "kind": "dependency"
+    },
+    {
+      "id": "retrieval-backend",
+      "from": "retrieval",
+      "to": "backend",
+      "label": "Implemented alongside",
+      "kind": "association"
+    }
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Local conversation state and search index",
+    "output": "docs/diagrams/html/data-model.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 65,
+    "gapY": 45
+  },
+  "entities": [
+    {
+      "id": "agent_thread",
+      "label": "agent_thread",
+      "tag": "Agent database",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "thread_id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "owner",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "checkpoints",
+      "label": "checkpoints",
+      "tag": "LangGraph",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "thread_id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "checkpoint_ns",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "checkpoint_id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "parent_checkpoint_id",
+          "type": "text"
+        },
+        {
+          "name": "checkpoint",
+          "type": "jsonb"
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb"
+        }
+      ]
+    },
+    {
+      "id": "checkpoint_writes",
+      "label": "checkpoint_writes",
+      "tag": "LangGraph",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "thread_id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "checkpoint_ns",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "checkpoint_id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "task_id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "idx",
+          "type": "integer",
+          "key": "pk"
+        },
+        {
+          "name": "channel",
+          "type": "text"
+        },
+        {
+          "name": "blob",
+          "type": "bytea"
+        }
+      ]
+    },
+    {
+      "id": "agent_run_trace",
+      "label": "agent_run_trace",
+      "tag": "Agent database",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "run_id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "thread_id",
+          "type": "uuid",
+          "key": "fk",
+          "references": "agent_thread.thread_id"
+        },
+        {
+          "name": "trace_id",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "chunk",
+      "label": "chunk",
+      "tag": "Knowledge database",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "chunk_id",
+          "type": "text",
+          "key": "pk"
+        },
+        {
+          "name": "source_id",
+          "type": "text"
+        },
+        {
+          "name": "content",
+          "type": "text"
+        },
+        {
+          "name": "acl_groups",
+          "type": "text[]"
+        },
+        {
+          "name": "embedding",
+          "type": "halfvec"
+        },
+        {
+          "name": "search_terms",
+          "type": "tsvector"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "agent_run_trace-agent_thread",
+      "from": "agent_run_trace",
+      "to": "agent_thread",
+      "label": "Owned by",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "checkpoints-agent_thread",
+      "from": "checkpoints",
+      "to": "agent_thread",
+      "label": "Logical thread ID",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "checkpoint_writes-checkpoints",
+      "from": "checkpoint_writes",
+      "to": "checkpoints",
+      "label": "Logical checkpoint",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    }
+  ]
+}

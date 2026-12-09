@@ -8,6 +8,13 @@ classification: public
 
 The Azure AI Search index schema is defined programmatically using the `Azure.Search.Documents` SDK's `FieldBuilder` and attribute-based mapping. The index is created or updated at the start of each reindex operation.
 
+[![Knowledge ingestion, retrieval interfaces, and MCP contracts](../diagrams/svg/knowledge-contracts.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/knowledge-contracts.html)
+
+The local store is PostgreSQL with pgvector. MCP read tools use the scoped
+retrieval backend and return typed Contracts records. The Azure AI Search
+configuration below describes the Azure target and the origin of the classic
+baseline.
+
 ## Index Configuration
 
 | Setting | Value |
