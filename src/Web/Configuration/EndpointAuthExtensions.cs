@@ -1,3 +1,4 @@
+using Microsoft.Identity.Web;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,9 +12,10 @@ public static class EndpointAuthExtensions
         var mode = configuration.GetValue("Security:AuthMode", "ApiKey");
         if (!string.Equals(mode, "ApiKey", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(mode, "Bearer", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(mode, "Oidc", StringComparison.OrdinalIgnoreCase))
+            !string.Equals(mode, "Oidc", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(mode, "Entra", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("Security:AuthMode must be 'ApiKey', 'Bearer', or 'Oidc'.");
+            throw new InvalidOperationException("Security:AuthMode must be 'ApiKey', 'Bearer', 'Oidc', or 'Entra'.");
         }
 
         var options = new EndpointAuthOptions(
@@ -23,7 +25,7 @@ public static class EndpointAuthExtensions
             AdminRoles: configuration.GetSection("Security:Jwt:AdminRoles").Get<string[]>() ?? ["RAGNavigator.Admin"],
             ClientSecret: configuration["Security:Oidc:ClientSecret"]);
 
-        if (options.UseIdentity &&
+        if (options.UseIdentity && !options.UseEntra &&
             (string.IsNullOrWhiteSpace(options.Authority) || string.IsNullOrWhiteSpace(options.Audience)))
         {
             throw new InvalidOperationException(
@@ -36,7 +38,7 @@ public static class EndpointAuthExtensions
     public static IServiceCollection AddEndpointAuthentication(
         this IServiceCollection services,
         EndpointAuthOptions options,
-        IWebHostEnvironment environment)
+        IWebHostEnvironment environment, IConfiguration configuration)
     {
         if (!options.UseIdentity)
             return services;
@@ -79,6 +81,13 @@ public static class EndpointAuthExtensions
                     oidc.TokenValidationParameters.NameClaimType = "preferred_username";
                 });
         }
+        else if (options.UseEntra)
+        {
+            var entra = configuration.GetRequiredSection("AzureAd");
+            if (!Guid.TryParse(entra["TenantId"], out _) || !Guid.TryParse(entra["ClientId"], out _))
+                throw new InvalidOperationException("AzureAd:TenantId and AzureAd:ClientId must identify the target tenant and application.");
+            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddMicrosoftIdentityWebApi(entra);
+        }
         else
         {
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -95,7 +104,7 @@ public static class EndpointAuthExtensions
             auth.AddPolicy("chat-user", policy =>
             {
                 policy.RequireAuthenticatedUser();
-                if (options.UseOidc)
+                if (options.UseOidc || options.UseEntra)
                     policy.RequireRole(["Reader", "SecurityReader", "Admin"]);
             });
             auth.AddPolicy("reindex-admin", policy =>

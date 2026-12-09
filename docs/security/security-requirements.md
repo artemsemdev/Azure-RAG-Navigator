@@ -89,3 +89,13 @@ using Medium severity for hate, sexual, violence, and self-harm in prompts and
 completions. Local Ollama has no corresponding provider filter. Local controls
 include the Agent's output checks, the Blazor renderer, and the Web CSP.
 The Azure settings are validated as Terraform configuration.
+
+### Usage limits
+
+The gateway partitions limits by authenticated subject or by connection IP in
+offline mode. PostgreSQL-backed Agent reserves each run against the caller's
+UTC daily token budget and the service's UTC hourly estimated cost budget.
+`AGENT_MAX_TURNS`, `AGENT_DAILY_TOKENS`, and `AGENT_HOURLY_COST_USD` set
+the caps. When either budget is exhausted, new runs return 429 with Retry-After.
+Completed runs settle against recorded usage. Reservations without a recorded
+result remain charged for the current budget window.

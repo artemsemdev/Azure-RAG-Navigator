@@ -174,3 +174,9 @@ Web uses the internal service credential and signs the caller context, which
 Knowledge verifies before applying the Admin role check. The disposable eval
 and integration fixtures explicitly configure their compatibility key and
 run independently of browser sign-in.
+
+For the Entra target, set `Security__AuthMode=Entra` and configure the tenant,
+service application ID and instance in the `AzureAd` section. The adapter uses
+Microsoft.Identity.Web to validate API bearer identities. Target managed
+identity authentication between deployed workloads remains an infrastructure
+integration step.

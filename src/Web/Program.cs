@@ -34,7 +34,7 @@ var useAzure = builder.Configuration["Runtime:Profile"] switch
 };
 
 builder.Services.AddSourceLibraryClient(builder.Configuration);
-builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment);
+builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment, builder.Configuration);
 builder.AddServiceDefaults();
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<ChatOwner>();
@@ -59,7 +59,6 @@ if (useAzure)
 
 app.UseStaticFiles();
 app.UseRouting();
-app.UseRateLimiter();
 
 if (endpointAuth.UseIdentity)
 {
@@ -67,6 +66,8 @@ if (endpointAuth.UseIdentity)
     app.UseAuthorization();
 }
 
+app.UseRateLimiter();
+app.Use(RateLimitingExtensions.LimitChatStreams);
 app.UseAntiforgery();
 app.UseStaticFiles(new StaticFileOptions
 {
