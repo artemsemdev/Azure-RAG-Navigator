@@ -43,6 +43,22 @@ PostgreSQL with pgvector. Langfuse records traces and evaluation experiments
 when enabled. The [v2 architecture decision](docs/architecture/27-adr-005-polyglot-agentic-architecture.md)
 describes the service boundaries and the classic .NET baseline used for evaluation.
 
+### RAG Quality Workbench
+
+The chat shows per-node timings, answer citations, and a feedback form when
+Langfuse is enabled. A citation opens the exact indexed chunk in Source
+Explorer, where users can search by document title or file name and filter by
+document type.
+
+For local diagnosis, run `Features__Inspect=true aspire run` in Development
+and open **Inspect answer**. The drawer shows retrieval scores, grading,
+citations, verification, and the final user prompt sent for generation.
+The system prompt stays server-side.
+
+**Evaluations** reads recent Langfuse experiments with Baseline and Agentic
+metrics and per-example results. The [evaluation guide](evals/README.md)
+covers the local commands, the datasets, and the reports produced by CI.
+
 ## Key Design Decisions
 
 | Decision | Rationale | ADR |

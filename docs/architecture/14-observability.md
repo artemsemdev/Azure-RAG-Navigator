@@ -1,5 +1,11 @@
 # Observability
 
+Blazor streams node timings through the Web BFF. Development Inspect exposes
+retrieval, relevance grading, citations, and verification only when both the
+Web feature and Agent debug configuration are enabled. Operators can follow
+the run to Aspire or Langfuse when those links are configured.
+
+
 ## Current Implementation
 
 ### Structured Logging
