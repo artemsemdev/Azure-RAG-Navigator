@@ -3,7 +3,7 @@
   <PropertyGroup>
     <RootNamespace>RAGNavigator.Web</RootNamespace>
     <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled</ContainerBaseImage>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:11.0-azurelinux3.0-distroless</ContainerBaseImage>
     <ContainerRepository>ragnavigator-web</ContainerRepository>
     <ContainerUser>1654</ContainerUser>
     <ContainerImageFormat>OCI</ContainerImageFormat>

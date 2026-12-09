@@ -26,6 +26,7 @@
       }
     },
     "generationPrompt": { "description": "Development-only user message with the evidence sent to the final generation call. System instructions are excluded.", "type": "string", "maxLength": 16384 },
+    "gradedChunkIds": { "description": "Development-only IDs accepted by the final relevance grading pass.", "type": "array", "items": { "type": "string" }, "maxItems": 50 },
     "retrievedChunks": { "type": "array", "items": { "$ref": "chunk-hit.schema.json" }, "maxItems": 50 },
     "usage": { "$ref": "usage.schema.json" },
     "durationMs": { "type": "integer", "minimum": 0 },
