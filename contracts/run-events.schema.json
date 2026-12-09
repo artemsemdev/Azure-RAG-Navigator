@@ -41,7 +41,7 @@
       }
     },
     "nodeStarted": {
-      "description": "Debug streams only.",
+      "description": "Timing and progress metadata emitted in every agent stream.",
       "properties": {
         "type": { "const": "node.started" },
         "data": {
@@ -55,7 +55,7 @@
       }
     },
     "nodeCompleted": {
-      "description": "Debug streams only.",
+      "description": "Timing and progress metadata emitted in every agent stream.",
       "properties": {
         "type": { "const": "node.completed" },
         "data": {
@@ -71,7 +71,7 @@
       }
     },
     "retrievalResults": {
-      "description": "Emitted after each retrieval. Content is included only in debug streams.",
+      "description": "Emitted only in debug streams after retrieval and context packing.",
       "properties": {
         "type": { "const": "retrieval.results" },
         "data": {
