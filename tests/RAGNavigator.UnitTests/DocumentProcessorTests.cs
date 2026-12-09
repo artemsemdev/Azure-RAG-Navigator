@@ -55,11 +55,71 @@ public class DocumentProcessorTests : IDisposable
         Assert.Equal(1, summary.FilesFound);
         Assert.Equal(1, summary.FilesProcessed);
         Assert.Equal(0, summary.FilesFailed);
+        var provenance = Assert.Single(summary.Provenance);
+        Assert.EndsWith("/doc.md", provenance.SourcePath, StringComparison.Ordinal);
+        Assert.Equal(64, provenance.ContentHash.Length);
         await _indexService.Received(1).CreateOrUpdateIndexAsync(Arg.Any<CancellationToken>());
         await _indexService.Received(1).DeleteAllDocumentsAsync(Arg.Any<CancellationToken>());
         await _indexService.Received(1).UploadChunksAsync(
             Arg.Is<IReadOnlyList<DocumentChunk>>(c => c.Count == 1),
             Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("Visible<!-- hidden -->text", "Visibletext")]
+    [InlineData("Visible<!-- unfinished", "Visible")]
+    [InlineData("Visible<script>hidden</script>text", "Visibletext")]
+    [InlineData("Visible<b>text</b>", "Visibletext")]
+    [InlineData("Visible\u200B\u202Etext", "Visibletext")]
+    [InlineData("Visible\U000E0061\U000E007Ftext", "Visibletext")]
+    [InlineData("Visible\u034F\uFE0Ftext", "Visibletext")]
+    [InlineData("Contact fixture@example.invalid", "Contact [redacted]")]
+    [InlineData("Fixture number +1 202 555 0100", "Fixture number [redacted]")]
+    public async Task IngestionScreensTextBeforePassingItToTheChunker(string original, string expected)
+    {
+        await File.WriteAllTextAsync(Path.Join(_tempDir, "fixture.md"), original);
+        _chunker.Chunk(Arg.Any<string>(), "fixture.md", Arg.Any<string>()).Returns([]);
+
+        var summary = await _processor.IngestDocumentsAsync([_tempDir]);
+
+        Assert.Equal(0, summary.FilesFailed);
+        _chunker.Received(1).Chunk(expected, "fixture.md", Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task ADetectorVerdictStopsTheWholeDocumentBeforeEmbedding()
+    {
+        await File.WriteAllTextAsync(Path.Join(_tempDir, "fixture.md"), "Fixture source");
+        _chunker.Chunk(Arg.Any<string>(), "fixture.md", Arg.Any<string>())
+            .Returns([MakeChunk("fixture.md", "Example", "Fixture excerpt", 0)]);
+        var detector = Substitute.For<IPromptAttackDetector>();
+        detector.IsSuspicious("Fixture excerpt").Returns(true);
+        var processor = new DocumentProcessor(_chunker, _embeddingService, _indexService, _logger,
+            promptAttackDetector: detector);
+
+        var summary = await processor.IngestDocumentsAsync([_tempDir]);
+
+        Assert.Equal(0, summary.FilesFailed);
+        Assert.Equal(1, summary.FilesQuarantined);
+        Assert.Equal("heuristic_verdict", Assert.Single(summary.Quarantine).Reason);
+        Assert.Equal(0, summary.ChunksIndexed);
+        await _embeddingService.DidNotReceive().GenerateEmbeddingsAsync(
+            Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RejectedSourcesNeverReachTheChunker()
+    {
+        await File.WriteAllBytesAsync(Path.Join(_tempDir, "invalid.md"), [0xff, 0xfd]);
+        await File.WriteAllBytesAsync(Path.Join(_tempDir, "oversize.md"), new byte[2 * 1024 * 1024 + 1]);
+
+        var summary = await _processor.IngestDocumentsAsync([_tempDir]);
+
+        Assert.Equal(0, summary.FilesFailed);
+        Assert.Equal(2, summary.FilesQuarantined);
+        Assert.Equal(["invalid_utf8", "source_too_large"], summary.Quarantine.Select(item => item.Reason));
+        Assert.Equal(0, summary.FilesProcessed);
+        _chunker.DidNotReceive().Chunk(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>());
     }
 
     [Fact]

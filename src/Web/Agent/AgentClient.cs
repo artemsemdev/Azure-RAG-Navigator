@@ -1,13 +1,16 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.Extensions.Http.Resilience;
+using RAGNavigator.Contracts;
 
 namespace RAGNavigator.Web.Agent;
 
-internal sealed class AgentClient(HttpClient client, IConfiguration configuration)
+internal sealed class AgentClient(HttpClient client, IConfiguration configuration, CallerContextSigner signer)
 {
     public static void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddHttpContextAccessor();
+        services.AddSingleton<CallerContextSigner>();
 #pragma warning disable EXTEXP0001 // Replace the default pipeline so streaming POSTs have exactly one attempt.
         services.AddHttpClient<AgentClient>(client =>
             client.BaseAddress = new Uri(configuration["Agent:Endpoint"] ?? "https+http://agent"))
@@ -28,6 +31,8 @@ internal sealed class AgentClient(HttpClient client, IConfiguration configuratio
         using var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", configuration["Agent:BffToken"]);
         request.Headers.Add("X-Bff-Owner", owner);
+        if (signer.ForOwner(owner) is { } caller)
+            request.Headers.Add(SignedCallerContext.HeaderName, caller);
         if (cursor is not null)
             request.Headers.Add("Last-Event-ID", cursor);
         if (body is not null)

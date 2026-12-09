@@ -6,6 +6,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
+using RAGNavigator.Contracts;
 
 namespace RAGNavigator.Knowledge.Service.Mcp;
 
@@ -29,6 +30,22 @@ internal sealed class LocalMcpAuthentication(
         }
 
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, "local-mcp")], Scheme.Name);
+        if (Request.Headers.TryGetValue(SignedCallerContext.HeaderName, out var contexts))
+        {
+            if (contexts.Count != 1 || contexts[0] is not { } signed ||
+                configuration["Security:CallerContextPublicKey"] is not { Length: > 0 } publicKey)
+                return Task.FromResult(AuthenticateResult.Fail("Caller context is invalid."));
+
+            using var verifier = ECDsa.Create();
+            verifier.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKey), out _);
+            if (SignedCallerContext.Validate(verifier, signed, DateTimeOffset.UtcNow) is not { } caller)
+                return Task.FromResult(AuthenticateResult.Fail("Caller context is invalid."));
+
+            identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, caller.Subject));
+            identity.AddClaims(caller.Roles.Select(role => new Claim(ClaimTypes.Role, role)));
+            identity.AddClaims(caller.Groups.Select(group => new Claim("groups", group)));
+        }
+
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name);
         return Task.FromResult(AuthenticateResult.Success(ticket));
     }

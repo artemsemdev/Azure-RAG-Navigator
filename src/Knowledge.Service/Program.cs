@@ -23,6 +23,8 @@ public static partial class Program
             .WithMetrics(metrics => metrics.AddMeter(RagTelemetry.MeterName))
             .WithTracing(tracing => tracing.AddSource(RagTelemetry.ActivitySourceName, RagTelemetry.ModelSourceName));
         builder.Services.AddProblemDetails();
+        builder.Services.AddSingleton<RAGNavigator.Knowledge.Interfaces.IPromptAttackDetector, HeuristicPromptAttackDetector>();
+        builder.Services.AddSingleton<IPiiContentSanitizer, ContactPiiSanitizer>();
         builder.Services.AddKnowledgeTools();
         builder.Services.AddSingleton<PlaygroundSearch>();
         builder.Services.AddHttpContextAccessor();

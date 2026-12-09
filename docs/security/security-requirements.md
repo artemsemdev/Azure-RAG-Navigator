@@ -107,3 +107,20 @@ UTC daily token budget and the service's UTC hourly estimated cost budget.
 the caps. When either budget is exhausted, new runs return 429 with Retry-After.
 Completed runs settle against recorded usage. Reservations without a recorded
 result remain charged for the current budget window.
+
+### Ingestion preprocessing
+
+Both indexes screen documents before chunking or generating context. Ingestion reads
+bounded UTF-8 Markdown and plain-text files from the configured corpus folders. Files
+above 2 MiB, invalid UTF-8, and linked inputs are excluded. The processor strips HTML
+comments, executable HTML blocks, HTML tags, and invisible Unicode formatting characters.
+It redacts email addresses and recognizable international telephone numbers, and uses a heuristic scanner in the local and offline profiles.
+Documents flagged by the scanner are excluded before generating context or embeddings.
+Audit events record the reason, source name, and SHA-256
+when available. The completed ingestion job shows the quarantine count and a bounded list of reasons.
+Re-indexing removes a rejected document's previously indexed chunks.
+
+Completed jobs also record a relative source path, SHA-256, ingestion time,
+and the latest Git commit and author for tracked sources when Git is available.
+The target Prompt Shields and PII services are adapter candidates. Local
+screening and redaction run without network dependencies.
