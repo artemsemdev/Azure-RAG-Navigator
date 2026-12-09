@@ -1,4 +1,5 @@
 import ipaddress
+import logging
 import re
 from secrets import compare_digest
 from typing import Annotated
@@ -8,6 +9,7 @@ from fastapi import APIRouter, FastAPI, Header, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from langchain_core.messages import AIMessage, HumanMessage
+from psycopg import Error as DatabaseError
 from pydantic import BaseModel, Field
 
 from rag_agent.api.contracts import (
@@ -16,16 +18,19 @@ from rag_agent.api.contracts import (
     Code,
     Message,
     Role,
+    Route,
     RunRequest,
     RunResult,
     Thread,
 )
 from rag_agent.api.feedback import Feedback, FeedbackRequest
 from rag_agent.api.runs import Run, RunFailure, execute, graph_config
+from rag_agent.api.threads import ThreadStore
 from rag_agent.nodes.pack import pack_chunks
 from rag_agent.settings import Settings
 
 router = APIRouter(prefix="/v1")
+_LOG = logging.getLogger("rag_agent.quotas")
 
 
 def _loopback(host: str | None) -> bool:
@@ -158,7 +163,41 @@ async def _begin(
 
     async def work(run: Run) -> None:
         tracing = request.app.state.tracing
-        await execute(run, graph, settings, tracing, store if tracing is not None else None)
+        threads: ThreadStore = request.app.state.threads
+
+        async def reserve() -> bool:
+            snapshot = await graph.aget_state(graph_config(thread_id))
+            turns = sum(
+                isinstance(message, HumanMessage) for message in snapshot.values.get("messages", [])
+            )
+            if turns >= settings.agent_max_turns:
+                raise RunFailure(
+                    429, Code.rate_limited, "Start a new thread to continue the conversation."
+                )
+            return await threads.reserve_usage(
+                owner,
+                run.id,
+                settings.agent_token_budget,
+                round(settings.agent_cost_budget_usd * 1_000_000),
+                settings.agent_daily_tokens,
+                round(settings.agent_hourly_cost_usd * 1_000_000),
+            )
+
+        await execute(
+            run, graph, settings, tracing, store if tracing is not None else None, reserve
+        )
+        if run.result is not None:
+            usage = run.result.usage
+            cost = usage.estimated_cost_usd
+            if run.request.route is not Route.baseline or settings.ragnav_mode == "offline":
+                cost = cost or 0
+            if cost is not None:
+                try:
+                    await threads.settle_usage(
+                        run.id, usage.input_tokens + usage.output_tokens, round(cost * 1_000_000)
+                    )
+                except DatabaseError:
+                    _LOG.warning("Could not settle usage; the reservation remains charged")
 
     return request.app.state.runs.begin(owner, thread_id, body, work, after)
 
@@ -182,6 +221,9 @@ async def stream_run(
     last_event_id: Annotated[int | None, Header(ge=0)] = None,
 ) -> StreamingResponse:
     run = await _begin(request, thread_id, body, last_event_id)
+    await run.admission.wait()
+    if run.admission_failure is not None:
+        raise run.admission_failure
     return StreamingResponse(
         run.stream(-1 if last_event_id is None else last_event_id),
         media_type="text/event-stream",
@@ -213,6 +255,7 @@ async def _failure(_: Request, error: Exception) -> JSONResponse:
     return JSONResponse(
         error.problem().model_dump(mode="json", by_alias=True, exclude_none=True),
         status_code=error.status,
+        headers={"Retry-After": "60"} if error.status == 429 else None,
         media_type="application/problem+json",
     )
 
