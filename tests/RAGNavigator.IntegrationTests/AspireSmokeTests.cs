@@ -8,7 +8,6 @@ using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 using Json.Schema;
 using ModelContextProtocol.Client;
-using RAGNavigator.Application.Models;
 using RAGNavigator.Knowledge.Models;
 using RAGNavigator.SmokeFixtures;
 using Xunit;
@@ -19,7 +18,7 @@ namespace RAGNavigator.Tests;
 public class AspireSmokeTests
 {
     [Fact]
-    public async Task AppHost_WebServesHealthAndChatWithFakes()
+    public async Task AppHost_ServesHealthIngestionAndBaselineWithFakes()
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
@@ -45,16 +44,9 @@ public class AspireSmokeTests
         using var health = await client.GetAsync("/health", cancellationToken);
         Assert.Equal(HttpStatusCode.OK, health.StatusCode);
 
-        using var response = await client.PostAsJsonAsync("/api/chat",
-            new { question = "What is the SLA?" }, cancellationToken);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var chat = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
-        Assert.NotNull(chat);
-        Assert.Equal(SmokeHostingStartup.Answer, chat.Answer);
-        Assert.Equal("smoke-sla.md", Assert.Single(chat.Citations).FileName);
-
-        client.DefaultRequestHeaders.Add("X-Admin-Key", adminKey);
-        using var ingestion = await client.PostAsync("/api/admin/ingestions", null, cancellationToken);
+        using var knowledge = application.CreateHttpClient("knowledge-service");
+        knowledge.DefaultRequestHeaders.Add("X-Admin-Key", adminKey);
+        using var ingestion = await knowledge.PostAsync("/admin/ingestions", null, cancellationToken);
         Assert.Equal(HttpStatusCode.Accepted, ingestion.StatusCode);
         var location = ingestion.Headers.Location;
         Assert.NotNull(location);
@@ -63,17 +55,16 @@ public class AspireSmokeTests
         do
         {
             await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
-            job = await client.GetFromJsonAsync<IngestionJobStatus>(location, cancellationToken);
+            job = await knowledge.GetFromJsonAsync<IngestionJobStatus>(location, cancellationToken);
         }
         while (job?.State is "queued" or "running");
 
         Assert.NotNull(job);
         Assert.Equal("completed", job.State);
         Assert.True(job.Summary?.ChunksIndexed > 0);
-        var documents = await client.GetFromJsonAsync<SourceDocument[]>("/api/index/documents", cancellationToken);
+        var documents = await knowledge.GetFromJsonAsync<SourceDocument[]>("/documents", cancellationToken);
         Assert.NotNull(documents);
         Assert.Contains(documents, document => document.FileName == "06-query-sequence.md");
-        using var knowledge = application.CreateHttpClient("knowledge-service");
         using var denied = await knowledge.PostAsJsonAsync("/mcp", new { }, cancellationToken);
         Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
         Assert.Equal("Bearer", Assert.Single(denied.Headers.WwwAuthenticate).Scheme);

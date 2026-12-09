@@ -18,16 +18,13 @@ public class LocalRuntimeTests
         using var home = await client.GetAsync("/");
         using var health = await client.GetAsync("/health");
         using var alive = await client.GetAsync("/alive");
-        using var chat = await client.PostAsJsonAsync("/api/chat", new { question = "Hello" });
-        using var documents = await client.GetAsync("/api/index/documents");
-        using var reindex = await client.PostAsync("/api/admin/ingestions", null);
+        using var chat = await client.GetAsync("/api/threads");
 
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
         Assert.Equal(HttpStatusCode.OK, health.StatusCode);
         Assert.Equal(HttpStatusCode.OK, alive.StatusCode);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, chat.StatusCode);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, documents.StatusCode);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, reindex.StatusCode);
+        Assert.Contains("Your question", await home.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -40,9 +37,10 @@ public class LocalRuntimeTests
         Assert.NotNull(document);
         Assert.StartsWith("3.1.", document.RootElement.GetProperty("openapi").GetString());
         var paths = document.RootElement.GetProperty("paths");
-        Assert.True(paths.GetProperty("/api/chat").TryGetProperty("post", out _));
-        Assert.True(paths.GetProperty("/api/admin/ingestions").TryGetProperty("post", out _));
-        Assert.True(paths.GetProperty("/api/index/documents").TryGetProperty("get", out _));
+        Assert.True(paths.GetProperty("/api/threads").TryGetProperty("post", out _));
+        Assert.True(paths.GetProperty("/api/threads/{id}/messages/stream").TryGetProperty("post", out _));
+        Assert.True(paths.GetProperty("/api/sources").TryGetProperty("get", out _));
+        Assert.True(paths.GetProperty("/api/evaluations").TryGetProperty("get", out _));
     }
 
     [Fact]

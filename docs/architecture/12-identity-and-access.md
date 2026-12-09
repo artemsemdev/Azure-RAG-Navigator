@@ -4,17 +4,18 @@
 
 RAG Navigator supports two authentication modes for accessing Azure services, designed to be flexible for local development while being production-ready with managed identity.
 
-Endpoint access is intentionally separate from Azure service access:
+Endpoint access is separate from Azure service access.
 
-| Endpoint | Current Auth | Production Direction |
-|----------|--------------|----------------------|
-| `POST /api/chat` | Optional `X-Chat-Key`, or JWT bearer tokens when `Security:AuthMode=Bearer` | Entra ID bearer tokens with user/group claims |
-| `POST /api/index/reindex` | `X-Admin-Key` in API-key mode, or JWT bearer token with configured admin role in bearer mode | Entra ID admin role or managed operations job |
-| Read-only pages / document list | Anonymous demo access | Entra ID or network-restricted internal app |
+| Endpoint | Current authentication |
+|----------|------------------------|
+| Web chat and sources | Protected loopback browser session or a bearer identity |
+| Web evaluations | Loopback access by default; authenticated identity when bearer authentication is enabled |
+| Knowledge ingestion and operator document routes | `X-Admin-Key` verified by Knowledge |
+| Knowledge MCP and library | Internal MCP bearer token in the local connected profile; loopback in offline mode |
 
-Set `Security:RequireChatApiKey=true` / `REQUIRE_CHAT_API_KEY=true` to make `/api/chat` fail closed if the chat API key is not configured.
-
-Set `Security:AuthMode=Bearer` / `AUTH_MODE=Bearer` with `Security:Jwt:Authority` and `Security:Jwt:Audience` to enable Entra-compatible bearer authentication. The reindex endpoint additionally requires one of `Security:Jwt:AdminRoles` (default: `RAGNavigator.Admin`).
+Set `Security:AuthMode=Bearer` or `AUTH_MODE=Bearer` with `Security:Jwt:Authority`
+and `Security:Jwt:Audience` for Web bearer authentication. Aspire supplies a
+separate internal token so Agent can trust the Web BFF's caller identity.
 
 ### Local Development: API Keys
 

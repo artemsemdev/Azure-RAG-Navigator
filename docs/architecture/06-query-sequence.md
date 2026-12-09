@@ -1,5 +1,7 @@
 # RAG Query Pipeline Sequence
 
+> v1 architecture before the Blazor cutover. The [v2 ADR](27-adr-005-polyglot-agentic-architecture.md) describes the current separation between Web, Agent, and Knowledge.
+
 ## Overview
 
 The RAG query pipeline takes a question from the Web UI, embeds it for hybrid retrieval, then builds a prompt from the retrieved chunks. The baseline uses that prompt to generate an answer with citations or returns an insufficient-context response when retrieval finds no usable context. The sequence diagrams below show the original Azure target flow. Local retrieval now runs in PostgreSQL with pgvector.

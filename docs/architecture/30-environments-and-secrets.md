@@ -83,7 +83,7 @@ These assignments are asserted by `terraform test` with mocked providers (#80, #
 
 ### Retired at cutover (v1 only)
 
-`AZURE_OPENAI_API_KEY`, `AZURE_SEARCH_API_KEY`, `ADMIN_API_KEY` and `CHAT_API_KEY` are read only by the v1 application. They are removed from configuration and code at cutover (#67).
+`AZURE_OPENAI_API_KEY`, `AZURE_SEARCH_API_KEY`, `ADMIN_API_KEY` and `CHAT_API_KEY` are read only by the v1 application. The Blazor Web host uses a protected browser session or bearer authentication. Knowledge handles operator credentials for ingestion.
 
 ## Local Developer Setup
 

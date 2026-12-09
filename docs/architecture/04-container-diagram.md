@@ -1,5 +1,7 @@
 # Container Diagram
 
+> v1 architecture before the Blazor cutover. The [v2 ADR](27-adr-005-polyglot-agentic-architecture.md) describes the current separation between Web, Agent, and Knowledge.
+
 ## Overview
 
 RAG Navigator is deployed as a single ASP.NET Core application (modular monolith) that communicates with two external Azure services. This diagram shows the container-level architecture — the deployable units and their interactions.

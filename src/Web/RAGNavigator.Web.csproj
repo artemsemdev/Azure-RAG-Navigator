@@ -18,7 +18,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Application\RAGNavigator.Application.csproj" />
-    <ProjectReference Include="..\Infrastructure\RAGNavigator.Infrastructure.csproj" />
     <ProjectReference Include="../RAGNavigator.ServiceDefaults/RAGNavigator.ServiceDefaults.csproj" />
   </ItemGroup>
 

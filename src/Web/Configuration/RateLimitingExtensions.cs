@@ -19,16 +19,6 @@ public static class RateLimitingExtensions
                         QueueLimit = 0
                     }));
 
-            options.AddPolicy("reindex", context =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    factory: _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 3,
-                        Window = TimeSpan.FromHours(1),
-                        QueueLimit = 0
-                    }));
-
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         });
 
