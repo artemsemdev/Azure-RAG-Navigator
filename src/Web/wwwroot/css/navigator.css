@@ -101,3 +101,14 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .agent-timeline ol { list-style: none; padding: 0; margin: .35rem 0 0; }
 .agent-timeline li { display: flex; justify-content: space-between; gap: .75rem; padding: .18rem 0; }
 .agent-timeline .skipped { font-style: italic; }
+.inspect-button, .inspect-drawer button { margin-top: .5rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--surface); color: var(--accent); padding: .3rem .6rem; font: inherit; cursor: pointer; }
+.inspect-drawer { position: fixed; inset: 0 0 0 auto; z-index: 4; width: min(100%, 38rem); padding: 1.2rem; background: var(--surface); border-left: 1px solid var(--line); box-shadow: -2rem 0 5rem #0005; overflow: auto; overflow-wrap: anywhere; }
+.inspect-drawer header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.inspect-drawer h2, .inspect-drawer h3 { margin: .25rem 0; }
+.inspect-drawer nav { display: flex; flex-wrap: wrap; gap: .35rem; padding-bottom: .65rem; border-bottom: 1px solid var(--line); }
+.inspect-drawer button[aria-pressed=true] { background: var(--accent-bg); font-weight: 700; }
+.inspect-drawer article { margin-top: .75rem; padding: .7rem; border: 1px solid var(--line); border-radius: .45rem; }
+.inspect-drawer article p { margin: .3rem 0; }
+.inspect-drawer pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 65vh; overflow: auto; padding: .75rem; background: var(--background); }
+.inspect-drawer dd { margin: 0 0 .45rem; }
+.inspect-drawer dt { color: var(--muted); font-weight: 600; }

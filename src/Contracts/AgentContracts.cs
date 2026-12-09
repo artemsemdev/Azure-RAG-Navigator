@@ -24,7 +24,7 @@ public sealed record RunResult(
     Guid RunId, Guid ThreadId, string Status, string Answer, IReadOnlyList<Citation> Citations, Usage Usage,
     string TraceId, string? Route = null, double? Groundedness = null, long? DurationMs = null,
     IReadOnlyList<ChunkHit>? RetrievedChunks = null, VerificationReport? Verification = null,
-    string? Disposition = null);
+    string? Disposition = null, string? GenerationPrompt = null, IReadOnlyList<string>? GradedChunkIds = null);
 
 public sealed record VerificationReport(
     bool Grounded, IReadOnlyList<string> UnsupportedClaims, int InvalidCitations, bool LowConfidence,

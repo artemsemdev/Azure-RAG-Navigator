@@ -40,6 +40,7 @@ class AgentState(TypedDict, total=False):
     invalid_citations: int
     verify_attempts: int
     verification: VerificationReport | None
+    include_debug: bool
     run_id: str
     token_budget: int
     cost_budget_usd: float

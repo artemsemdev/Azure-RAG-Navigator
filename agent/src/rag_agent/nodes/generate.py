@@ -4,7 +4,9 @@ from collections.abc import Awaitable, Callable
 from typing import Literal, cast
 
 from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import HumanMessage
 from langchain_core.prompts import ChatPromptTemplate
+from langgraph.config import get_stream_writer
 from pydantic import (
     BaseModel,
     Field,
@@ -147,6 +149,11 @@ def generate_node(
                 [claim.root for claim in feedback.unsupported_claims] if feedback else []
             ),
         )
+        if state.get("include_debug"):
+            human_prompt = "\n\n".join(
+                message.text for message in messages if isinstance(message, HumanMessage)
+            )
+            get_stream_writer()({"generation_prompt": human_prompt[:16384]})
         result = await ask(
             model, AnswerWithCitations, messages, config={"metadata": prompt.metadata or {}}
         )

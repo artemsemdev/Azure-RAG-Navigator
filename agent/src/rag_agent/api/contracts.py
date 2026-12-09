@@ -640,6 +640,22 @@ class RunResult(BaseModel):
         ),
     ] = None
     verification: Annotated[VerificationReport | None, Field(title="VerificationReport")] = None
+    generation_prompt: Annotated[
+        str | None,
+        Field(
+            alias="generationPrompt",
+            description="Development-only user message with the evidence sent to the final generation call. System instructions are excluded.",
+            max_length=16384,
+        ),
+    ] = None
+    graded_chunk_ids: Annotated[
+        list[str] | None,
+        Field(
+            alias="gradedChunkIds",
+            description="Development-only IDs accepted by the final relevance grading pass.",
+            max_length=50,
+        ),
+    ] = None
     retrieved_chunks: Annotated[
         list[ChunkHit] | None, Field(alias="retrievedChunks", max_length=50)
     ] = None

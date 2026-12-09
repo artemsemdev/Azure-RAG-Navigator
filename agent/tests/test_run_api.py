@@ -84,6 +84,13 @@ def test_sync_and_stream_share_the_contract_and_preserve_turns() -> None:
             and event["data"].get("packed")
         )
         assert isinstance(packed["data"], dict) and packed["data"]["contextTokens"] > 0
+        completed_run = events[-1]["data"]
+        assert isinstance(completed_run, dict)
+        prompt = completed_run["generationPrompt"]
+        assert completed_run["gradedChunkIds"] == ["c1"]
+        assert "What do I check before failover?" in prompt
+        assert "Check the replica's health." in prompt
+        assert "You answer engineering knowledge questions" not in prompt
         assert [event["seq"] for event in events] == list(range(len(events)))
 
         schema = json.loads((ROOT / "run-events.schema.json").read_text())
@@ -158,3 +165,5 @@ def test_normal_stream_emits_timeline_without_debug_payloads() -> None:
         completed_run = events[-1]["data"]
         assert isinstance(completed_run, dict)
         assert "retrievedChunks" not in completed_run
+        assert "generationPrompt" not in completed_run
+        assert "gradedChunkIds" not in completed_run

@@ -62,6 +62,10 @@
                             }
                         </ul>
                     }
+                    @if (message.Result is not null)
+                    {
+                        <button class="inspect-button" type="button" @onclick="() => Inspection = message">Inspect answer</button>
+                    }
                     @if (FeedbackEnabled && message.Role == "assistant" && message.RunId is not null && message.Html is not null)
                     {
                         <div class="feedback" aria-label="Rate this answer">
@@ -119,3 +123,8 @@
         </div>
     </section>
 </div>
+@if (Inspection is { Result: { } result } inspection)
+{
+    <InspectDrawer @key="result.RunId" Result="result" Retrieved="inspection.Retrieved.Values" Packed="inspection.Packed"
+                   Steps="inspection.Steps" Fingerprint="inspection.Fingerprint" Close="() => Inspection = null" />
+}
