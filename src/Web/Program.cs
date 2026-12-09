@@ -1,22 +1,28 @@
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Microsoft.OpenApi;
+using Microsoft.Extensions.FileProviders;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Observability;
 using RAGNavigator.ServiceDefaults;
 using RAGNavigator.Web.Agent;
+using RAGNavigator.Web.Components;
 using RAGNavigator.Web.Configuration;
+using RAGNavigator.Web.Documentation;
 using RAGNavigator.Web.Endpoints;
 using RAGNavigator.Web.Middleware;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.UseStaticWebAssets();
 
 builder.Configuration.AddMappedEnvironmentVariables();
 var endpointAuth = builder.Configuration.BindEndpointAuthOptions();
 
 builder.Services.AddRazorPages();
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddSingleton<DocumentationCatalog>();
 builder.Services.AddOpenApi(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
 builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
@@ -71,6 +77,14 @@ if (endpointAuth.UseBearer)
     app.UseAuthorization();
 }
 
+app.UseAntiforgery();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(Path.Combine(AppContext.BaseDirectory, "Diagrams")),
+    RequestPath = "/diagrams"
+});
+app.MapStaticAssets();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.MapDefaultEndpoints();
 app.MapRazorPages();
 app.MapOpenApi();

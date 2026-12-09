@@ -1,0 +1,15 @@
+@inherits LayoutComponentBase
+
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="app-header">
+    <a class="wordmark" href="/">RAG Navigator</a>
+    <nav aria-label="Main navigation">
+        <NavLink href="/" Match="NavLinkMatch.All">Chat</NavLink>
+        <NavLink href="Architecture">Architecture</NavLink>
+        <NavLink href="Decisions">Decisions</NavLink>
+        <NavLink href="Operations">Operations</NavLink>
+    </nav>
+</header>
+<main id="content" tabindex="-1">
+    @Body
+</main>

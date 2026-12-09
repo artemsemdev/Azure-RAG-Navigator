@@ -1,0 +1,47 @@
+@page "/Architecture"
+@page "/Decisions"
+@page "/Operations"
+@page "/Docs/{Document}"
+@inject RAGNavigator.Web.Documentation.DocumentationCatalog Catalog
+@inject NavigationManager Navigation
+
+<PageTitle>@Title · RAG Navigator</PageTitle>
+<article class="documentation">
+    <h1>@Title</h1>
+    @if (IsArchitecture)
+    {
+        <div class="diagram-list">
+            <Diagram Title="Local runtime" Name="local-runtime-v2" />
+            <Diagram Title="Azure target architecture" Name="target-architecture-v2" />
+        </div>
+    }
+    @if (Html is { } html)
+    {
+        @((MarkupString)html)
+    }
+    else
+    {
+        <p>This document is unavailable.</p>
+    }
+</article>
+
+@code {
+    [Parameter] public string? Document { get; set; }
+    private string Title { get; set; } = "Documentation";
+    private string? Html { get; set; }
+    private bool IsArchitecture { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var path = new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/');
+        (Title, var file) = path.ToUpperInvariant() switch
+        {
+            "/ARCHITECTURE" => ("Architecture", "27-adr-005-polyglot-agentic-architecture"),
+            "/DECISIONS" => ("Architecture decisions", "19-architecture-decisions"),
+            "/OPERATIONS" => ("Operations", "18-operations-runbook"),
+            _ => (Document?.Replace('-', ' ') ?? "Documentation", Document ?? "")
+        };
+        IsArchitecture = path.Equals("/Architecture", StringComparison.OrdinalIgnoreCase);
+        Html = Catalog.Render(file);
+    }
+}

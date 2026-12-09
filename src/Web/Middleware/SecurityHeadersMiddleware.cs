@@ -22,7 +22,10 @@ public sealed class SecurityHeadersMiddleware
         headers["X-Content-Type-Options"] = "nosniff";
 
         // Block clickjacking via iframes
-        headers["X-Frame-Options"] = "DENY";
+        var diagram = context.Request.Path.StartsWithSegments("/diagrams") &&
+            string.Equals(Path.GetExtension(context.Request.Path), ".html", StringComparison.OrdinalIgnoreCase);
+        if (!diagram)
+            headers["X-Frame-Options"] = "DENY";
 
         // Control referrer information leakage
         headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
@@ -32,8 +35,9 @@ public sealed class SecurityHeadersMiddleware
         {
             var scriptSource = context.Items.TryGetValue(ScalarOptions.NonceHttpContextItemKey, out var value)
                 && value is string nonce ? $"'self' 'nonce-{nonce}'" : "'self'";
-            headers["Content-Security-Policy"] =
-                $"default-src 'self'; script-src {scriptSource}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
+            headers["Content-Security-Policy"] = diagram
+                ? "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-ancestors 'self'; sandbox allow-scripts allow-downloads"
+                : $"default-src 'self'; script-src {scriptSource}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
             return Task.CompletedTask;
         });
 

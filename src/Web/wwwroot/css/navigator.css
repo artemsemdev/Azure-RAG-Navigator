@@ -1,0 +1,50 @@
+:root {
+    color-scheme: light dark;
+    --background: #f7f8f6;
+    --surface: #fff;
+    --ink: #17241f;
+    --muted: #4c6158;
+    --line: #cdd8d2;
+    --accent: #115c44;
+    --accent-bg: #def1e7;
+    --focus: #6942c2;
+    font: 16px/1.58 system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background: #111a16;
+        --surface: #1b2822;
+        --ink: #eef6f1;
+        --muted: #b7c8bf;
+        --line: #3d5247;
+        --accent: #a4e7c7;
+        --accent-bg: #223f32;
+        --focus: #dbc0ff;
+    }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); color: var(--ink); }
+a { color: var(--accent); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.skip-link { position: absolute; translate: 0 -160%; padding: .5rem 1rem; background: var(--surface); z-index: 3; }
+.skip-link:focus { translate: 0; }
+.app-header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 2rem;
+    padding: .8rem clamp(1rem, 5vw, 4rem); border-bottom: 1px solid var(--line); background: var(--surface);
+}
+.wordmark { font-weight: 750; color: var(--ink); text-decoration: none; }
+.app-header nav { display: flex; flex-wrap: wrap; gap: .25rem; }
+.app-header nav a { padding: .375rem .65rem; border-radius: .4rem; text-decoration: none; }
+.app-header nav .active { background: var(--accent-bg); font-weight: 650; }
+.documentation { max-width: 72rem; margin: auto; padding: 2rem clamp(1rem, 5vw, 4rem) 4rem; overflow-wrap: anywhere; }
+.documentation h1 { margin: 0 0 1.5rem; font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.035em; line-height: 1.12; }
+.documentation h2 { margin-top: 2rem; }
+.documentation img { display: block; max-width: 100%; height: auto; }
+.documentation table { display: block; overflow: auto; border-collapse: collapse; }
+.documentation :is(th, td) { border: 1px solid var(--line); padding: .45rem .7rem; text-align: left; }
+.documentation :is(pre, :not(pre) > code) { background: var(--surface); border-radius: .35rem; padding: .15em .35em; }
+.documentation pre { overflow: auto; padding: 1rem; border: 1px solid var(--line); }
+.diagram { border: 1px solid var(--line); background: var(--surface); border-radius: .75rem; padding: 1rem; margin-bottom: 1rem; }
+.diagram h2 { margin: 0 0 .65rem; font-size: 1.125rem; }
+.diagram iframe { width: 100%; height: clamp(24rem, 56vw, 39rem); border: 0; }
+.diagram summary { cursor: pointer; color: var(--accent); }
