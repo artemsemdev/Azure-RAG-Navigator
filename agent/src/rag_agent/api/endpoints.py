@@ -26,6 +26,7 @@ from rag_agent.api.contracts import (
 from rag_agent.api.feedback import Feedback, FeedbackRequest
 from rag_agent.api.runs import Run, RunFailure, execute, graph_config
 from rag_agent.api.threads import ThreadStore
+from rag_agent.caller_context import HEADER, caller_context, valid_context
 from rag_agent.nodes.pack import pack_chunks
 from rag_agent.settings import Settings
 
@@ -57,6 +58,13 @@ def _owner(request: Request) -> str:
         owner = request.headers.get("x-bff-owner", "")
         if re.fullmatch(r"[0-9a-f]{64}", owner) is None:
             raise RunFailure(401, Code.input_blocked, "The BFF caller identity is invalid.")
+        if settings.caller_context_public_key is not None:
+            signed = request.headers.get(HEADER)
+            if signed is None or not valid_context(
+                settings.caller_context_public_key, signed, owner
+            ):
+                raise RunFailure(401, Code.input_blocked, "The signed caller identity is invalid.")
+            request.state.signed_caller_context = signed
         return f"bff:{owner}"
     token = settings.agent_api_token
     if token is not None:
@@ -183,9 +191,13 @@ async def _begin(
                 round(settings.agent_hourly_cost_usd * 1_000_000),
             )
 
-        await execute(
-            run, graph, settings, tracing, store if tracing is not None else None, reserve
-        )
+        context_token = caller_context.set(getattr(request.state, "signed_caller_context", None))
+        try:
+            await execute(
+                run, graph, settings, tracing, store if tracing is not None else None, reserve
+            )
+        finally:
+            caller_context.reset(context_token)
         if run.result is not None:
             usage = run.result.usage
             cost = usage.estimated_cost_usd

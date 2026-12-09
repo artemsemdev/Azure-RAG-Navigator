@@ -13,14 +13,14 @@ internal static class PlaygroundEndpoints
         var routes = app.MapGroup("/api/playground").WithTags("Retrieval playground");
         var offline = string.Equals(app.Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
         var local = offline || app.Configuration["Runtime:Profile"] is null or "local";
-        if (!local && auth.UseBearer)
+        if (!local && auth.UseIdentity)
             routes.RequireAuthorization("reindex-admin");
         routes.AddEndpointFilter(async (invocation, next) =>
         {
             var context = invocation.HttpContext;
             var authorized = local
                 ? context.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address)
-                : auth.UseBearer;
+                : auth.UseIdentity;
             var validOrigin = !HttpMethods.IsPost(context.Request.Method) || AgentEndpoints.IsSameOrigin(context.Request);
             if (!authorized || !validOrigin)
                 return TypedResults.Problem(statusCode: 403);
@@ -40,7 +40,7 @@ internal static class PlaygroundEndpoints
                 : Results.StatusCode((int)response.StatusCode);
         });
         routes.MapPost("", (PlaygroundRequest request, HttpContext context, IHttpClientFactory clients,
-            AgentClient agent, ChatOwner owners) => Compare(request, context, clients, agent, owners, auth.UseBearer))
+            AgentClient agent, ChatOwner owners) => Compare(request, context, clients, agent, owners, auth.UseIdentity))
             .RequireRateLimiting("chat");
     }
 

@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.WebUtilities;
 using Polly.Timeout;
+using RAGNavigator.Contracts;
 using RAGNavigator.Web.Agent;
 using RAGNavigator.Web.Configuration;
 
@@ -19,11 +20,17 @@ internal static class SourceEndpoints
     internal static void MapSourceEndpoints(this WebApplication app, EndpointAuthOptions auth)
     {
         var routes = app.MapGroup("/api/sources").WithTags("Sources");
-        if (auth.UseBearer)
+        if (auth.UseIdentity)
             routes.RequireAuthorization("chat-user");
-        routes.AddEndpointFilter((context, next) =>
-            context.HttpContext.RequestServices.GetRequiredService<ChatOwner>().Get(context.HttpContext, auth.UseBearer) is not null
-                ? next(context) : ValueTask.FromResult<object?>(TypedResults.Unauthorized()));
+        routes.AddEndpointFilter((invocation, next) =>
+        {
+            var context = invocation.HttpContext;
+            var owner = context.RequestServices.GetRequiredService<ChatOwner>().Get(context, auth.UseIdentity);
+            if (owner is null)
+                return ValueTask.FromResult<object?>(TypedResults.Unauthorized());
+            context.Items[typeof(ChatOwner)] = owner;
+            return next(invocation);
+        });
         routes.MapGet("", (string? type, string? q, string? after, IHttpClientFactory clients, HttpContext context) =>
             Forward(QueryHelpers.AddQueryString("/library/documents", new Dictionary<string, string?>
             { ["type"] = type, ["q"] = q, ["after"] = after }), clients, context));
@@ -38,7 +45,11 @@ internal static class SourceEndpoints
         try
         {
             using var client = clients.CreateClient("source-library");
-            using var response = await client.GetAsync(target, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
+            using var request = new HttpRequestMessage(HttpMethod.Get, target);
+            if (context.Items[typeof(ChatOwner)] is string owner &&
+                context.RequestServices.GetRequiredService<CallerContextSigner>().ForOwner(owner) is { } caller)
+                request.Headers.Add(SignedCallerContext.HeaderName, caller);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
             context.Response.StatusCode = (int)response.StatusCode;
             context.Response.Headers.CacheControl = "no-store";
             if (response.IsSuccessStatusCode)
