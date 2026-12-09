@@ -29,7 +29,7 @@ class AgentState(TypedDict, total=False):
     rewritten_query: str
     filters: Filters
     retrieved_chunks: list[ChunkHit]
-    document_chunks_filtered: int
+    document_chunks_filtered: Annotated[int, add]
     graded_chunks: list[ChunkHit]
     answer: str
     citations: list[Citation]

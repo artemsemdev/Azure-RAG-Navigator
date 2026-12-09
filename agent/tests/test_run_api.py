@@ -167,3 +167,20 @@ def test_normal_stream_emits_timeline_without_debug_payloads() -> None:
         assert "retrievedChunks" not in completed_run
         assert "generationPrompt" not in completed_run
         assert "gradedChunkIds" not in completed_run
+
+
+def test_stream_quota_is_an_http_response_before_any_sse() -> None:
+    with (
+        patch("rag_agent.main.KnowledgeTools.connect", new=AsyncMock(return_value=Knowledge())),
+        patch("rag_agent.api.threads.ThreadStore.reserve_usage", new=AsyncMock(return_value=False)),
+        TestClient(_app(), client=("127.0.0.1", 5001)) as client,
+    ):
+        client.headers.update({"Authorization": "Bearer fixture-token"})
+        thread = client.post("/v1/threads").json()
+        response = client.post(
+            f"/v1/threads/{thread['threadId']}/runs/stream",
+            json={"question": "What do I check before failover?"},
+        )
+        assert response.status_code == 429
+        assert response.headers["retry-after"] == "60"
+        assert response.json()["code"] == "rate_limited"

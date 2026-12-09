@@ -26,3 +26,28 @@ def test_retrieved_material_only_appears_in_human_message() -> None:
 def test_managed_prompt_cannot_put_runtime_data_in_system_message() -> None:
     with pytest.raises(ValueError, match="system message"):
         _template("Fixture {evidence}", "{question} {feedback}")
+
+
+def test_document_verdict_removes_a_fixture_before_context() -> None:
+    from unittest.mock import patch
+
+    from rag_agent.api.contracts import ChunkHit
+    from rag_agent.input_security import screen_documents
+
+    fixture = {
+        "sourceId": "fixture",
+        "fileName": "fixture.md",
+        "sectionPath": [],
+        "docType": "runbook",
+        "score": 0.1,
+    }
+    allowed = ChunkHit.model_validate(
+        {**fixture, "chunkId": "a", "content": "Ordinary fixture text."}
+    )
+    flagged = ChunkHit.model_validate(
+        {**fixture, "chunkId": "b", "content": "Flagged fixture text."}
+    )
+    with patch("rag_agent.input_security.suspicious", side_effect=[False, True]):
+        visible, count = screen_documents([allowed, flagged])
+    assert visible == [allowed]
+    assert count == 1

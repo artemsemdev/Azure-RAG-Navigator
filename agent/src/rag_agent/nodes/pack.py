@@ -6,6 +6,7 @@ from typing import Protocol, runtime_checkable
 
 from rag_agent.api.contracts import ChunkHit, Expand, GetChunkInput, GetChunkOutput, Usage
 from rag_agent.graph.state import AgentState
+from rag_agent.input_security import screen_documents
 from rag_agent.nodes.structured import tally
 from rag_agent.prompts.answer import evidence
 
@@ -123,6 +124,7 @@ def pack_node(
                     if expanded.source_id == hit.source_id:
                         merged[expanded.chunk_id] = expanded.model_copy(update={"score": hit.score})
             chunks = list(merged.values())
+        chunks, rejected = screen_documents(chunks)
         packed, tokens, truncated = pack_chunks(
             chunks, state.get("question", ""), budget, per_source, compress
         )
@@ -135,6 +137,7 @@ def pack_node(
             usage = tally(state.get("usage"))
         return {
             "packed_chunks": packed,
+            "document_chunks_filtered": rejected,
             "context_tokens": tokens,
             "context_truncated": truncated,
             "usage": usage,

@@ -92,7 +92,7 @@ internal static partial class AgentEndpoints
             context.Response.Headers["X-Accel-Buffering"] = "no";
             var stream = await response.Content.ReadAsStreamAsync(context.RequestAborted);
             return TypedResults.ServerSentEvents(SseParser.Create(stream).EnumerateAsync(context.RequestAborted));
-        }).RequireRateLimiting("chat");
+        }).RequireRateLimiting("chat").WithMetadata(new RateLimitingExtensions.ChatStream());
     }
 
     internal static bool IsSameOrigin(HttpRequest request)
@@ -120,6 +120,8 @@ internal static partial class AgentEndpoints
         public async Task ExecuteAsync(HttpContext context)
         {
             context.Response.StatusCode = (int)Message.StatusCode;
+            if (Message.Headers.RetryAfter is { } retry)
+                context.Response.Headers.RetryAfter = retry.ToString();
             var mediaType = Message.Content.Headers.ContentType?.MediaType;
             if (mediaType is "application/json" or "application/problem+json")
             {

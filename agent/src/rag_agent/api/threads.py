@@ -53,6 +53,61 @@ class ThreadStore:
         self._threads: dict[UUID, tuple[str, Thread]] = {}
         self._traces: OrderedDict[UUID, tuple[str, str]] = OrderedDict()
 
+    async def reserve_usage(
+        self,
+        owner: str,
+        run_id: UUID,
+        tokens: int,
+        cost: int,
+        daily_limit: int,
+        hourly_limit: int,
+        *,
+        now: datetime | None = None,
+    ) -> bool:
+        if self._pool is None:
+            return True
+
+        timestamp = now or datetime.now(UTC)
+        async with self._pool.connection() as conn, conn.transaction():
+            # A common lock makes both budget checks and the reservation atomic across replicas.
+            await conn.execute("SELECT pg_advisory_xact_lock(621108948)")
+            await conn.execute(
+                "DELETE FROM agent_usage WHERE started_at < %s - interval '2 days'", (timestamp,)
+            )
+            result = await conn.execute(
+                """
+                SELECT coalesce(sum(tokens) FILTER (WHERE owner = %s), 0) AS daily_tokens,
+                       coalesce(sum(cost_micros) FILTER (
+                           WHERE started_at >= date_trunc('hour', %s, 'UTC')), 0) AS hourly_cost
+                FROM agent_usage
+                WHERE started_at >= date_trunc('day', %s, 'UTC')
+                """,
+                (owner, timestamp, timestamp),
+            )
+            usage = await result.fetchone()
+            assert usage is not None
+            if (
+                usage["daily_tokens"] + tokens > daily_limit
+                or usage["hourly_cost"] + cost > hourly_limit
+            ):
+                return False
+            await conn.execute(
+                """
+                INSERT INTO agent_usage (run_id, owner, started_at, tokens, cost_micros)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (run_id, owner, timestamp, tokens, cost),
+            )
+        return True
+
+    async def settle_usage(self, run_id: UUID, tokens: int, cost: int) -> None:
+        if self._pool is not None:
+            async with self._pool.connection() as conn:
+                await conn.execute(
+                    "UPDATE agent_usage SET tokens = %s, cost_micros = %s WHERE run_id = %s",
+                    (tokens, cost, run_id),
+                )
+
     async def create(self, owner: str) -> Thread:
         thread = Thread(thread_id=uuid4(), created_at=datetime.now(UTC), messages=[])
         if self._pool is None:
@@ -176,6 +231,18 @@ async def open_thread_store(
                             REFERENCES agent_thread(thread_id) ON DELETE CASCADE,
                         trace_id text NOT NULL
                     )
+                    """)
+                await conn.execute("""
+                    CREATE TABLE IF NOT EXISTS agent_usage (
+                        run_id uuid PRIMARY KEY,
+                        owner text NOT NULL,
+                        started_at timestamptz NOT NULL,
+                        tokens integer NOT NULL CHECK (tokens >= 0),
+                        cost_micros bigint NOT NULL CHECK (cost_micros >= 0)
+                    )
+                    """)
+                await conn.execute("""
+                    CREATE INDEX IF NOT EXISTS agent_usage_window ON agent_usage (started_at)
                     """)
                 await conn.execute("""
                     CREATE INDEX IF NOT EXISTS agent_thread_owner

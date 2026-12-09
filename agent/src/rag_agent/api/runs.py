@@ -67,6 +67,8 @@ class Run:
         self.trace_id = f"{span.trace_id:032x}" if span.is_valid else uuid4().hex
         self.events: list[str] = []
         self.ready = asyncio.Event()
+        self.admission = asyncio.Event()
+        self.admission_failure: RunFailure | None = None
         self.task: asyncio.Task[None] | None = None
         self.result: RunResult | None = None
         self.failure: RunFailure | None = None
@@ -93,12 +95,15 @@ class Run:
 
     def fail(self, failure: RunFailure) -> None:
         self.failure = failure
+        if not self.admission.is_set():
+            self.admission_failure = failure
         self.emit(
             "run.failed", failure.problem(self.trace_id).model_dump(mode="json", by_alias=True)
         )
 
     def complete(self) -> None:
         self.finished = True
+        self.admission.set()
         self.ready.set()
 
     async def stream(self, after: int) -> AsyncIterator[str]:
@@ -229,10 +234,16 @@ async def execute(
     settings: Settings,
     tracing: RunTracing | None = None,
     save_trace: Callable[[RunResult], Awaitable[None]] | None = None,
+    reserve_usage: Callable[[], Awaitable[bool]] | None = None,
 ) -> None:
     start = perf_counter()
     run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
     try:
+        if reserve_usage is not None and not await reserve_usage():
+            get_current_span().add_event("quota_exceeded", {"security.event": "quota_exceeded"})
+            _LOG.warning("quota_exceeded", extra={"security.event": "quota_exceeded"})
+            raise RunFailure(429, Code.rate_limited, "The usage budget has been reached.")
+        run.admission.set()
         observation = (
             tracing.observe(
                 run.trace_id, str(run.thread_id), run.owner, run.request.route or "auto"
@@ -345,12 +356,23 @@ async def _run_graph(
                 next_step += 1
             elif task_id in running:
                 step, task_start = running.pop(task_id)
+                result = payload.get("result")
+                summary = None
+                if isinstance(result, dict):
+                    if result.get("intent") == "suspected_injection":
+                        summary = "Question declined by the agent guard"
+                    elif (
+                        isinstance(rejected := result.get("document_chunks_filtered"), int)
+                        and rejected > 0
+                    ):
+                        summary = f"Document screen withheld {rejected} chunk(s)"
                 run.emit(
                     "node.completed",
                     {
                         "node": node,
                         "step": step,
                         "durationMs": int((perf_counter() - task_start) * 1000),
+                        **({"summary": summary} if summary is not None else {}),
                     },
                 )
         if not run.request.debug:
