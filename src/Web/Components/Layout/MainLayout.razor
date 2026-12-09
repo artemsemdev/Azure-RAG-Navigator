@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@inject IConfiguration Configuration
 
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="app-header">
@@ -11,6 +12,10 @@
         <NavLink href="Sources">Sources</NavLink>
         <NavLink href="Evaluations">Evaluations</NavLink>
         <NavLink href="Playground">Playground</NavLink>
+        @if (string.Equals(Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase))
+        {
+            <NavLink href="Security-Lab">Security Lab</NavLink>
+        }
     </nav>
 </header>
 <main id="content" tabindex="-1">
