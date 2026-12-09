@@ -88,6 +88,14 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         Assert.Empty(denied.Results);
         Assert.Equal(0, denied.CandidateCount);
 
+        var reader = services.GetRequiredService<IMcpKnowledgeReader>();
+        Assert.Null(await reader.FetchChunkAsync(new("restricted", "neighbors"), cancellationToken));
+        Assert.NotNull(await reader.FetchChunkAsync(new("restricted", "neighbors"), cancellationToken, ["operators"]));
+        Assert.DoesNotContain((await reader.ListDocumentsAsync([], 10, "", cancellationToken)).Documents,
+            document => document.SourceId == "restricted");
+        Assert.Contains((await reader.ListDocumentsAsync([], 10, "", cancellationToken, callerGroups: ["operators"])).Documents,
+            document => document.SourceId == "restricted");
+
         var source = await backend.RetrieveAsync(question with { SourceIds = ["unrelated"] }, cancellationToken);
         Assert.Equal("unrelated", Assert.Single(source.Results).Chunk.DocumentId);
         Assert.DoesNotContain(await index.GetIndexedDocumentsAsync(cancellationToken), item => item.DocumentId == "restricted");
@@ -291,7 +299,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             chunk.Embedding = Vector(0);
         await index.UploadChunksAsync(v2, token);
 
-        var result = await reader.FetchPublicChunkAsync(new(v2[0].ChunkId, "parent"), token);
+        var result = await reader.FetchChunkAsync(new(v2[0].ChunkId, "parent"), token);
         Assert.NotNull(result);
         var parent = Assert.Single(result.Expanded);
         Assert.Equal(v2[0].ParentId, parent.ChunkId);

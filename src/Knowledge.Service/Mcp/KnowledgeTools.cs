@@ -14,16 +14,17 @@ internal static class KnowledgeTools
 {
     public static void AddKnowledgeTools(this IServiceCollection services)
     {
+        services.AddHttpContextAccessor();
         services.AddMcpServer().WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless);
         services.AddSingleton<McpServerTool>(provider =>
             new ContractTool<SearchKnowledgeBaseInput, SearchKnowledgeBaseOutput>(provider, "search_knowledge_base", (input, token) =>
                 SearchAsync(input, provider, token)));
         services.AddSingleton<McpServerTool>(provider =>
             new ContractTool<GetChunkInput, GetChunkOutput>(provider, "get_chunk", (input, token) =>
-                provider.GetRequiredService<IMcpKnowledgeReader>().FetchPublicChunkAsync(input, token)));
+                provider.GetRequiredService<IMcpKnowledgeReader>().FetchChunkAsync(input, token, CallerGroups(provider))));
         services.AddSingleton<McpServerTool>(provider =>
             new ContractTool<ListDocumentsInput, ListDocumentsOutput>(provider, "list_documents", (input, token) =>
-                ListAsync(input, provider.GetRequiredService<IMcpKnowledgeReader>(), token)));
+                ListAsync(input, provider.GetRequiredService<IMcpKnowledgeReader>(), CallerGroups(provider), token)));
     }
 
     private static async Task<SearchKnowledgeBaseOutput?> SearchAsync(
@@ -55,6 +56,7 @@ internal static class KnowledgeTools
         var embedding = await embeddings.GenerateEmbeddingAsync(embeddingText, token);
         var page = await backend.RetrieveAsync(new RetrievalQuery(query, embedding, input.MetadataTop ?? input.Top ?? 8)
         {
+            CallerGroups = CallerGroups(services),
             DocTypes = RetrievalContractMapping.ExpandContractDocTypes(input.Filters?.DocTypes),
             SourceIds = input.Filters?.SourceIds ?? [],
             IncludeSuperseded = input.Filters?.IncludeSuperseded ?? false,
@@ -70,8 +72,21 @@ internal static class KnowledgeTools
         return new SearchKnowledgeBaseOutput(hits.ToArray(), indexVersion, page.CandidateCount);
     }
 
+    private static IReadOnlyList<string> CallerGroups(IServiceProvider services)
+    {
+        var principal = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
+        if (principal?.Identity?.IsAuthenticated != true ||
+            !(principal.IsInRole("Reader") || principal.IsInRole("SecurityReader") || principal.IsInRole("Admin")))
+            return [];
+
+        var privileged = principal.IsInRole("SecurityReader") || principal.IsInRole("Admin");
+        return privileged
+            ? ["@staff", .. principal.FindAll("groups").Select(claim => claim.Value).Where(value => value.StartsWith('/'))]
+            : ["@staff"];
+    }
+
     private static async Task<ListDocumentsOutput?> ListAsync(
-        ListDocumentsInput input, IMcpKnowledgeReader reader, CancellationToken cancellationToken)
+        ListDocumentsInput input, IMcpKnowledgeReader reader, IReadOnlyList<string> callerGroups, CancellationToken cancellationToken)
     {
         var after = string.Empty;
         if (input.Cursor is not null)
@@ -89,7 +104,7 @@ internal static class KnowledgeTools
                 return null;
         }
 
-        var page = await reader.ListPublicDocumentsAsync(RetrievalContractMapping.ExpandContractDocTypes(input.DocTypes), input.Limit ?? 50, after, cancellationToken);
+        var page = await reader.ListDocumentsAsync(RetrievalContractMapping.ExpandContractDocTypes(input.DocTypes), input.Limit ?? 50, after, cancellationToken, callerGroups: callerGroups);
         return page.NextCursor is { } next
             ? page with { NextCursor = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(next)) }
             : page;

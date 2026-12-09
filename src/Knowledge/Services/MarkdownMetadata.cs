@@ -7,12 +7,12 @@ namespace RAGNavigator.Knowledge.Services;
 
 internal sealed partial record MarkdownMetadata(
     string Body, string Title, string DocType, string Status, DateOnly? Date, string? Owner,
-    string? DocumentReference, string? SupersededBy, DateOnly? LastReviewed)
+    string? DocumentReference, string? SupersededBy, DateOnly? LastReviewed, IReadOnlyList<string> AclGroups)
 {
     internal static MarkdownMetadata Read(string content, string fileName, string fallbackTitle)
     {
         if (!content.StartsWith("---\n", StringComparison.Ordinal) && !content.StartsWith("---\r\n", StringComparison.Ordinal))
-            return Create(content, fileName, fallbackTitle, ReadLegacyFields(content));
+            return Create(content, fileName, fallbackTitle, ReadLegacyFields(content), []);
 
         var start = content.IndexOf('\n', StringComparison.Ordinal) + 1;
         var end = FrontmatterEnd().Match(content, start);
@@ -24,15 +24,16 @@ internal sealed partial record MarkdownMetadata(
             using var input = new StringReader(content[start..end.Index]);
             var yaml = new YamlStream();
             yaml.Load(input);
-            var fields = yaml.Documents.Count == 1 && yaml.Documents[0].RootNode is YamlMappingNode mapping
-                ? mapping.Children.Where(pair => pair.Key is YamlScalarNode && pair.Value is YamlScalarNode)
-                    .ToDictionary(pair => ((YamlScalarNode)pair.Key).Value ?? string.Empty,
-                        pair => ((YamlScalarNode)pair.Value).Value, StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            if (yaml.Documents.Count != 1 || yaml.Documents[0].RootNode is not YamlMappingNode mapping)
+                throw new FormatException("Markdown frontmatter must contain one mapping.");
+            var fields = mapping.Children.Where(pair => pair.Key is YamlScalarNode && pair.Value is YamlScalarNode)
+                .ToDictionary(pair => ((YamlScalarNode)pair.Key).Value ?? string.Empty,
+                    pair => ((YamlScalarNode)pair.Value).Value, StringComparer.OrdinalIgnoreCase);
+            var groups = ReadAccessGroups(mapping, fields);
             var body = content[(end.Index + end.Length)..];
             foreach (var (key, value) in ReadLegacyFields(body))
                 fields.TryAdd(key, value);
-            return Create(body, fileName, fallbackTitle, fields);
+            return Create(body, fileName, fallbackTitle, fields, groups);
         }
         catch (YamlException exception)
         {
@@ -41,7 +42,7 @@ internal sealed partial record MarkdownMetadata(
     }
 
     private static MarkdownMetadata Create(
-        string body, string fileName, string fallbackTitle, Dictionary<string, string?> fields)
+        string body, string fileName, string fallbackTitle, Dictionary<string, string?> fields, IReadOnlyList<string> groups)
     {
         var title = Value(fields, "title") ?? fallbackTitle;
         var type = (Value(fields, "docType") ?? Value(fields, "doc_type") ?? Value(fields, "type"))?.ToLowerInvariant();
@@ -60,7 +61,38 @@ internal sealed partial record MarkdownMetadata(
         var reviewed = ParseDate(Value(fields, "lastReviewed") ?? Value(fields, "last reviewed"));
         var successor = FindAdrReference(Value(fields, "supersededBy") ?? Value(fields, "superseded by"));
         var reference = FindAdrReference(title) ?? FindAdrReference(fileName);
-        return new MarkdownMetadata(body, title, type, status, date, Value(fields, "owner"), reference, successor, reviewed);
+        return new MarkdownMetadata(body, title, type, status, date, Value(fields, "owner"), reference, successor, reviewed, groups);
+    }
+
+    private static string[] ReadAccessGroups(YamlMappingNode mapping, Dictionary<string, string?> fields)
+    {
+        if (!fields.TryGetValue("classification", out var value))
+        {
+            if (mapping.Children.Keys.OfType<YamlScalarNode>().Any(key =>
+                string.Equals(key.Value, "classification", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(key.Value, "allowed_groups", StringComparison.OrdinalIgnoreCase)))
+                throw new FormatException("Documents with access metadata require a scalar classification.");
+            return [];
+        }
+
+        return value?.Trim().ToLowerInvariant() switch
+        {
+            "public" => [],
+            "internal" => ["@staff"],
+            "restricted" => ReadRestrictedGroups(mapping),
+            _ => throw new FormatException("Unknown document classification."),
+        };
+    }
+
+    private static string[] ReadRestrictedGroups(YamlMappingNode mapping)
+    {
+        if (!mapping.Children.TryGetValue(new YamlScalarNode("allowed_groups"), out var value)
+            || value is not YamlSequenceNode { Children.Count: > 0 and <= 32 } groups)
+            throw new FormatException("Restricted documents must specify allowed_groups.");
+        return groups.Children.Select(group => group is YamlScalarNode { Value: { Length: > 1 and <= 64 } path } && path.StartsWith('/')
+            ? path
+            : throw new FormatException("Allowed groups must use absolute identity-provider group paths."))
+            .Distinct(StringComparer.Ordinal).ToArray();
     }
 
     private static DateOnly? ParseDate(string? value) =>

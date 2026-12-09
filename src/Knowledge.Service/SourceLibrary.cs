@@ -24,7 +24,7 @@ internal static class SourceLibrary
             if (reader is null)
                 return TypedResults.StatusCode(503);
             var types = RetrievalContractMapping.ExpandContractDocTypes(type is null or "" ? [] : [type]);
-            return TypedResults.Ok(await reader.ListPublicDocumentsAsync(types, 40, after ?? "", token, q?.Trim()));
+            return TypedResults.Ok(await reader.ListDocumentsAsync(types, 40, after ?? "", token, q?.Trim()));
         });
         routes.MapGet("/documents/{id}/chunks", async Task<IResult> (string id, [FromServices] IDocumentChunkReader? reader, CancellationToken token) =>
         {
@@ -41,7 +41,7 @@ internal static class SourceLibrary
                 return TypedResults.BadRequest();
             if (reader is null)
                 return TypedResults.StatusCode(503);
-            var chunk = await reader.FetchPublicChunkAsync(new GetChunkInput(id), token);
+            var chunk = await reader.FetchChunkAsync(new GetChunkInput(id), token);
             return chunk is null ? TypedResults.NotFound() : TypedResults.Ok(chunk.Chunk);
         });
     }

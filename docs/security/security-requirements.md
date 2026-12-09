@@ -81,3 +81,17 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 
 - Each SR above maps to at least one threat, and each of the 36 threats maps to at least one SR.
 - The M6 security case (#79) adds an evidence column (test, screenshot or configuration) for every SR.
+
+### Retrieval disclosure
+
+MCP resolves access groups on the server from the authenticated principal.
+Tool arguments contain search filters and IDs only. PostgreSQL applies its
+ACL predicate before ranking and while fetching chunks, neighbors, or
+document listings. Anonymous and service-only calls see public records.
+
+Mark new sources with frontmatter. Use `classification: public` for explicitly
+public data, `classification: internal` for all signed-in app roles, and
+`classification: restricted` plus an `allowed_groups` YAML sequence of absolute
+group paths for a narrower audience. Access to restricted groups also requires
+the SecurityReader or Admin role. Legacy sources without access metadata retain
+their existing public visibility until corpus migration.
