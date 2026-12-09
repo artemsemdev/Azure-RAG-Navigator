@@ -1,0 +1,39 @@
+name: Release Image Smoke
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/release-smoke.yml'
+      - '.github/workflows/release.yml'
+      - 'agent/**'
+      - 'contracts/**'
+      - 'evals/datasets/golden.jsonl'
+      - 'sample-data/**'
+      - 'scripts/release/**'
+      - 'src/**'
+      - 'Directory.*'
+      - 'global.json'
+
+permissions:
+  contents: read
+
+jobs:
+  release-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Build release images
+        run: scripts/release/build-images.sh smoke
+
+      - name: Run three golden questions with read-only images
+        run: scripts/release/smoke-images.sh ragnavigator-web:smoke ragnavigator-agent:smoke ragnavigator-knowledge:smoke

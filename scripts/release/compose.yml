@@ -1,0 +1,45 @@
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ["/tmp:rw,noexec,nosuid,mode=1777"]
+
+services:
+  knowledge:
+    <<: *hardened
+    image: ${KNOWLEDGE_IMAGE:?set the Knowledge image}
+    environment:
+      RAGNAV_MODE: offline
+      ASPNETCORE_URLS: http://127.0.0.1:8081
+      SampleDataPath: /corpus
+    volumes:
+      - ../../sample-data:/corpus:ro
+
+  agent:
+    <<: *hardened
+    image: ${AGENT_IMAGE:?set the Agent image}
+    network_mode: service:knowledge
+    environment:
+      RAGNAV_MODE: offline
+      KNOWLEDGE_ENDPOINT: http://127.0.0.1:8081
+      AGENT_API_TOKEN: ${SMOKE_AGENT_TOKEN:?set the disposable token}
+
+  web:
+    <<: *hardened
+    image: ${WEB_IMAGE:?set the Web image}
+    network_mode: service:knowledge
+    environment:
+      RAGNAV_MODE: offline
+      ASPNETCORE_URLS: http://127.0.0.1:8080
+      HOME: /tmp
+      Agent__Endpoint: http://127.0.0.1:8000
+      Agent__BffToken: ${SMOKE_AGENT_TOKEN:?set the disposable token}
+
+  probe:
+    <<: *hardened
+    image: python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+    network_mode: service:knowledge
+    volumes:
+      - ./smoke.py:/smoke.py:ro
+      - ../../evals/datasets/golden.jsonl:/golden.jsonl:ro
+    command: [python, /smoke.py, /golden.jsonl]
