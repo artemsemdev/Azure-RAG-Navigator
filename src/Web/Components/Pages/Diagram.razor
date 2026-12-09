@@ -1,0 +1,22 @@
+@using RAGNavigator.Web.Documentation
+
+<section class="diagram" aria-label="@Title">
+    <h2>@Title</h2>
+    @if (DocumentationCatalog.HasDiagram(Name))
+    {
+        <iframe title="@Title" src="@($"/diagrams/{Name}.html")" sandbox="allow-scripts allow-downloads" loading="lazy"></iframe>
+        <details>
+            <summary>Show static diagram</summary>
+            <img src="@($"/diagrams/{Name}.png")" alt="@Title" loading="lazy" />
+        </details>
+    }
+    else
+    {
+        <img src="@($"/diagrams/{Name}.png")" alt="@Title" />
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+}

@@ -21,6 +21,8 @@ scripts/diagrams/render.sh system-context-v1   # one diagram only
 open docs/diagrams/html/system-context-v1.html # explore locally
 ```
 
+The Blazor Architecture page packages the local and target interactive diagrams when generated HTML is present at build time. Run `scripts/diagrams/render.sh local-runtime-v2 target-architecture-v2` before building or publishing Web to enable these views. A clean build serves the committed PNG previews.
+
 The first run installs the pinned Archify release into `.cache/archify` (see `scripts/diagrams/archify.lock`). The installer fetches the exact pinned commit and verifies it.
 
 ## Conventions
