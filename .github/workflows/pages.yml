@@ -41,7 +41,9 @@ jobs:
           key: archify-${{ hashFiles('scripts/diagrams/archify.lock') }}
 
       - name: Validate and render diagrams
-        run: scripts/diagrams/render.sh
+        run: |
+          scripts/diagrams/render.sh
+          scripts/diagrams/compare.sh
 
       - name: Build site
         run: node scripts/diagrams/build-site.mjs _site

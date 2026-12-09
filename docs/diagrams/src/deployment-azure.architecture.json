@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Azure Container Apps · Validated Target",
+    "output": "docs/diagrams/html/deployment-azure.html",
+    "quality_profile": "showcase",
+    "engineering_profile": "deployment-ownership"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Browser",
+      "sublabel": "Authorized user",
+      "tag": "User"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web and BFF",
+      "sublabel": "Public HTTPS ingress",
+      "tag": "App"
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent",
+      "sublabel": "Internal ingress",
+      "tag": "App"
+    },
+    {
+      "id": "knowledge",
+      "type": "backend",
+      "label": "Knowledge",
+      "sublabel": "Read-only internal MCP",
+      "tag": "App"
+    },
+    {
+      "id": "ingest",
+      "type": "backend",
+      "label": "Knowledge Ingest",
+      "sublabel": "Internal ingress · one replica",
+      "tag": "App"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL Flexible",
+      "sublabel": "Private network",
+      "tag": "Data"
+    },
+    {
+      "id": "search",
+      "type": "database",
+      "label": "Azure AI Search",
+      "sublabel": "Private endpoint",
+      "tag": "Data"
+    },
+    {
+      "id": "aoai",
+      "type": "cloud",
+      "label": "Azure OpenAI",
+      "sublabel": "Private endpoint",
+      "tag": "AI"
+    },
+    {
+      "id": "acr",
+      "type": "cloud",
+      "label": "Container Registry",
+      "sublabel": "Private image pulls",
+      "tag": "Platform"
+    },
+    {
+      "id": "vault",
+      "type": "security",
+      "label": "Key Vault",
+      "sublabel": "Private runtime secrets",
+      "tag": "Platform"
+    },
+    {
+      "id": "entra",
+      "type": "external",
+      "label": "Microsoft Entra ID",
+      "sublabel": "OIDC app roles",
+      "tag": "Identity"
+    }
+  ],
+  "connections": [
+    {
+      "to": "web",
+      "label": "HTTPS",
+      "from": "user"
+    },
+    {
+      "to": "agent",
+      "label": "Internal HTTP",
+      "from": "web"
+    },
+    {
+      "to": "knowledge",
+      "label": "MCP",
+      "from": "agent"
+    },
+    {
+      "to": "pg",
+      "label": "TLS SQL",
+      "from": "agent"
+    },
+    {
+      "to": "search",
+      "label": "Query",
+      "from": "knowledge"
+    },
+    {
+      "to": "search",
+      "label": "Index",
+      "from": "ingest"
+    },
+    {
+      "to": "aoai",
+      "label": "Embed",
+      "from": "ingest"
+    },
+    {
+      "to": "aoai",
+      "label": "Inference",
+      "from": "agent"
+    },
+    {
+      "to": "entra",
+      "label": "OIDC",
+      "from": "web"
+    },
+    {
+      "to": "acr",
+      "label": "Managed identity",
+      "from": "web"
+    },
+    {
+      "to": "vault",
+      "label": "Secret references",
+      "from": "web"
+    },
+    {
+      "from": "web",
+      "to": "ingest",
+      "label": "Admin reindex"
+    },
+    {
+      "from": "knowledge",
+      "to": "aoai",
+      "label": "Query embedding"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Azure Sweden Central",
+      "wraps": [
+        "web",
+        "agent",
+        "knowledge",
+        "ingest",
+        "pg",
+        "search",
+        "aoai",
+        "acr",
+        "vault"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Private data plane",
+      "wraps": [
+        "pg",
+        "search",
+        "aoai",
+        "acr",
+        "vault"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Internal workloads",
+      "wraps": [
+        "agent",
+        "knowledge",
+        "ingest"
+      ]
+    }
+  ]
+}

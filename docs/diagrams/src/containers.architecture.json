@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Navigator v2 · Local Containers",
+    "output": "docs/diagrams/html/containers.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "engineer",
+      "type": "external",
+      "label": "Browser",
+      "sublabel": "Ask and Inspect"
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "Web and BFF",
+      "sublabel": "Blazor · ASP.NET Core 11"
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent",
+      "sublabel": "Python · LangGraph"
+    },
+    {
+      "id": "knowledge",
+      "type": "backend",
+      "label": "Knowledge",
+      "sublabel": "Read-only MCP · ASP.NET Core"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "pgvector · index and threads"
+    },
+    {
+      "id": "ollama",
+      "type": "cloud",
+      "label": "Ollama",
+      "sublabel": "Chat and embeddings"
+    },
+    {
+      "id": "keycloak",
+      "type": "security",
+      "label": "Keycloak",
+      "sublabel": "Local OIDC and roles"
+    },
+    {
+      "id": "langfuse",
+      "type": "external",
+      "label": "Langfuse",
+      "sublabel": "Optional local trace sink"
+    }
+  ],
+  "connections": [
+    {
+      "to": "app",
+      "label": "HTTPS",
+      "from": "engineer",
+      "id": "engineer-app"
+    },
+    {
+      "to": "agent",
+      "label": "Run API · SSE",
+      "from": "app",
+      "id": "app-agent"
+    },
+    {
+      "to": "knowledge",
+      "label": "MCP over HTTP",
+      "from": "agent",
+      "id": "agent-knowledge"
+    },
+    {
+      "to": "postgres",
+      "label": "Index",
+      "from": "knowledge",
+      "id": "knowledge-postgres"
+    },
+    {
+      "to": "postgres",
+      "label": "Checkpoints",
+      "from": "agent",
+      "id": "agent-postgres"
+    },
+    {
+      "to": "ollama",
+      "label": "Generate",
+      "from": "agent",
+      "id": "agent-ollama"
+    },
+    {
+      "to": "ollama",
+      "label": "Embed",
+      "from": "knowledge",
+      "id": "knowledge-ollama"
+    },
+    {
+      "to": "keycloak",
+      "label": "OIDC",
+      "from": "app",
+      "id": "app-keycloak"
+    },
+    {
+      "to": "langfuse",
+      "label": "Spans",
+      "from": "agent",
+      "id": "agent-langfuse"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Local Aspire runtime",
+      "wraps": [
+        "app",
+        "agent",
+        "knowledge",
+        "postgres",
+        "keycloak"
+      ]
+    }
+  ]
+}
