@@ -1,29 +1,81 @@
 import asyncio
-from collections.abc import Awaitable, Callable, Mapping
+import hashlib
+import json
+import logging
+from collections.abc import Awaitable, Callable, Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import TypeVar
-from uuid import uuid4
 
 import httpx
-from langchain_core.messages import ToolMessage
-from langchain_core.tools import BaseTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.sessions import StreamableHttpConnection
+from mcp.types import CallToolResult, Tool
 from pydantic import BaseModel
 
 from rag_agent.api.contracts import (
     GetChunkInput,
     GetChunkOutput,
-    ListDocumentsInput,
-    ListDocumentsOutput,
     SearchKnowledgeBaseInput,
     SearchKnowledgeBaseOutput,
 )
+from rag_agent.graph.reliability import BudgetExceeded
 from rag_agent.settings import Settings
 from rag_agent.trace_context import knowledge_http_client
 
-REQUIRED_TOOLS = frozenset({"search_knowledge_base", "get_chunk", "list_documents"})
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]"})
 Output = TypeVar("Output", bound=BaseModel)
+
+
+READ_TOOLS = frozenset({"search_knowledge_base", "get_chunk"})
+CATALOG_SHA256 = "a3080cf93b497b6ce581e1c7b3eb5af2c1d08a5039a93bdd2a1c8a6493268b2d"
+_LOG = logging.getLogger("rag_agent.security")
+
+
+@dataclass
+class ToolBudget:
+    remaining: int
+
+
+_budget: ContextVar[ToolBudget | None] = ContextVar("knowledge_tool_budget", default=None)
+
+
+@contextmanager
+def tool_budget(limit: int) -> Iterator[None]:
+    # Child graph tasks share the same run-local counter.
+    token = _budget.set(ToolBudget(limit))
+    try:
+        yield
+    finally:
+        _budget.reset(token)
+
+
+def _require_integrity(tools: Sequence[Tool], next_cursor: str | None) -> None:
+    catalog = [
+        {
+            "name": tool.name,
+            "description": tool.description,
+            "inputSchema": tool.inputSchema,
+            "outputSchema": tool.outputSchema,
+        }
+        for tool in sorted(tools, key=lambda tool: tool.name)
+    ]
+    canonical = json.dumps(catalog, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    read_only = all(
+        tool.annotations is not None
+        and tool.annotations.readOnlyHint is True
+        and tool.annotations.destructiveHint is False
+        and tool.annotations.openWorldHint is False
+        for tool in tools
+    )
+    digest = hashlib.sha256(canonical.encode()).hexdigest()
+    if next_cursor or not read_only or digest != CATALOG_SHA256:
+        _LOG.error(
+            "Knowledge tool catalog failed validation",
+            extra={"security.event": "tool_integrity_failed"},
+        )
+        raise RuntimeError("Knowledge MCP catalog differs from the pinned contract.")
 
 
 def _transient(error: BaseException) -> bool:
@@ -48,13 +100,8 @@ async def _call[T](operation: Callable[[], Awaitable[T]], timeout: float) -> T:
 
 
 class KnowledgeTools:
-    def __init__(self, tools: Mapping[str, BaseTool], timeout: float = 10) -> None:
-        missing = REQUIRED_TOOLS.difference(tools)
-        if missing:
-            raise RuntimeError(
-                f"Knowledge MCP is missing required tools: {', '.join(sorted(missing))}"
-            )
-        self._tools = {name: tools[name] for name in REQUIRED_TOOLS}
+    def __init__(self, client: MultiServerMCPClient, timeout: float = 10) -> None:
+        self._client = client
         self._timeout = timeout
 
     @classmethod
@@ -85,33 +132,45 @@ class KnowledgeTools:
             "httpx_client_factory": knowledge_http_client,
         }
         client = MultiServerMCPClient({"knowledge": connection})
-        tools = await _call(lambda: client.get_tools(server_name="knowledge"), timeout)
-        return cls({tool.name: tool for tool in tools}, timeout)
+        knowledge = cls(client, timeout)
+        await _call(knowledge._discover, timeout)
+        return knowledge
+
+    async def _discover(self) -> None:
+        async with self._client.session("knowledge") as session:
+            discovered = await session.list_tools()
+            _require_integrity(discovered.tools, discovered.nextCursor)
 
     async def _invoke(self, name: str, request: BaseModel, output: type[Output]) -> Output:
-        async def invoke() -> object:
-            return await self._tools[name].ainvoke(
-                {
-                    "type": "tool_call",
-                    "id": uuid4().hex,
-                    "name": name,
-                    "args": request.model_dump(mode="json", by_alias=True, exclude_none=True),
-                }
-            )
+        if name not in READ_TOOLS:
+            _LOG.warning("Knowledge tool denied", extra={"security.event": "tool_denied"})
+            raise ValueError("This tool is unavailable to the agent.")
+
+        async def invoke() -> CallToolResult:
+            budget = _budget.get()
+            if budget is not None:
+                if budget.remaining <= 0:
+                    _LOG.warning(
+                        "Knowledge tool budget exhausted", extra={"security.event": "tool_denied"}
+                    )
+                    raise BudgetExceeded("Knowledge tool call budget exhausted.")
+                budget.remaining -= 1
+            async with self._client.session("knowledge") as session:
+                # The SDK caches the schemas from this verified catalog and validates
+                # structured results against them on the same connection.
+                discovered = await session.list_tools()
+                _require_integrity(discovered.tools, discovered.nextCursor)
+                arguments = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+                return await session.call_tool(name, arguments)
 
         response = await _call(invoke, self._timeout)
-        if not isinstance(response, ToolMessage) or response.status != "success":
+        if response.isError or response.structuredContent is None:
             raise RuntimeError(f"Knowledge MCP call failed: {name}")
-        artifact = response.artifact
-        if not isinstance(artifact, dict) or "structured_content" not in artifact:
-            raise RuntimeError(f"Knowledge MCP response is missing structured content: {name}")
-        return output.model_validate(artifact["structured_content"])
+        # Generated models also discard undeclared fields before data reaches the graph.
+        return output.model_validate(response.structuredContent)
 
     async def search(self, request: SearchKnowledgeBaseInput) -> SearchKnowledgeBaseOutput:
         return await self._invoke("search_knowledge_base", request, SearchKnowledgeBaseOutput)
 
     async def get_chunk(self, request: GetChunkInput) -> GetChunkOutput:
         return await self._invoke("get_chunk", request, GetChunkOutput)
-
-    async def list_documents(self, request: ListDocumentsInput) -> ListDocumentsOutput:
-        return await self._invoke("list_documents", request, ListDocumentsOutput)

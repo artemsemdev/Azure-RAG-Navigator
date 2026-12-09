@@ -31,6 +31,7 @@ from rag_agent.graph.reliability import BudgetExceeded, retryable
 from rag_agent.graph.state import AgentState
 from rag_agent.nodes.generate import INSUFFICIENT_CONTEXT
 from rag_agent.settings import Settings
+from rag_agent.tools.knowledge import tool_budget
 from rag_agent.trace_context import inject_trace_context, preserve_aspire_context
 from rag_agent.tracing import RunTracing
 
@@ -237,7 +238,11 @@ async def execute(
             if tracing is not None
             else nullcontext()
         )
-        with preserve_aspire_context(), observation as callback:
+        with (
+            preserve_aspire_context(),
+            observation as callback,
+            tool_budget(settings.agent_tool_call_budget),
+        ):
             async with asyncio.timeout(settings.agent_run_timeout_seconds):
                 if run.request.route is Route.baseline and settings.ragnav_mode != "offline":
                     result = await _baseline(run, settings)
