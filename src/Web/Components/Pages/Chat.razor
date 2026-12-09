@@ -58,7 +58,7 @@
                         <ul class="citation-list" aria-label="Sources">
                             @foreach (var citation in message.Citations)
                             {
-                                <li title="@citation.Quote">[@citation.Marker] @(citation.Title ?? citation.FileName)</li>
+                                <li><a href="@($"/Sources/{citation.SourceId}?chunk={citation.ChunkId}")" title="@citation.Quote">[@citation.Marker] @(citation.Title ?? citation.FileName)</a></li>
                             }
                         </ul>
                     }

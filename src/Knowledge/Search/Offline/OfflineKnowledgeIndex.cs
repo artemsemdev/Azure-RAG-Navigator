@@ -116,11 +116,13 @@ internal sealed partial class OfflineKnowledgeIndex(
     }
 
     public Task<ListDocumentsOutput> ListPublicDocumentsAsync(
-        IReadOnlyList<string> docTypes, int limit, string afterSourceId, CancellationToken cancellationToken)
+        IReadOnlyList<string> docTypes, int limit, string afterSourceId, CancellationToken cancellationToken, string? query = null)
     {
         var page = _chunks.Select(item => item.Chunk)
             .Where(chunk => string.CompareOrdinal(chunk.DocumentId, afterSourceId) > 0 &&
-                (docTypes.Count == 0 || docTypes.Contains(chunk.DocType, StringComparer.Ordinal)))
+                (docTypes.Count == 0 || docTypes.Contains(chunk.DocType, StringComparer.Ordinal)) &&
+                (string.IsNullOrEmpty(query) || chunk.DocumentTitle.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    chunk.FileName.Contains(query, StringComparison.OrdinalIgnoreCase)))
             .GroupBy(chunk => chunk.DocumentId, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal)
             .Take(limit + 1).Select(group =>
             {
@@ -148,6 +150,9 @@ internal sealed partial class OfflineKnowledgeIndex(
         Task.FromResult<IReadOnlyList<Interfaces.IndexedChunk>>(_chunks.Select(item => item.Chunk)
             .Where(chunk => chunk.DocumentId == sourceId).OrderBy(chunk => chunk.ChunkIndex)
             .Select(chunk => new Interfaces.IndexedChunk(chunk.ChunkId, chunk.ChunkIndex, chunk.Section, chunk.Content)).ToArray());
+
+    public Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadPublicAsync(string sourceId, CancellationToken cancellationToken = default) =>
+        ReadAsync(sourceId, cancellationToken);
 
     public Task CreateOrUpdateIndexAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 

@@ -46,7 +46,7 @@
             @foreach (var hit in Retrieved)
             {
                 <article>
-                    <h3>@(hit.Title ?? hit.FileName)</h3>
+                    <h3><a href="@($"/Sources/{hit.SourceId}?chunk={hit.ChunkId}")">@(hit.Title ?? hit.FileName)</a></h3>
                     <p>@hit.FileName · @string.Join(" / ", hit.SectionPath)</p>
                     <p><code>@hit.SourceId</code> · Score @Score(hit.Score)
                         @if (hit.RerankerScore is { } rank)

@@ -43,6 +43,7 @@ else
     builder.Services.AddLocalModelServices(builder.Configuration,
         ownsIngestion: string.IsNullOrEmpty(builder.Configuration["Knowledge:Endpoint"]));
 builder.Services.AddKnowledgeAdminClient(builder.Configuration);
+builder.Services.AddSourceLibraryClient(builder.Configuration);
 builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment);
 builder.AddServiceDefaults();
 builder.Services.AddDataProtection();
@@ -101,6 +102,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapChatEndpoints(endpointAuth);
 app.MapAgentEndpoints(endpointAuth);
+app.MapSourceEndpoints(endpointAuth);
 app.MapEvaluationEndpoints(endpointAuth);
 app.MapIndexEndpoints(endpointAuth, offline);
 app.Run();

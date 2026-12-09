@@ -29,6 +29,7 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
         .WithEnvironment("RAGNAV_MODE", "offline")
         .WithEnvironment("KNOWLEDGE_ENDPOINT", offlineKnowledge.GetEndpoint("http"))
         .WaitFor(offlineKnowledge);
+    offlineWeb.WithEnvironment("Knowledge__Endpoint", offlineKnowledge.GetEndpoint("http"));
     ConnectChat(builder, offlineWeb, offlineAgent, persist: false);
     builder.AddLangfuse(offlineAgent, offlineWeb);
 
@@ -106,6 +107,7 @@ foreach (var (name, value) in chunkingSettings)
     knowledgeService.WithEnvironment($"Chunking__{name}", value);
 web.WithReference(knowledge)
     .WithEnvironment("Knowledge__Endpoint", knowledgeService.GetEndpoint("http"))
+    .WithEnvironment("Knowledge__McpToken", mcpToken)
     .WaitFor(knowledgeService);
 
 if (builder.Configuration.GetValue("Features:Reranker", false))
