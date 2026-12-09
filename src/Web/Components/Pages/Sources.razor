@@ -53,7 +53,7 @@
                 {
                     <article class="source-selected">
                         <h2>@(chunk.Title ?? chunk.FileName)</h2>
-                        <p>@string.Join(" / ", chunk.SectionPath)</p>
+                        <p>@string.Join(" / ", chunk.SectionPath) · <code>@chunk.ChunkId</code></p>
                         <pre>@chunk.Content</pre>
                         <a href="@($"/Sources/{chunk.SourceId}")">View full indexed document</a>
                     </article>
@@ -62,7 +62,12 @@
                 {
                     <details @key="item.ChunkId" open="@(item.ChunkId == Chunk)" class="@(item.ChunkId == Chunk ? "source-selected" : null)">
                         <summary>@item.Section <small> · Chunk @(item.Position + 1)</small></summary>
-                        <pre>@item.Content</pre>
+                        <p><code>@item.ChunkId</code></p>
+                        <pre>@Preview(item.Content)</pre>
+                        @if (item.Content.Length > PreviewLength && SourceId is { } documentId)
+                        {
+                            <a href="@($"/Sources/{Uri.EscapeDataString(documentId)}?chunk={Uri.EscapeDataString(item.ChunkId)}")">Open complete chunk</a>
+                        }
                     </details>
                 }
             </section>
@@ -71,6 +76,10 @@
 </article>
 
 @code {
+    private const int PreviewLength = 1000;
+
+    private static string Preview(string content) => content.Length <= PreviewLength ? content : content[..PreviewLength] + "…";
+
     [Parameter] public string? SourceId { get; set; }
     [SupplyParameterFromQuery(Name = "chunk")] public string? Chunk { get; set; }
     private IJSObjectReference? Api { get; set; }
