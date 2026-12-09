@@ -58,8 +58,8 @@ public sealed class BrowserFixture : IAsyncLifetime
         }
         catch
         {
-            await context.Tracing.StopAsync(new TracingStopOptions { Path = Path.Combine(artifacts, $"{scenario}.zip") });
-            await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(artifacts, $"{scenario}.png") });
+            await context.Tracing.StopAsync(new TracingStopOptions { Path = Path.Join(artifacts, $"{scenario}.zip") });
+            await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Join(artifacts, $"{scenario}.png") });
             throw;
         }
     }
