@@ -27,7 +27,8 @@ jobs:
         working-directory: agent
         run: |
           uv sync --locked
-          uv run --locked pytest tests/test_knowledge.py tests/test_run_api.py tests/test_tracing.py tests/test_output_security.py
+          uv run --locked pytest tests/test_knowledge.py tests/test_run_api.py tests/test_tracing.py tests/test_output_security.py \
+            tests/test_input_security.py tests/test_managed_prompt.py
       - name: Verify Web and Knowledge security invariants
         run: |
           dotnet build tests/RAGNavigator.IntegrationTests -c Release

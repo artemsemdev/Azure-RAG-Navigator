@@ -32,7 +32,7 @@ The decisions made before this one assumed shared Azure dev resources, Entra ID,
 | Reranking | `IReranker` | **Cross-encoder** served by Text Embeddings Inference (TEI) on CPU | Azure AI Search semantic ranker |
 | LLM tracing, datasets, experiments, prompts, feedback | Langfuse SDK and OpenTelemetry | **Langfuse, self-hosted** in Docker ([ADR-011](37-adr-011-langfuse.md)) | Langfuse self-hosted on Azure |
 | Sign-in, roles, groups | OpenID Connect | **Keycloak** container with a demo realm (users in different groups for the ACL demo) | Entra ID |
-| Prompt-injection classifier | `IPromptAttackDetector` | Open classifier model on CPU (chosen in #71) | Azure AI Content Safety Prompt Shields |
+| Prompt-injection classifier | `IPromptAttackDetector` | Deterministic screening at ingestion and runtime, with a structured agent routing verdict (#70, #71) | Azure AI Content Safety Prompt Shields |
 | Checkpoints, threads | PostgreSQL | PostgreSQL container (the same server as retrieval, separate database) | Azure Database for PostgreSQL |
 | Telemetry | OpenTelemetry (OTLP) | Aspire dashboard | Azure Monitor |
 | Secrets | Configuration | Values generated on first run into git-ignored user secrets; no real secret exists | Key Vault and managed identity |
@@ -58,7 +58,7 @@ The default `aspire run` must work on a 16 GB laptop with Docker limited to 8 GB
 |------|-------|--------|----------------|
 | **1. Unit and contract** | Every PR, GitHub-hosted runner | Deterministic fakes: scripted chat model, hash-based embeddings (#38) | Graph logic, contracts, guards, ACL filtering, error paths. Fast and stable. |
 | **2. Integration** | Every PR for retrieval; nightly and on the `run-evals` label for the agent | Small real models in the Ollama container on CPU, pinned by digest | Retrieval quality metrics (recall@k, MRR, nDCG) and an end-to-end smoke run through all four services |
-| **3. Full local evaluation** | A developer machine, `make eval` | The demo models through host Ollama, Langfuse on | Generation quality (RAG triad, LLM-as-judge), red teaming, the Baseline vs Agentic experiment. Results are exported to `evals/results/` and committed with the PR that changes behavior. |
+| **3. Full local evaluation** | A developer machine, `make eval` | The demo models through host Ollama, Langfuse on | Generation quality (RAG triad, LLM-as-judge) and the Baseline vs Agentic experiment. Results are exported to `evals/results/` and committed with the PR that changes behavior. |
 
 CI needs **no secrets** in any tier. Forks can run every check.
 

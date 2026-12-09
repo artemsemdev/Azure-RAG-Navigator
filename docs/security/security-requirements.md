@@ -23,7 +23,7 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 
 | Id | Requirement | Threats | Implemented in |
 |----|-------------|---------|----------------|
-| SR-08 | User input must be validated (length ≤ 2,000 characters, Unicode normalized, control and invisible characters removed). It must also be screened by a prompt-attack classifier before reaching the agent: an open classifier model locally, Prompt Shields in the target. Blocked input returns the `input_blocked` problem code. | T-01 | #57, #71 |
+| SR-08 | User input must be validated (length ≤ 2,000 characters, Unicode normalized, control and invisible characters removed). The local gateway must screen the normalized question before sending it to the agent. The agent also applies its structured routing guard. Azure AI Content Safety Prompt Shields is a target candidate. Blocked input returns the `input_blocked` problem code. | T-01 | #57, #71 |
 | SR-26 | Per-user rate limits and daily token quotas must apply. A global cost circuit breaker must stop new runs when the budget is reached and return `budget_exceeded`. | T-15 | #74 |
 | SR-27 | Size limits must apply at every hop: question 2,000 characters, MCP request 16 KB, at most 20 hits and 2,000 tokens per chunk, SSE response capped per run. | T-15 | #74, #35 |
 | SR-33 | Feedback endpoints must require authentication and be rate-limited. Feedback must never change prompts or data automatically without human review. | T-30 | #61 |
@@ -33,7 +33,7 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 
 | Id | Requirement | Threats | Implemented in |
 |----|-------------|---------|----------------|
-| SR-09 | Retrieved chunks must be screened for document attacks (the same classifier as SR-08; Prompt Shields document mode in the target) before they enter the context. Flagged chunks are dropped and logged with their source. | T-02 | #71 |
+| SR-09 | Retrieved chunks must be screened for document attacks (local deterministic screening, with Prompt Shields document mode as a target candidate) before they enter the context. Flagged chunks are dropped, and the security event records the number of affected chunks. | T-02 | #71 |
 | SR-11 | Ingestion must normalize documents: remove HTML comments, hidden text, zero-width and Unicode tag characters. It must also record a content hash and provenance (path, commit, author). | T-02, T-03, T-18 | #70 |
 | SR-12 | Ingestion must scan documents for injection patterns and PII. Suspicious documents are quarantined, not indexed, until an admin releases them. | T-02, T-03, T-18 | #70 |
 | SR-13 | Ingestion must enforce a file-type allowlist, size limits and path canonicalization. | T-32 | #70, #33 |
@@ -85,7 +85,7 @@ heuristic detection and require no model download.
 | SR-29 | Models must be pinned. Local: Ollama models and Hugging Face models by digest or revision in configuration, with safetensors or ONNX weights only; container images by digest. Target: deployments by name and version in infrastructure code. A model change goes through the evaluation gate. | T-23, T-35 | #42, #109, #80 |
 | SR-30 | Promoting a prompt to production must require a passing evaluation experiment and must be audit-logged. The repository pins fallback versions. | T-27 | #56 |
 | SR-31 | Evaluation datasets and gate thresholds must be versioned in the repository and protected by CODEOWNERS. The gate fails closed. | T-28 | #55 |
-| SR-35 | An automated red-team suite (PyRIT and a Langfuse adversarial dataset) must run nightly in CI against small local models and before every release against the demo models. An attack success rate above the threshold blocks the release. | T-01; regression for T-02, T-04, T-05, T-08, T-12 | #75 |
+| SR-35 | The Defensive Security workflow must verify the documented security invariants on pull requests and on master using synthetic fixtures. A failing assertion fails the workflow. | T-01; regression for T-02, T-04, T-05, T-08, T-12 | #75 |
 
 ### Software dependencies
 

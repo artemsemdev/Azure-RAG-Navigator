@@ -13,7 +13,7 @@ The model combines four views, because no single framework covers an agentic RAG
 | **STRIDE per trust boundary** | Classic spoofing, tampering, repudiation, information disclosure, denial of service and elevation of privilege at each boundary |
 | **OWASP Top 10 for LLM Applications (2025)** | Model-specific risks: prompt injection, output handling, vector weaknesses, unbounded consumption |
 | **OWASP Top 10 for Agentic Applications (ASI)** | Risks from a model that plans, calls tools and keeps memory |
-| **MITRE ATLAS** | Technique ids for the top threats, so detections and red-team cases use a shared vocabulary |
+| **MITRE ATLAS** | Technique ids for the top threats, so detections and defensive regression cases use a shared vocabulary |
 
 MCP-specific risks follow the MCP security best practices: token passthrough, confused deputy, tool poisoning and session hijacking.
 
@@ -163,4 +163,4 @@ The register ranks every threat. These five drive the architecture:
 
 - Update this model and the register in the same PR as any change to boundaries, data flows, tools or identities.
 - The PR template's "Security impact" field must name affected `T-xx` and `SR-xx` ids.
-- The as-built review in M6 (#79) re-scores residual risk with evidence from the red-team suite (#75).
+- The as-built review in M6 (#79) re-scores residual risk with evidence from the [defensive regression suite](defensive-regression-tests.md) (#75).
