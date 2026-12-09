@@ -177,6 +177,18 @@ public sealed class WebSecurityTests
     }
 
     [Fact]
+    public async Task IncidentSwitchStopsNewChatRunsBeforeForwarding()
+    {
+        await using var app = new TestWebFactory(
+            send: (_, _) => throw new InvalidOperationException("The switch should block forwarding."),
+            configure: builder => builder.UseSetting("Security:ChatEnabled", "false"));
+        using var client = app.CreateClient();
+        using var response = await client.PostAsJsonAsync(StreamPath, new { question = "Hello" });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Contains("temporarily read-only", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task UpstreamFailuresDoNotExposeExceptionDetails()
     {
         await using var app = new TestWebFactory(send: (_, _) => throw new HttpRequestException("private upstream diagnostic"));
