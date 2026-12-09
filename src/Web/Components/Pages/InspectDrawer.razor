@@ -19,6 +19,10 @@
                 <dt>Trace ID</dt><dd><code>@Result.TraceId</code></dd>
                 <dt>Question fingerprint</dt><dd>@Fingerprint</dd>
                 <dt>Retrieved chunks</dt><dd>@Retrieved.Count</dd>
+                @if (Result.GradedChunkIds is { } relevant)
+                {
+                    <dt>Relevant chunks</dt><dd>@relevant.Count</dd>
+                }
                 <dt>Chunks used in context</dt><dd>@Packed.Count</dd>
                 <dt>Citations</dt><dd>@Result.Citations.Count</dd>
                 <dt>Outcome</dt><dd>@(Result.Disposition?.Replace('_', ' ') ?? Result.Status)</dd>
@@ -43,7 +47,7 @@
             {
                 <article>
                     <h3><a href="@($"/Sources/{hit.SourceId}?chunk={hit.ChunkId}")">@(hit.Title ?? hit.FileName)</a></h3>
-                    <p>@string.Join(" / ", hit.SectionPath)</p>
+                    <p>@hit.FileName · @string.Join(" / ", hit.SectionPath)</p>
                     <p><code>@hit.SourceId</code> · Score @Score(hit.Score)
                         @if (hit.RerankerScore is { } rank)
                         {
