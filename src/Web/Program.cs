@@ -55,7 +55,6 @@ if (useAzure)
 
 app.UseStaticFiles();
 app.UseRouting();
-app.UseRateLimiter();
 
 if (endpointAuth.UseBearer)
 {
@@ -63,6 +62,8 @@ if (endpointAuth.UseBearer)
     app.UseAuthorization();
 }
 
+app.UseRateLimiter();
+app.Use(RateLimitingExtensions.LimitChatStreams);
 app.UseAntiforgery();
 app.UseStaticFiles(new StaticFileOptions
 {
