@@ -13,9 +13,27 @@ resource "azurerm_cognitive_account" "openai" {
   tags = var.tags
 }
 
+resource "azurerm_cognitive_account_rai_policy" "chat" {
+  name                 = "ragnav-chat-blocking"
+  cognitive_account_id = azurerm_cognitive_account.openai.id
+  base_policy_name     = "Microsoft.Default"
+
+  dynamic "content_filter" {
+    for_each = setproduct(["Hate", "SelfHarm", "Sexual", "Violence"], ["Prompt", "Completion"])
+    content {
+      name               = content_filter.value[0]
+      source             = content_filter.value[1]
+      severity_threshold = "Medium"
+      filter_enabled     = true
+      block_enabled      = true
+    }
+  }
+}
+
 resource "azurerm_cognitive_deployment" "chat" {
   name                 = "chat"
   cognitive_account_id = azurerm_cognitive_account.openai.id
+  rai_policy_name      = azurerm_cognitive_account_rai_policy.chat.name
 
   model {
     format  = "OpenAI"
