@@ -16,6 +16,10 @@
     <section class="chat-workspace" aria-labelledby="chat-heading">
         <header class="chat-heading">
             <h1 id="chat-heading">Knowledge chat</h1>
+            @if (Offline)
+            {
+                <p class="mode-note">Offline demo · Answers use local fixtures.</p>
+            }
         </header>
         <div class="chat-messages" id="conversation" role="log" aria-label="Conversation messages" aria-live="off">
             @if (Messages.Count == 0)
@@ -32,7 +36,50 @@
             {
                 <article class="chat-message @message.Role" @key="message" aria-label="@(message.Role == "user" ? "Your message" : "Navigator answer")">
                     <strong>@(message.Role == "user" ? "You" : "Navigator")</strong>
-                    <p class="message-text">@message.Text</p>
+                    @if (message.Html is { } rendered)
+                    {
+                        <div class="answer-markdown">@((MarkupString)rendered)</div>
+                    }
+                    else
+                    {
+                        <p class="message-text">@message.Text</p>
+                    }
+                    @if (message.Note is { } note)
+                    {
+                        <p class="answer-note">@note</p>
+                    }
+                    @if (message.Citations.Count > 0)
+                    {
+                        <ul class="citation-list" aria-label="Sources">
+                            @foreach (var citation in message.Citations)
+                            {
+                                <li title="@citation.Quote">[@citation.Marker] @(citation.Title ?? citation.FileName)</li>
+                            }
+                        </ul>
+                    }
+                    @if (FeedbackEnabled && message.Role == "assistant" && message.RunId is not null && message.Html is not null)
+                    {
+                        <div class="feedback" aria-label="Rate this answer">
+                            <button type="button" disabled="@(Sending || message.FeedbackBusy || message.FeedbackRecorded)" aria-pressed="@(message.Rating == 1)" @onclick="() => message.Rating = 1">Helpful</button>
+                            <button type="button" disabled="@(Sending || message.FeedbackBusy || message.FeedbackRecorded)" aria-pressed="@(message.Rating == -1)" @onclick="() => message.Rating = -1">Not helpful</button>
+                            @if (message.FeedbackRecorded)
+                            {
+                                <span role="status">Feedback sent.</span>
+                            }
+                            else if (message.Rating is not null)
+                            {
+                                <div class="feedback-form">
+                                    <label for="@($"feedback-{message.RunId}")">Comment (optional)</label>
+                                    <textarea id="@($"feedback-{message.RunId}")" rows="2" maxlength="500" @bind="message.FeedbackComment"></textarea>
+                                    <button type="button" disabled="@(Sending || message.FeedbackBusy)" @onclick="() => SendFeedback(message)">Submit feedback</button>
+                                </div>
+                            }
+                            @if (message.FeedbackError is { } feedbackError)
+                            {
+                                <span role="alert">@feedbackError</span>
+                            }
+                        </div>
+                    }
                     @if (message == Current && Sending)
                     {
                         <span class="chat-progress" role="status">Working…</span>
@@ -43,7 +90,13 @@
         <div class="chat-composer">
             @if (Error is { } error)
             {
-                <div class="chat-error" role="alert">@error</div>
+                <div class="chat-error" role="alert">
+                    @error
+                    @if (_retryQuestion is not null && !Busy)
+                    {
+                        <button type="button" class="send" @onclick="Retry">Retry</button>
+                    }
+                </div>
             }
             <label for="chat-question">Your question</label>
             <div class="composer-input">

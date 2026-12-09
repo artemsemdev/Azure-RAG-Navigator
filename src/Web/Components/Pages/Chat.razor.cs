@@ -7,6 +7,10 @@ namespace RAGNavigator.Web.Components.Pages;
 public partial class Chat : IAsyncDisposable
 {
     [Inject] private IJSRuntime JavaScript { get; set; } = null!;
+    [Inject] private IConfiguration Configuration { get; set; } = null!;
+    private bool Offline => string.Equals(Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
+    private bool FeedbackEnabled => Configuration.GetValue("Features:LlmOps", false);
+    private string? _retryQuestion;
     private List<ThreadDto> Threads { get; } = [];
     private List<ChatMessage> Messages { get; } = [];
     private ElementReference Composer { get; set; }
@@ -68,9 +72,15 @@ public partial class Chat : IAsyncDisposable
             }
             var thread = response.Data.Deserialize<ThreadDto>(JsonSerializerOptions.Web);
             ThreadId = id;
+            _retryQuestion = null;
             Messages.Clear();
             if (thread?.Messages is { } history)
-                Messages.AddRange(history.Select(item => new ChatMessage(item.Role, item.Content) { RunId = item.RunId }));
+                Messages.AddRange(history.Select(item => new ChatMessage(item.Role, item.Content)
+                {
+                    RunId = item.RunId,
+                    Html = item.Role == "assistant" ? AnswerMarkdown.Render(item.Content) : null,
+                    Citations = item.Citations ?? []
+                }));
         }
         catch (JSException)
         {
@@ -112,6 +122,7 @@ public partial class Chat : IAsyncDisposable
         }
         var thread = response.Data.Deserialize<ThreadDto>(JsonSerializerOptions.Web)!;
         Threads.Insert(0, thread);
+        _retryQuestion = null;
         ThreadId = thread.ThreadId;
         Messages.Clear();
     }
@@ -125,6 +136,7 @@ public partial class Chat : IAsyncDisposable
         if (Busy || question.Length == 0)
             return;
         Sending = true;
+        _retryQuestion = null;
         Error = null;
         try
         {
@@ -144,8 +156,7 @@ public partial class Chat : IAsyncDisposable
             var status = await _api!.InvokeAsync<int>("stream", id, question, false, _receiver);
             if (status == 0)
             {
-                if (Current.Text.Length == 0)
-                    Current.Text = "Stopped.";
+                Current.Note = "Stopped.";
             }
             else if (status != 200 || !Current.Completed)
                 Error ??= StatusMessage(status);
@@ -156,6 +167,8 @@ public partial class Chat : IAsyncDisposable
         }
         finally
         {
+            if (Error is not null && Current is not null)
+                _retryQuestion = question;
             Current = null;
             Sending = false;
             await InvokeAsync(StateHasChanged);
@@ -179,6 +192,13 @@ public partial class Chat : IAsyncDisposable
             case "run.completed":
                 message.Completed = true;
                 message.Text = data.GetProperty("answer").GetString() ?? "";
+                message.Html = AnswerMarkdown.Render(message.Text);
+                message.Citations = data.GetProperty("citations").Deserialize<CitationDto[]>(JsonSerializerOptions.Web) ?? [];
+                if (data.TryGetProperty("disposition", out var disposition) && disposition.GetString() == "insufficient_context")
+                    message.Note = "The available sources do not support a complete answer.";
+                else if (data.TryGetProperty("verification", out var verification) && verification.ValueKind == JsonValueKind.Object &&
+                    verification.TryGetProperty("lowConfidence", out var confidence) && confidence.GetBoolean())
+                    message.Note = "Low confidence. Review the cited passages before using this answer.";
                 break;
             case "run.failed":
                 message.Completed = true;
@@ -187,6 +207,42 @@ public partial class Chat : IAsyncDisposable
         }
         StateHasChanged();
     });
+
+    private async Task Retry()
+    {
+        if (_retryQuestion is not { } question || Busy)
+            return;
+        Messages.RemoveRange(Messages.Count - 2, 2);
+        Question = question;
+        await Submit();
+    }
+
+    private async Task SendFeedback(ChatMessage message)
+    {
+        if (Sending || message.FeedbackBusy || message.FeedbackRecorded ||
+            message.RunId is not { } run || message.Rating is not { } rating)
+            return;
+        message.FeedbackBusy = true;
+        message.FeedbackError = null;
+        try
+        {
+            var response = await Request($"/api/runs/{run}/feedback", "POST",
+                new { rating, comment = message.FeedbackComment });
+            if (response.Status == 202)
+                message.FeedbackRecorded = true;
+            else
+                message.FeedbackError = response.Status switch
+                {
+                    429 => "Too many feedback requests. Wait a moment and retry.",
+                    503 => "Feedback is temporarily unavailable.",
+                    _ => "Feedback could not be sent."
+                };
+        }
+        finally
+        {
+            message.FeedbackBusy = false;
+        }
+    }
 
     private async Task Stop()
     {
@@ -200,11 +256,11 @@ public partial class Chat : IAsyncDisposable
         }
     }
 
-    private async ValueTask<ApiResponse> Request(string path, string method = "GET")
+    private async ValueTask<ApiResponse> Request(string path, string method = "GET", object? body = null)
     {
         try
         {
-            return await _api!.InvokeAsync<ApiResponse>("request", path, method);
+            return await _api!.InvokeAsync<ApiResponse>("request", path, method, body);
         }
         catch (JSException)
         {
@@ -239,7 +295,8 @@ public partial class Chat : IAsyncDisposable
 
     private sealed record ApiResponse(int Status, JsonElement Data);
     private sealed record ThreadDto(Guid ThreadId, string? Title, MessageDto[]? Messages);
-    private sealed record MessageDto(string Role, string Content, Guid? RunId);
+    private sealed record MessageDto(string Role, string Content, Guid? RunId, CitationDto[]? Citations);
+    private sealed record CitationDto(int Marker, string ChunkId, string SourceId, string FileName, string? Title, string[] SectionPath, string Quote);
 
     private sealed class ChatMessage(string role, string text)
     {
@@ -247,5 +304,13 @@ public partial class Chat : IAsyncDisposable
         public string Text { get; set; } = text;
         public Guid? RunId { get; set; }
         public bool Completed { get; set; }
+        public string? Html { get; set; }
+        public string? Note { get; set; }
+        public IReadOnlyList<CitationDto> Citations { get; set; } = [];
+        public int? Rating { get; set; }
+        public string? FeedbackComment { get; set; }
+        public string? FeedbackError { get; set; }
+        public bool FeedbackBusy { get; set; }
+        public bool FeedbackRecorded { get; set; }
     }
 }
