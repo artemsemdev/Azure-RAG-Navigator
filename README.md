@@ -31,70 +31,17 @@ RAG Navigator v2 rebuilds the assistant as a .NET 11 platform with a Python Lang
 | Sign-in and groups | Keycloak demo realm | Entra ID |
 | Telemetry | Aspire dashboard | Azure Monitor |
 
-Requirements once M1 lands: Docker with 8 GB of memory, Ollama, and `aspire run`. Progress is tracked in the [v2 roadmap](https://github.com/artemsemdev/Azure-RAG-Navigator/issues/107). The sections below describe the **v1** application, which still needs Azure OpenAI and Azure AI Search until v2 replaces it at cutover (#67).
+Run the local stack with Aspire, or use the offline profile without Docker or
+Ollama. Follow the [v2 roadmap](https://github.com/artemsemdev/Azure-RAG-Navigator/issues/107)
+for milestones beyond the local demonstration.
 
 ## Architecture
 
-```mermaid
-graph TB
-    subgraph "Web UI (Razor Pages)"
-        UI[Chat Interface]
-        AP[Architecture Pages]
-        DB[Debug Panel]
-    end
-
-    subgraph "Application Layer"
-        RO[RagOrchestrator]
-        DP[DocumentProcessor]
-        PB[PromptBuilder]
-        CH[MarkdownDocumentChunker]
-    end
-
-    subgraph "Infrastructure Layer"
-        ES[EmbeddingService]
-        CS[ChatCompletionService]
-        IS[SearchIndexService]
-        RS[RetrievalService]
-    end
-
-    subgraph "Azure Services"
-        AOAI[Azure OpenAI]
-        AIS[Azure AI Search]
-    end
-
-    UI -->|question| RO
-    RO --> ES
-    RO --> RS
-    RO --> CS
-    RO --> PB
-
-    AP -.-> UI
-    DB -.->|debug info| RO
-
-    DP --> CH
-    DP --> ES
-    DP --> IS
-
-    ES --> AOAI
-    CS --> AOAI
-    IS --> AIS
-    RS --> AIS
-
-    style AOAI fill:#0078D4,color:#fff
-    style AIS fill:#0078D4,color:#fff
-```
-
-### Data Flow
-
-**Query Pipeline:**
-```
-User Question → Embed Query → Hybrid Search (keyword + vector, RRF fusion) → Semantic Re-Ranking (L2) → Grounded Prompt → LLM Answer → Citations
-```
-
-**Ingestion Pipeline:**
-```
-Files (.md/.txt) → Heading-aware Chunking → Batch Embedding → Index Schema Creation → Upload to Azure AI Search
-```
+Blazor Web owns the browser session and proxies the Agent event stream. The
+LangGraph Agent calls Knowledge for retrieval. Knowledge owns ingestion and
+PostgreSQL with pgvector. Langfuse records traces and evaluation experiments
+when enabled. The [v2 architecture decision](docs/architecture/27-adr-005-polyglot-agentic-architecture.md)
+describes the service boundaries and the classic .NET baseline used for evaluation.
 
 ## Key Design Decisions
 
@@ -127,7 +74,7 @@ RAGNavigator/
 │   ├── Knowledge/            # Chunking, ingestion, index and retrieval ports
 │   │   └── Search/           # Azure AI Search target adapter
 │   ├── Infrastructure/       # Ollama and Azure OpenAI model adapters
-│   └── Web/                  # ASP.NET Core Razor Pages + Minimal API
+│   └── Web/                  # ASP.NET Core Blazor + BFF
 │       ├── Configuration/     # Auth, telemetry, env mapping, rate limiting setup
 │       ├── Endpoints/         # Chat and index Minimal API endpoint modules
 │       ├── Middleware/        # SecurityHeadersMiddleware
@@ -212,32 +159,28 @@ local indexing key in the AppHost user secrets on first run. The Agent resource
 reports readiness at `/health`. See [agent development](agent/README.md).
 
 For a run without Docker, Ollama or credentials, start
-`RAGNAV_MODE=offline aspire run`. The two local services load the sample and
-architecture documents into an in-memory BM25 index. MCP searches the local
-corpus, and Web labels its canned answers with `mode: offline`.
-The corpus is loaded at startup, so the reindex action is unavailable in
-this profile.
+`RAGNAV_MODE=offline aspire run`. Knowledge indexes sample and architecture
+documents in memory, and Agent streams deterministic answers. Open the Web
+resource for Blazor chat, the live timeline, citations, and Source Explorer.
+The chat labels the offline profile.
 
-The `local` profile uses Ollama for chat and embeddings. On macOS, start Ollama
-on the host, run `ollama pull qwen3:4b` and `ollama pull qwen3-embedding:0.6b`,
-and optionally set `OLLAMA_ENDPOINT` (default `http://127.0.0.1:11434`). On
-Linux, Aspire starts Ollama and caches the models in a Docker volume.
+The local profile uses Ollama for chat and embeddings. On macOS, start Ollama
+and pull `qwen3:8b`, `qwen3:4b`, and `qwen3-embedding:0.6b`. Set
+`OLLAMA_ENDPOINT` if Ollama listens outside `http://127.0.0.1:11434`.
+On Linux, Aspire starts Ollama and caches the models in a Docker volume.
 
-`MODEL_CHAT_REASONING` and `MODEL_CHAT_FAST` both default to `qwen3:4b`
-(2.5 GB, temporary until #42). Chat uses an 8192-token context to fit the demo laptop. `MODEL_EMBEDDINGS` defaults to
-`qwen3-embedding:0.6b` (639 MB, 1024 dimensions). Aspire starts PostgreSQL 17 with
-pgvector for local indexing and chat. The Knowledge Service applies schema migrations at startup.
-The database persists in a Docker volume, and Aspire stores its generated password
-in the AppHost user secrets. For a standalone runtime, supply the local
-`ConnectionStrings__knowledge` connection string to both processes and set
-`Knowledge__Endpoint` on Web to the Knowledge Service’s loopback HTTP address.
+`MODEL_CHAT_REASONING` defaults to `qwen3:8b`, `MODEL_CHAT_FAST` to `qwen3:4b`,
+and `MODEL_EMBEDDINGS` to `qwen3-embedding:0.6b`. Aspire runs PostgreSQL 17
+with pgvector and stores generated credentials in AppHost user secrets.
+Knowledge applies the index schema migrations at startup. For a standalone
+runtime, configure Knowledge's `ConnectionStrings__knowledge` and Web's
+`Knowledge__Endpoint` and `Agent__Endpoint`.
 
-The Web **Reindex** action queues an ingestion job. Enter the local admin key
-generated by Aspire. The dashboard identifies the Knowledge Service endpoint,
-where `POST /admin/ingestions` returns the job ID and
-`GET /admin/ingestions/{id}` returns progress and results. The service also
-serves `GET /documents` and `GET /documents/{id}/chunks`. These routes require
-`X-Admin-Key`. Jobs run one at a time and their status is kept in memory.
+For local ingestion, call the Knowledge resource directly with its Aspire admin
+key in `X-Admin-Key`. `POST /admin/ingestions` returns the job ID.
+`GET /admin/ingestions/{id}` returns progress and results. The same key
+protects `GET /documents` and `GET /documents/{id}/chunks`. Jobs run one at a
+time and their status is kept in memory.
 Run the model smoke in isolation with `RAG_NAVIGATOR_RUN_OLLAMA_SMOKE=1 dotnet test --project tests/RAGNavigator.IntegrationTests -- --filter-trait Category=LocalModel`.
 The `azure` runtime profile is the documented target and is exercised only
 with mocks, per [ADR-010](docs/architecture/36-adr-010-local-first-runtime.md).
@@ -257,7 +200,7 @@ the CI coverage run:
 ```bash
 dotnet test --solution RAGNavigator.slnx -c Release \
   --results-directory TestResults --results-directory-layout per-module -- \
-  --filter-not-trait Category=LiveAzure --filter-not-trait Category=LocalModel \
+  --filter-not-trait Category=LiveAzure --filter-not-trait Category=LocalModel --filter-not-trait Category=BrowserE2E \
   --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 dotnet tool restore
 dotnet tool run reportgenerator '-reports:TestResults/**/coverage.cobertura.xml' \
@@ -271,7 +214,7 @@ CI attaches `Cobertura.xml` and shows coverage in the check summary.
 ### Run the Web container
 
 The .NET SDK publishes the Web image to the local Docker daemon. The image
-uses the .NET 11 Ubuntu 26.04 Resolute chiseled base and runs as UID 1654.
+uses the .NET 11 Azure Linux 3.0 distroless base and runs as UID 1654.
 
 ```bash
 dotnet publish src/Web -c Release --os linux /t:PublishContainer
@@ -289,7 +232,10 @@ binds to port 8080 in the container. Docker exposes it only on local loopback.
 | **DefaultAzureCredential** | Azure / `az login` | Leave API key vars empty |
 | **Managed Identity** | Production | Assign RBAC roles, no keys needed |
 
-For endpoint access, `/api/chat` is anonymous by default for local demo use. Set `CHAT_API_KEY` to require `X-Chat-Key` on chat requests; set `REQUIRE_CHAT_API_KEY=true` to fail closed if the key is missing. Configure `ADMIN_API_KEY` for the Web BFF and the matching `Security__AdminApiKey` on Knowledge to enable local ingestion. Set `AUTH_MODE=Bearer`, `JWT_AUTHORITY`, and `JWT_AUDIENCE` to require Entra-compatible bearer tokens on chat and reindex endpoints; reindex also requires one of `Security:Jwt:AdminRoles`.
+Local Web requests use a protected browser session bound to each chat thread.
+Set `AUTH_MODE=Bearer`, `JWT_AUTHORITY`, and `JWT_AUDIENCE` to require
+Entra-compatible tokens instead. Aspire configures the separate internal
+Agent token. Knowledge ingestion requires its own `Security__AdminApiKey`.
 
 **Required RBAC roles (production):**
 - **Cognitive Services OpenAI User** on the Azure OpenAI resource
@@ -300,10 +246,10 @@ For endpoint access, `/api/chat` is anonymous by default for local demo use. Set
 | Control | Implementation |
 |---------|---------------|
 | **Prompt injection** | `InputSanitizer` (13 pattern categories) + escaped `<user_question>` delimiters + system prompt hardening + low temperature |
-| **Rate limiting** | Per-IP fixed-window: 20 req/min on chat, 3 req/hour on reindex |
+| **Rate limiting** | The Web chat policy allows 20 guarded requests per IP per minute |
 | **Security headers** | CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, HSTS |
-| **CSRF protection** | Content-Type validation (JSON-only on POST endpoints) |
-| **Chat protection** | Optional `X-Chat-Key` fixed-time validation via `CHAT_API_KEY` |
+| **CSRF protection** | Same-origin checks, strict session cookies, and JSON request validation |
+| **Chat protection** | Per-user thread ownership through a protected local browser session or bearer identity |
 | **Admin protection** | `X-Admin-Key` header required for Knowledge ingestion and document endpoints; fixed-time validation |
 | **Bearer auth mode** | Optional JWT bearer authentication for Entra-compatible production deployments |
 | **Debug mode gating** | Disabled in production; system prompt stripped from debug output |
@@ -384,7 +330,7 @@ Plus 27 architecture documents in `docs/architecture/` covering solution design,
 
 ## Tech Stack
 
-- **.NET 11** / ASP.NET Core Razor Pages
+- **.NET 11** / ASP.NET Core Blazor
 - **Azure.AI.OpenAI** SDK (chat + embeddings)
 - **Azure.Search.Documents** SDK (index management + hybrid search)
 - **Azure.Identity** (DefaultAzureCredential)

@@ -1,10 +1,6 @@
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Microsoft.OpenApi;
 using Microsoft.Extensions.FileProviders;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Trace;
-using RAGNavigator.Infrastructure;
-using RAGNavigator.Knowledge.Observability;
 using RAGNavigator.ServiceDefaults;
 using RAGNavigator.Web.Agent;
 using RAGNavigator.Web.Components;
@@ -21,13 +17,11 @@ builder.WebHost.UseStaticWebAssets();
 builder.Configuration.AddMappedEnvironmentVariables();
 var endpointAuth = builder.Configuration.BindEndpointAuthOptions();
 
-builder.Services.AddRazorPages();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddSingleton<DocumentationCatalog>();
 builder.Services.AddOpenApi(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
 builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
-var offline = string.Equals(builder.Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
 var useAzure = builder.Configuration["Runtime:Profile"] switch
 {
     null or "local" => false,
@@ -35,14 +29,6 @@ var useAzure = builder.Configuration["Runtime:Profile"] switch
     _ => throw new InvalidOperationException("Runtime:Profile must be local or azure.")
 };
 
-if (offline)
-    builder.Services.AddOfflineServices(builder.Configuration);
-else if (useAzure)
-    builder.Services.AddRAGNavigatorServices(builder.Configuration);
-else
-    builder.Services.AddLocalModelServices(builder.Configuration,
-        ownsIngestion: string.IsNullOrEmpty(builder.Configuration["Knowledge:Endpoint"]));
-builder.Services.AddKnowledgeAdminClient(builder.Configuration);
 builder.Services.AddSourceLibraryClient(builder.Configuration);
 builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment);
 builder.AddServiceDefaults();
@@ -50,12 +36,9 @@ builder.Services.AddDataProtection();
 builder.Services.AddSingleton<ChatOwner>();
 AgentClient.Register(builder.Services, builder.Configuration);
 EvaluationReader.Register(builder.Services);
-var telemetry = builder.Services.AddOpenTelemetry()
-    .WithMetrics(metrics => metrics.AddMeter(RagTelemetry.MeterName, RagTelemetry.ModelSourceName))
-    .WithTracing(tracing => tracing.AddSource(RagTelemetry.ActivitySourceName, RagTelemetry.ModelSourceName));
 var azureMonitorConnection = builder.Configuration["Observability:ApplicationInsightsConnectionString"];
 if (useAzure && !string.IsNullOrWhiteSpace(azureMonitorConnection))
-    telemetry.UseAzureMonitor(options => options.ConnectionString = azureMonitorConnection);
+    builder.Services.AddOpenTelemetry().UseAzureMonitor(options => options.ConnectionString = azureMonitorConnection);
 builder.Services.AddEndpointRateLimiting();
 
 var app = builder.Build();
@@ -89,7 +72,6 @@ app.UseStaticFiles(new StaticFileOptions
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.MapDefaultEndpoints();
-app.MapRazorPages();
 app.MapOpenApi();
 if (app.Environment.IsDevelopment())
 {
@@ -100,11 +82,9 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.MapChatEndpoints(endpointAuth);
 app.MapAgentEndpoints(endpointAuth);
 app.MapSourceEndpoints(endpointAuth);
 app.MapEvaluationEndpoints(endpointAuth);
-app.MapIndexEndpoints(endpointAuth, offline);
 app.Run();
 
 // Required for WebApplicationFactory<Program> in integration tests

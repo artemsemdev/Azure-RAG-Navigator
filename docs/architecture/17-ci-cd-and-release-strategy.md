@@ -109,11 +109,12 @@ The live eval uses a dedicated search index whose name must start with `rag-navi
 # Wait for deployment
 curl --retry 5 --retry-delay 5 $APP_URL/health
 
-# Basic query test
-curl -X POST $APP_URL/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{"question":"What is this system?"}' \
-  | jq '.answer' | grep -q "."
+# Loopback profile
+thread=$(curl --fail --silent --cookie-jar cookies.txt --request POST "$APP_URL/api/threads" | jq --raw-output '.threadId')
+curl --fail --silent --no-buffer --cookie cookies.txt \
+  --header "Content-Type: application/json" \
+  --data '{"question":"What is this system?"}' \
+  "$APP_URL/api/threads/$thread/messages/stream"
 ```
 
 ## Environment Configuration

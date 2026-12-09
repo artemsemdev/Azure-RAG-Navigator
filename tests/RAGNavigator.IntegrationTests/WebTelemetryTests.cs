@@ -1,54 +1,57 @@
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
-using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
-using RAGNavigator.Application.Interfaces;
 using Xunit;
 
 namespace RAGNavigator.Tests;
 
-public class WebTelemetryTests
+public sealed class WebTelemetryTests
 {
     [Fact]
-    public async Task Chat_ExportsRagSpanMetricAndHttpDependency()
+    public async Task BffPropagatesTheIncomingTraceToAgent()
     {
+        var token = TestContext.Current.CancellationToken;
+        var dependency = WebApplication.CreateBuilder();
+        dependency.WebHost.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
+        await using var agent = dependency.Build();
+        agent.MapPost("/v1/threads", (HttpContext context) => Results.Json(new
+        {
+            traceparent = context.Request.Headers["traceparent"].ToString()
+        }, statusCode: 201));
+        await agent.StartAsync(token);
+
         var spans = new List<Activity>();
-        var metrics = new List<MetricSnapshot>();
-        await using var mockHost = new WebSecurityTests.TestWebFactory();
-        await using var host = mockHost.WithWebHostBuilder(builder =>
-            builder.ConfigureServices(services => services.AddOpenTelemetry()
-                .WithTracing(tracing => tracing.AddInMemoryExporter(spans))
-                .WithMetrics(meter => meter.AddInMemoryExporter(metrics))));
-        host.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
-        using var client = host.CreateClient();
-        using var dependency = new HttpClient { BaseAddress = client.BaseAddress };
-
-        ActivitySpanId querySpanId = default;
-        var chat = host.Services.GetRequiredService<IChatCompletionService>();
-        chat.GenerateAnswerAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(async call =>
+        await using var application = new WebApplicationFactory<Program>();
+        await using var host = application.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                querySpanId = Activity.Current!.SpanId;
-                using var response = await dependency.GetAsync("/", call.Arg<CancellationToken>());
-                response.EnsureSuccessStatusCode();
-                return "The SLA is 99.9% [S1].";
-            });
-
-        using var result = await client.PostAsJsonAsync("/api/chat", new { question = "What is the SLA?" });
-        Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+                ["Agent:Endpoint"] = agent.Urls.Single(),
+                ["Agent:BffToken"] = "integration-test-token"
+            }));
+            builder.ConfigureServices(services => services.AddOpenTelemetry()
+                .WithTracing(tracing => tracing.AddInMemoryExporter(spans)));
+        });
+        host.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
+        using var started = host.CreateClient();
+        using var client = new HttpClient(new SocketsHttpHandler { ActivityHeadersPropagator = null })
+        {
+            BaseAddress = started.BaseAddress
+        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/threads");
+        var trace = ActivityTraceId.CreateRandom();
+        request.Headers.Add("traceparent", $"00-{trace}-{ActivitySpanId.CreateRandom()}-01");
+        using var response = await client.SendAsync(request, token);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Contains(trace.ToString(), await response.Content.ReadAsStringAsync(token), StringComparison.Ordinal);
         Assert.True(host.Services.GetRequiredService<TracerProvider>().ForceFlush());
-        Assert.True(host.Services.GetRequiredService<MeterProvider>().ForceFlush());
-
-        var rag = Assert.Single(spans, span => span.DisplayName == "rag.query"
-            && span.SpanId == querySpanId);
-        Assert.Contains(spans, span => span.Kind == ActivityKind.Server
-            && span.SpanId == rag.ParentSpanId);
-        Assert.Contains(spans, span => span.Kind == ActivityKind.Client
-            && span.ParentSpanId == rag.SpanId && span.TraceId == rag.TraceId);
-        Assert.Contains(metrics, metric => metric.Name == "ragnavigator.query.count");
+        var server = Assert.Single(spans, span => span.Kind == ActivityKind.Server && span.TraceId == trace && span.DisplayName == "POST /api/threads");
+        Assert.Contains(spans, span => span.Kind == ActivityKind.Client && span.TraceId == trace && span.ParentSpanId == server.SpanId);
     }
 }
