@@ -58,6 +58,8 @@ internal static partial class AgentEndpoints
         group.MapPost("/threads/{id:guid}/messages/stream", async Task<IResult> (
             Guid id, AgentQuestion input, HttpContext context, AgentClient agent) =>
         {
+            if (!app.Configuration.GetValue("Security:ChatEnabled", true))
+                return TypedResults.Problem(statusCode: 503, detail: "Chat is temporarily read-only.");
             if (input.Question is null || input.Question.Length > 2000)
                 return TypedResults.Problem(statusCode: 400, detail: "Enter a question of at most 2000 characters.");
             var question = InputSanitizer.Sanitize(input.Question).SanitizedInput;
