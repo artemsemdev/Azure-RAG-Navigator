@@ -1,0 +1,43 @@
+name: Browser E2E
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      ASPIRE_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+      - name: Build offline browser tests
+        run: dotnet build tests/RAGNavigator.E2ETests -c Release
+      - name: Install Chromium
+        shell: pwsh
+        run: ./tests/RAGNavigator.E2ETests/bin/Release/net11.0/playwright.ps1 install --with-deps chromium
+      - name: Run browser scenarios
+        env:
+          E2E_ARTIFACTS: ${{ runner.temp }}/browser-e2e
+        run: dotnet tests/RAGNavigator.E2ETests/bin/Release/net11.0/RAGNavigator.E2ETests.dll
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: browser-e2e-failure
+          path: ${{ runner.temp }}/browser-e2e
+          if-no-files-found: ignore
