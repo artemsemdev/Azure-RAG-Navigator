@@ -13,6 +13,10 @@
         <NavLink href="Sources">Sources</NavLink>
         <NavLink href="Evaluations">Evaluations</NavLink>
         <NavLink href="Playground">Playground</NavLink>
+        @if (string.Equals(Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase))
+        {
+            <NavLink href="Security-Lab">Security Lab</NavLink>
+        }
         @if (string.Equals(Configuration["Security:AuthMode"], "Oidc", StringComparison.OrdinalIgnoreCase))
         {
             <AuthorizeView Context="auth">
