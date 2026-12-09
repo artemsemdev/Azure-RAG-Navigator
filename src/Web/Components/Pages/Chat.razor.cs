@@ -299,6 +299,7 @@ public partial class Chat : IAsyncDisposable
             }
             catch (JSDisconnectedException)
             {
+                _api = null;
             }
         }
         GC.SuppressFinalize(this);
