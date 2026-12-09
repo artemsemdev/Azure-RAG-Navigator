@@ -179,8 +179,7 @@ class RunRegistry:
 
 def _cancel_before_start(run: Run, task: asyncio.Task[None]) -> None:
     if task.cancelled() and not run.finished:
-        _LOG.info("agent.run.started")
-    run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
+        run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
         run.fail(RunFailure(409, Code.run_cancelled, "The run was cancelled."))
         run.complete()
 
@@ -239,6 +238,7 @@ async def execute(
     reserve_usage: Callable[[], Awaitable[bool]] | None = None,
 ) -> None:
     start = perf_counter()
+    _LOG.info("agent.run.started")
     run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
     try:
         if reserve_usage is not None and not await reserve_usage():
