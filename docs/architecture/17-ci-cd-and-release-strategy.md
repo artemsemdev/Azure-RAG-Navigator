@@ -4,6 +4,25 @@ classification: public
 
 # CI/CD and Release Strategy
 
+## v2 container releases
+
+A version tag runs the [signed release workflow](../../.github/workflows/release.yml).
+The workflow builds the Web, Agent and Knowledge images, blocks critical image
+findings, and pushes commit-addressed tags to GHCR. Cosign signs the immutable
+digests with GitHub OIDC and attaches SPDX SBOM attestations. GitHub attaches
+build provenance to the same digests.
+
+A separate job verifies signatures, SBOMs and provenance before starting the
+images pulled by digest. It checks service health and three versioned golden
+questions across Web, Agent and Knowledge. It uses the offline model and a
+read-only fixture corpus. Model quality and capacity are measured separately.
+
+The Azure rollout is designed and validated without deployment. A future rollout
+would first mirror verified digests into private ACR, then start a new Container
+Apps revision, check its health and telemetry, and shift traffic by policy. A
+failed release returns traffic to the last verified revision.
+
+
 ## Overview
 
 This document describes the build, test, and release strategy for RAG Navigator. The current demo does not include pipeline definitions, but the design is CI/CD-ready.
