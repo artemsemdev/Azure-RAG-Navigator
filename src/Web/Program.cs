@@ -6,6 +6,7 @@ using OpenTelemetry.Trace;
 using RAGNavigator.Infrastructure;
 using RAGNavigator.Knowledge.Observability;
 using RAGNavigator.ServiceDefaults;
+using RAGNavigator.Web.Agent;
 using RAGNavigator.Web.Components;
 using RAGNavigator.Web.Configuration;
 using RAGNavigator.Web.Documentation;
@@ -43,6 +44,9 @@ else
 builder.Services.AddKnowledgeAdminClient(builder.Configuration);
 builder.Services.AddEndpointAuthentication(endpointAuth, builder.Environment);
 builder.AddServiceDefaults();
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<ChatOwner>();
+AgentClient.Register(builder.Services, builder.Configuration);
 var telemetry = builder.Services.AddOpenTelemetry()
     .WithMetrics(metrics => metrics.AddMeter(RagTelemetry.MeterName, RagTelemetry.ModelSourceName))
     .WithTracing(tracing => tracing.AddSource(RagTelemetry.ActivitySourceName, RagTelemetry.ModelSourceName));
@@ -94,6 +98,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapChatEndpoints(endpointAuth);
+app.MapAgentEndpoints(endpointAuth);
 app.MapIndexEndpoints(endpointAuth, offline);
 app.Run();
 
