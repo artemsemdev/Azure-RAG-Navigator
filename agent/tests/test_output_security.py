@@ -1,4 +1,6 @@
+from rag_agent.api.contracts import Disposition
 from rag_agent.nodes.finalize import finalize
+from rag_agent.nodes.generate import INSUFFICIENT_CONTEXT
 from rag_agent.output_security import CANARY, filter_answer, has_private_content
 from rag_agent.tracing import make_mask
 
@@ -27,3 +29,11 @@ def test_synthetic_credentials_and_contact_are_redacted() -> None:
     assert answer == "Contact [redacted]. [redacted] for this fixture"
     assert citations == []
     assert not blocked
+
+
+def test_empty_retrieval_returns_explicit_insufficient_context() -> None:
+    result = finalize({"question": "Fixture without accessible evidence"})
+
+    assert result.get("answer") == INSUFFICIENT_CONTEXT
+    assert result.get("disposition") == Disposition.insufficient_context
+    assert result.get("citations") == []
