@@ -59,6 +59,16 @@ jobs:
         if: steps.paths.outputs.changed == 'true'
         run: docker build --tag ragnavigator-agent:ci agent
 
+      - name: Verify the agent runs with a read-only root filesystem
+        if: steps.paths.outputs.changed == 'true'
+        run: |
+          image="ragnavigator-agent:ci"
+          test "$(docker image inspect --format '{{.Config.User}}' "$image")" = 65532:65532
+          container_id="$(docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid --detach --publish 127.0.0.1::8000 --env RAGNAV_MODE=offline "$image")"
+          trap 'docker stop "$container_id" >/dev/null' EXIT
+          address="$(docker port "$container_id" 8000/tcp)"
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 "http://$address/health"
+
       - name: Scan agent image
         if: steps.paths.outputs.changed == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
