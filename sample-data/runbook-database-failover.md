@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Runbook: Azure SQL Database Failover
 
 **Owner:** Platform Engineering

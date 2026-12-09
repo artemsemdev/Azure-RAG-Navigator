@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-006: MCP as the Contract Between the Agent and the Knowledge Service
 
 **Status:** Accepted

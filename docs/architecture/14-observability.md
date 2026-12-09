@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Observability
 
 Blazor streams node timings through the Web BFF. Development Inspect exposes

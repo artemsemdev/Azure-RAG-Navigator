@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Data Model
 
 ## Overview

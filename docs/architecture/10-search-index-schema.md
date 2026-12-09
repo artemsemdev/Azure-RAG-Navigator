@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Search Index Schema
 
 ## Overview

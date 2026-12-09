@@ -4,7 +4,7 @@ namespace RAGNavigator.Knowledge.Search.Postgres;
 
 internal static class PostgresSchema
 {
-    private const int Version = 8;
+    private const int Version = 9;
 
     private const string InitialMigration = """
         CREATE EXTENSION IF NOT EXISTS vector;
@@ -182,6 +182,31 @@ internal static class PostgresSchema
         if (current < 8)
         {
             command.CommandText = PostgresVectorMigration.Sql + "INSERT INTO knowledge_schema (version) VALUES (8);";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (current < 9)
+        {
+            // Previous versions did not read an explicit classification from source metadata.
+            command.CommandText = """
+                DO $migration$
+                DECLARE
+                    index_state knowledge_index%ROWTYPE;
+                    version_number integer;
+                BEGIN
+                    SELECT * INTO STRICT index_state FROM knowledge_index FOR UPDATE;
+                    FOR version_number IN
+                        SELECT index_state.active_version
+                        UNION SELECT index_state.previous_version WHERE index_state.previous_version IS NOT NULL
+                    LOOP
+                        EXECUTE format('UPDATE %I SET acl_groups = %L WHERE acl_groups = %L',
+                            format('chunk_v%s', version_number), '{@staff}', '{}');
+                    END LOOP;
+                    UPDATE knowledge_index SET revision = revision + 1;
+                END;
+                $migration$;
+                INSERT INTO knowledge_schema (version) VALUES (9);
+                """;
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 

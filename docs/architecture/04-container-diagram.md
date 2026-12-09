@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Container Diagram
 
 > v1 architecture before the Blazor cutover. The [v2 ADR](27-adr-005-polyglot-agentic-architecture.md) describes the current separation between Web, Agent, and Knowledge.

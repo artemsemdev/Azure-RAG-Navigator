@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Well-Architected Review
 
 This review evaluates RAG Navigator against the five pillars of the Azure Well-Architected Framework, identifying current strengths, weaknesses, and the next improvement for each pillar.

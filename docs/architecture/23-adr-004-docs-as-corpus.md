@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-004: Architecture Documents as Part of the RAG Corpus
 
 **Status:** Accepted

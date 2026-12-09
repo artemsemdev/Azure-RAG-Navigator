@@ -88,6 +88,14 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         Assert.Empty(denied.Results);
         Assert.Equal(0, denied.CandidateCount);
 
+        var reader = services.GetRequiredService<IMcpKnowledgeReader>();
+        Assert.Null(await reader.FetchChunkAsync(new("restricted", "neighbors"), cancellationToken));
+        Assert.NotNull(await reader.FetchChunkAsync(new("restricted", "neighbors"), cancellationToken, ["operators"]));
+        Assert.DoesNotContain((await reader.ListDocumentsAsync([], 10, "", cancellationToken)).Documents,
+            document => document.SourceId == "restricted");
+        Assert.Contains((await reader.ListDocumentsAsync([], 10, "", cancellationToken, callerGroups: ["operators"])).Documents,
+            document => document.SourceId == "restricted");
+
         var source = await backend.RetrieveAsync(question with { SourceIds = ["unrelated"] }, cancellationToken);
         Assert.Equal("unrelated", Assert.Single(source.Results).Chunk.DocumentId);
         Assert.DoesNotContain(await index.GetIndexedDocumentsAsync(cancellationToken), item => item.DocumentId == "restricted");
@@ -115,8 +123,8 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             var manual = Path.Join(folder.FullName, "runbook-restore.md");
             var obsolete = Path.Join(folder.FullName, "standard-retired.md");
             const string text = "This technical document describes how the platform team restores persisted data and validates whether the application can safely serve requests after recovery.";
-            await File.WriteAllTextAsync(manual, "# Restore\n\n" + text, token);
-            await File.WriteAllTextAsync(obsolete, "# Retired\n\n" + text, token);
+            await File.WriteAllTextAsync(manual, "---\nclassification: public\n---\n\n# Restore\n\n" + text, token);
+            await File.WriteAllTextAsync(obsolete, "---\nclassification: public\n---\n\n# Retired\n\n" + text, token);
             await index.CreateOrUpdateIndexAsync(token);
 
             var first = await processor.IngestDocumentsAsync([folder.FullName], token);
@@ -144,7 +152,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
 
             Assert.Equal(2, await aliases.BuildAndSwapAsync(token));
             await Assert.ThrowsAsync<InvalidOperationException>(() => incremental.ApplyAsync(stale.Revision, [], null, token));
-            await File.WriteAllTextAsync(manual, "# Revised Restore\n\n" + text, token);
+            await File.WriteAllTextAsync(manual, "---\nclassification: public\n---\n\n# Revised Restore\n\n" + text, token);
             File.Delete(obsolete);
             Assert.Equal(1, (await processor.IngestDocumentsAsync([folder.FullName], token)).ChunksIndexed);
             var revised = Assert.Single(await index.GetIndexedDocumentsAsync(token));
@@ -182,7 +190,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         try
         {
             await File.WriteAllTextAsync(Path.Join(folder.FullName, "runbook-check.md"),
-                "# Check\n\nRestore the service, compare the state of its persisted data and record the result before resuming traffic.", token);
+                "---\nclassification: public\n---\n\n# Check\n\nRestore the service, compare the state of its persisted data and record the result before resuming traffic.", token);
             await index.CreateOrUpdateIndexAsync(token);
             Assert.Equal(1, (await processor.IngestDocumentsAsync([folder.FullName], token)).ChunksIndexed);
             await embeddings.Received(1).GenerateEmbeddingsAsync(
@@ -269,7 +277,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         var aliases = services.GetRequiredService<IIndexAliasManager>();
         var backend = services.GetRequiredService<IRetrievalBackend>();
         var reader = services.GetRequiredService<IMcpKnowledgeReader>();
-        var corpus = "# Platform Guide" + Environment.NewLine + "## Backup" + Environment.NewLine +
+        var corpus = "---\nclassification: public\n---\n\n# Platform Guide" + Environment.NewLine + "## Backup" + Environment.NewLine +
             string.Join(' ', Enumerable.Repeat("Database backup and recovery steps.", 20));
 
         var v1 = new MarkdownDocumentChunker().Chunk(corpus, "guide-backup.md", "Platform Guide");
@@ -291,7 +299,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
             chunk.Embedding = Vector(0);
         await index.UploadChunksAsync(v2, token);
 
-        var result = await reader.FetchPublicChunkAsync(new(v2[0].ChunkId, "parent"), token);
+        var result = await reader.FetchChunkAsync(new(v2[0].ChunkId, "parent"), token);
         Assert.NotNull(result);
         var parent = Assert.Single(result.Expanded);
         Assert.Equal(v2[0].ParentId, parent.ChunkId);
@@ -351,7 +359,7 @@ public sealed class PostgresRetrievalTests(ITestOutputHelper output)
         try
         {
             await File.WriteAllTextAsync(Path.Join(folder.FullName, "runbook-restore.md"),
-                "# Restore\n\nRestore the service, compare the state of its persisted data and record the result before resuming traffic.", token);
+                "---\nclassification: public\n---\n\n# Restore\n\nRestore the service, compare the state of its persisted data and record the result before resuming traffic.", token);
             Assert.Equal(2, await target.GetRequiredService<PostgresProfileRebuild>().RunAsync([folder.FullName], token));
             await targetIndex.CreateOrUpdateIndexAsync(token);
             await Assert.ThrowsAsync<InvalidOperationException>(() =>

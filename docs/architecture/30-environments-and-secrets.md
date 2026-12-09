@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Environments and Secrets
 
 **Status:** v2 baseline (M0, #23), rewritten for the local-first runtime ([ADR-010](36-adr-010-local-first-runtime.md))

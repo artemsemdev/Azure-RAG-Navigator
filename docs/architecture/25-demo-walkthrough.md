@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Demo Walkthrough
 
 ## 5-Minute Interview Demo Script

@@ -58,6 +58,7 @@ public sealed partial class MarkdownDocumentChunker : IDocumentChunker
                     DocumentOwner = metadata.Owner,
                     DocumentReference = metadata.DocumentReference,
                     SupersededBy = metadata.SupersededBy,
+                    AclGroups = metadata.AclGroups,
                     LastReviewed = metadata.LastReviewed,
                 });
                 chunkIndex++;
@@ -82,6 +83,7 @@ public sealed partial class MarkdownDocumentChunker : IDocumentChunker
                 DocumentOwner = metadata.Owner,
                 DocumentReference = metadata.DocumentReference,
                 SupersededBy = metadata.SupersededBy,
+                AclGroups = metadata.AclGroups,
                 LastReviewed = metadata.LastReviewed,
             });
         }

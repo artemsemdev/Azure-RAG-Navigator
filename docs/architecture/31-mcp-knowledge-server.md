@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # MCP Knowledge Server
 
 The Knowledge Service exposes the v1 engineering corpus over MCP Streamable

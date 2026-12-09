@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # ADR-010: Local-First Runtime: Docker Is the Only Running Environment, Azure Is the Documented Target
 
 **Status:** Accepted

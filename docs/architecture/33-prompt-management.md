@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Prompt management
 
 ## Langfuse generation prompt

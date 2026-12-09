@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Observability Standards
 
 **Version:** 1.3

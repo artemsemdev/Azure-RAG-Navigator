@@ -65,7 +65,7 @@ public sealed partial class OfflineKnowledgeIndex(
         ArgumentNullException.ThrowIfNull(query);
         var terms = Terms(query.Text).Distinct(StringComparer.Ordinal).ToArray();
         var filtered = _chunks
-            .Where(item => !query.PublicOnly || item.Chunk.AclGroups.Count == 0)
+            .Where(item => Visible(item.Chunk, query.PublicOnly ? [] : query.CallerGroups))
             .Where(item => query.SourceIds.Count == 0 || query.SourceIds.Contains(item.Chunk.DocumentId, StringComparer.Ordinal))
             .Where(item => query.DocTypes.Count == 0 || query.DocTypes.Contains(item.Chunk.DocType, StringComparer.Ordinal))
             .Where(item => query.IncludeSuperseded || item.Chunk.Status != "superseded").ToArray();
@@ -133,13 +133,14 @@ public sealed partial class OfflineKnowledgeIndex(
         string query, ReadOnlyMemory<float> queryEmbedding, int topK = 5, CancellationToken cancellationToken = default) =>
         (await RetrieveAsync(new RetrievalQuery(query, queryEmbedding, topK), cancellationToken)).Results;
 
-    public Task<GetChunkOutput?> FetchPublicChunkAsync(GetChunkInput request, CancellationToken cancellationToken)
+    public Task<GetChunkOutput?> FetchChunkAsync(GetChunkInput request, CancellationToken cancellationToken, IReadOnlyList<string>? callerGroups = null)
     {
-        var target = _chunks.FirstOrDefault(item => item.Chunk.ChunkId == request.ChunkId)?.Chunk;
+        var visible = _chunks.Select(item => item.Chunk).Where(chunk => Visible(chunk, callerGroups));
+        var target = visible.FirstOrDefault(chunk => chunk.ChunkId == request.ChunkId);
         if (target is null)
             return Task.FromResult<GetChunkOutput?>(null);
 
-        var expanded = _chunks.Select(item => item.Chunk)
+        var expanded = visible
             .Where(chunk => chunk.DocumentId == target.DocumentId && chunk.ChunkId != target.ChunkId)
             .Where(chunk => request.Expand switch
             {
@@ -151,10 +152,10 @@ public sealed partial class OfflineKnowledgeIndex(
         return Task.FromResult<GetChunkOutput?>(new GetChunkOutput(ToHit(target), expanded));
     }
 
-    public Task<ListDocumentsOutput> ListPublicDocumentsAsync(
-        IReadOnlyList<string> docTypes, int limit, string afterSourceId, CancellationToken cancellationToken, string? query = null)
+    public Task<ListDocumentsOutput> ListDocumentsAsync(
+        IReadOnlyList<string> docTypes, int limit, string afterSourceId, CancellationToken cancellationToken, string? query = null, IReadOnlyList<string>? callerGroups = null)
     {
-        var page = _chunks.Select(item => item.Chunk)
+        var page = _chunks.Select(item => item.Chunk).Where(chunk => Visible(chunk, callerGroups))
             .Where(chunk => string.CompareOrdinal(chunk.DocumentId, afterSourceId) > 0 &&
                 (docTypes.Count == 0 || docTypes.Contains(chunk.DocType, StringComparer.Ordinal)) &&
                 (string.IsNullOrEmpty(query) || chunk.DocumentTitle.Contains(query, StringComparison.OrdinalIgnoreCase) ||
@@ -172,7 +173,7 @@ public sealed partial class OfflineKnowledgeIndex(
 
     public async Task<IReadOnlyList<SourceDocument>> GetIndexedDocumentsAsync(CancellationToken cancellationToken = default)
     {
-        var documents = await ListPublicDocumentsAsync([], int.MaxValue - 1, string.Empty, cancellationToken);
+        var documents = await ListDocumentsAsync([], int.MaxValue - 1, string.Empty, cancellationToken);
         return documents.Documents.Select(document => new SourceDocument
         {
             DocumentId = document.SourceId,
@@ -183,12 +184,15 @@ public sealed partial class OfflineKnowledgeIndex(
     }
 
     public Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadAsync(string sourceId, CancellationToken cancellationToken = default) =>
+        ReadCore(sourceId, publicOnly: false);
+
+    private Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadCore(string sourceId, bool publicOnly, IReadOnlyList<string>? callerGroups = null) =>
         Task.FromResult<IReadOnlyList<Interfaces.IndexedChunk>>(_chunks.Select(item => item.Chunk)
-            .Where(chunk => chunk.DocumentId == sourceId).OrderBy(chunk => chunk.ChunkIndex)
+            .Where(chunk => chunk.DocumentId == sourceId && (!publicOnly || Visible(chunk, callerGroups))).OrderBy(chunk => chunk.ChunkIndex)
             .Select(chunk => new Interfaces.IndexedChunk(chunk.ChunkId, chunk.ChunkIndex, chunk.Section, chunk.Content)).ToArray());
 
-    public Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadPublicAsync(string sourceId, CancellationToken cancellationToken = default) =>
-        ReadAsync(sourceId, cancellationToken);
+    public Task<IReadOnlyList<Interfaces.IndexedChunk>> ReadVisibleAsync(string sourceId, IReadOnlyList<string> callerGroups, CancellationToken cancellationToken = default) =>
+        ReadCore(sourceId, publicOnly: true, callerGroups);
 
     public Task CreateOrUpdateIndexAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
@@ -197,6 +201,10 @@ public sealed partial class OfflineKnowledgeIndex(
 
     public Task DeleteAllDocumentsAsync(CancellationToken cancellationToken = default) =>
         Task.FromException(new NotSupportedException("The offline index is read-only."));
+
+    private static bool Visible(DocumentChunk chunk, IReadOnlyList<string>? callerGroups) =>
+        chunk.AclGroups.Count == 0 || callerGroups is not null &&
+        chunk.AclGroups.Any(group => callerGroups.Contains(group, StringComparer.Ordinal));
 
     private static ChunkHit ToHit(DocumentChunk chunk) =>
         new RetrievalResult { Chunk = chunk, Score = 0 }.ToChunkHit(chunk.DocType,

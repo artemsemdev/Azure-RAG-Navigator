@@ -42,7 +42,7 @@ public sealed class AzureSearchRetrievalService : IRetrievalService, IRetrievalB
             throw new ArgumentException($"Embedding must have {_dimensions} dimensions.", nameof(query));
 
         var groups = query.CallerGroups.Select(group => SearchFilter.Create($"g eq {group}", CultureInfo.InvariantCulture));
-        var acl = query.CallerGroups.Count == 0
+        var acl = query.PublicOnly || query.CallerGroups.Count == 0
             ? "not AclGroups/any()"
             : $"(not AclGroups/any() or AclGroups/any(g: {string.Join(" or ", groups)}))";
         var filters = new List<string> { acl };

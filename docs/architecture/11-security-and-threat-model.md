@@ -1,3 +1,7 @@
+---
+classification: public
+---
+
 # Security and Threat Model
 
 RAG Navigator treats questions, retrieved passages, model output, and tool
