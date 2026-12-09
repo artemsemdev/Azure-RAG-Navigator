@@ -178,6 +178,7 @@ static void ConnectChat<T>(IDistributedApplicationBuilder app, IResourceBuilder<
         secret: true, persist: persist);
     agent.WithEnvironment("AGENT_BFF_TOKEN", token);
     var endpoint = agent.GetEndpoint("http");
+    web.WithEnvironment("Features__LlmOps", app.Configuration.GetValue("Features:LlmOps", false) ? "true" : "false");
     web.WithEnvironment("Agent__BffToken", token).WithEnvironment("Agent__Endpoint", endpoint).WithReference(endpoint);
 }
 
