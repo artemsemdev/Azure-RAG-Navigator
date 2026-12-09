@@ -37,7 +37,7 @@ public sealed class SecurityHeadersMiddleware
                 && value is string nonce ? $"'self' 'nonce-{nonce}'" : "'self'";
             headers["Content-Security-Policy"] = diagram
                 ? "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-ancestors 'self'; sandbox allow-scripts allow-downloads"
-                : $"default-src 'self'; script-src {scriptSource}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
+                : $"default-src 'self'; script-src {scriptSource}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
             return Task.CompletedTask;
         });
 
