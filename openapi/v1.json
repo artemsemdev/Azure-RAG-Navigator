@@ -106,6 +106,18 @@
         }
       }
     },
+    "/api/evaluations": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/index/documents": {
       "get": {
         "tags": [
@@ -757,6 +769,9 @@
     },
     {
       "name": "Chat"
+    },
+    {
+      "name": "Evaluation"
     },
     {
       "name": "Index"

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 
 internal static class LangfuseResources
 {
-    public static void AddLangfuse<T>(this IDistributedApplicationBuilder app, IResourceBuilder<T> agent)
+    public static void AddLangfuse<T>(this IDistributedApplicationBuilder app, IResourceBuilder<T> agent, IResourceBuilder<ProjectResource> frontend)
         where T : IResourceWithEnvironment
     {
         if (!app.Configuration.GetValue("Features:LlmOps", false))
@@ -79,6 +79,13 @@ internal static class LangfuseResources
         Configure(app.AddContainer("langfuse-worker", "langfuse/langfuse-worker", "4.94.0")
                 .WithImageSHA256("32b94b87c99ad51375e5dddf15c57f572e3d8a59aa602c63e68158c014caad8d"))
             .WaitFor(web);
+
+        frontend.WithEnvironment("Features__LlmOps", "true")
+            .WithEnvironment("Langfuse__ApiUrl", host)
+            .WithEnvironment("Langfuse__PublicKey", $"pk-lf-{publicKey}")
+            .WithEnvironment("Langfuse__SecretKey", $"sk-lf-{secretKey}")
+            .WithEnvironment("Langfuse__TraceBaseUrl", $"{host}/project/rag-navigator-{profile}/traces/")
+            .WithEnvironment("Langfuse__DatasetName", app.Configuration["Langfuse:DatasetName"] ?? "rag-navigator-golden-v2");
 
         agent.WithEnvironment("LANGFUSE_HOST", host)
             .WithEnvironment("LANGFUSE_PUBLIC_KEY", $"pk-lf-{publicKey}")

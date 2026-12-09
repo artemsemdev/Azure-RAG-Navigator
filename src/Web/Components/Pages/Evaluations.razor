@@ -1,0 +1,96 @@
+@page "/Evaluations"
+@attribute [StreamRendering]
+@using RAGNavigator.Web.Evaluations
+@using System.Globalization
+@using System.Net
+@inject EvaluationReader Reader
+@inject IConfiguration Settings
+
+<PageTitle>Evaluation dashboard · RAG Navigator</PageTitle>
+<article class="documentation evaluation-dashboard">
+    <h1>Evaluation dashboard</h1>
+    @if (Restricted)
+    {
+        <p>Sign in to view the evaluation dashboard.</p>
+    }
+    else if (Snapshot is null)
+    {
+        <p role="status">Loading experiments…</p>
+    }
+    else if (Snapshot.Runs.Count == 0)
+    {
+        <p>@(Snapshot.State == "disabled" ? "Langfuse is disabled." : Snapshot.State == "unavailable" ? "Langfuse is temporarily unavailable." : "No recent experiments were found for this dataset.")</p>
+    }
+    else
+    {
+        <p>@Snapshot.Dataset @if (Snapshot.State == "cached") { <span> · Cached while Langfuse is unavailable</span> }</p>
+        <h2>Latest Baseline and Agentic runs</h2>
+        <table>
+            <thead><tr><th scope="col">Metric</th><th scope="col">Baseline</th><th scope="col">Agentic</th></tr></thead>
+            <tbody>
+                @foreach (var metric in MetricNames)
+                {
+                    <tr><th scope="row">@Label(metric)</th><td>@Score(Baseline?.Metrics, metric)</td><td>@Score(Agentic?.Metrics, metric)</td></tr>
+                }
+            </tbody>
+        </table>
+        <h2>Recent experiment trends</h2>
+        <table>
+            <thead><tr><th scope="col">Run</th><th scope="col">Date (UTC)</th>@foreach (var metric in MetricNames) { <th scope="col">@Label(metric)</th> }</tr></thead>
+            <tbody>
+                @foreach (var run in Snapshot.Runs)
+                {
+                    <tr><th scope="row">@run.Name</th><td>@run.StartTime.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                        @foreach (var metric in MetricNames) { <td>@Score(run.Metrics, metric)</td> }
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <h2>Per-example results</h2>
+        @foreach (var run in Snapshot.Runs)
+        {
+            <details class="evaluation-run">
+                <summary>@run.Name · @run.Examples.Count examples</summary>
+                <table>
+                    <thead><tr><th scope="col">Example</th><th scope="col">Correctness</th><th scope="col">Groundedness</th><th scope="col">Trace</th></tr></thead>
+                    <tbody>
+                        @foreach (var example in run.Examples)
+                        {
+                            <tr><th scope="row">@example.Id</th><td>@Verdict(example)</td><td>@Score(example.Scores, "groundedness")</td>
+                                <td>@if (Link(example.TraceId) is { } link) { <a href="@link" target="_blank" rel="noopener noreferrer">Open trace</a> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+        }
+    }
+</article>
+
+@code {
+    [CascadingParameter] private HttpContext? Context { get; set; }
+    private EvaluationSnapshot? Snapshot { get; set; }
+    private bool Restricted { get; set; }
+    private EvaluationRun? Baseline => Snapshot?.Runs.FirstOrDefault(run => run.Target == "baseline");
+    private EvaluationRun? Agentic => Snapshot?.Runs.FirstOrDefault(run => run.Target == "agentic");
+    private IEnumerable<string> MetricNames => (Snapshot?.Runs ?? []).SelectMany(run => run.Metrics.Keys).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Context is not { } context || !EvaluationAccess.CanRead(context, Settings))
+        {
+            Restricted = true;
+            return;
+        }
+        Snapshot = await Reader.ReadAsync(context.RequestAborted);
+    }
+
+    private Uri? Link(string trace) => trace.Length == 32 && trace.All(Uri.IsHexDigit) &&
+        Uri.TryCreate(Settings["Langfuse:TraceBaseUrl"], UriKind.Absolute, out var address) && address.IsLoopback && address.Scheme is "http" or "https"
+        ? new Uri(address, trace) : null;
+    private static string Label(string metric) => metric.Replace('_', ' ');
+    private static string Score(IReadOnlyDictionary<string, double>? scores, string metric) =>
+        scores is not null && scores.TryGetValue(metric, out var value) ? value.ToString("0.000", CultureInfo.InvariantCulture) : "—";
+    private static string Verdict(EvaluationExample example) => example.Scores.TryGetValue("correctness", out var score)
+        ? score >= 0.5 ? "Pass" : "Fail" : "Unscored";
+}
