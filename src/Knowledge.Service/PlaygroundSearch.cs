@@ -113,7 +113,8 @@ internal sealed partial class PlaygroundSearch(IServiceProvider services, IConfi
         if (!Offline || variant is { Chunking: null, Contextual: null })
             return (IRetrievalBackend?)services.GetService<PostgresRetrievalBackend>() ?? services.GetRequiredService<IRetrievalBackend>();
 
-        var key = (variant.Chunking ?? "v1-heading-chars", variant.Contextual ?? false);
+        var key = (variant.Chunking ?? "v1-heading-chars",
+            variant.Contextual ?? config.GetValue("Features:ContextualRetrieval", false));
         var entry = _indexes.GetOrAdd(key, match => new Lazy<Task<OfflineKnowledgeIndex>>(async () =>
         {
             IDocumentChunker chunker = match.Item1 == StructureTokenChunker.Strategy
