@@ -297,9 +297,11 @@ async def _run_graph(
     values: AgentState = {}
     running: dict[str, tuple[int, float]] = {}
     next_step = 0
+    generation_prompt: str | None = None
     state = initial_state(run.request)
     state.update(
         run_id=str(run.id),
+        include_debug=bool(run.request.debug),
         token_budget=settings.agent_token_budget,
         cost_budget_usd=settings.agent_cost_budget_usd,
         input_usd_per_million=settings.agent_input_usd_per_million,
@@ -333,6 +335,8 @@ async def _run_graph(
                 )
         if not run.request.debug:
             continue
+        if mode == "custom" and isinstance(prompt := payload.get("generation_prompt"), str):
+            generation_prompt = prompt
         if mode == "updates" and (retrieval := payload.get("retrieve")):
             run.emit(
                 "retrieval.results",
@@ -391,6 +395,7 @@ async def _run_graph(
         trace_id=run.trace_id,
         groundedness=float(verdict.grounded) if verdict is not None else None,
         verification=verdict,
+        generation_prompt=generation_prompt,
         disposition=values.get("disposition"),
         duration_ms=int((perf_counter() - started) * 1000),
         retrieved_chunks=(values.get("packed_chunks") or values.get("retrieved_chunks"))

@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using RAGNavigator.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -8,6 +11,9 @@ public partial class Chat : IAsyncDisposable
 {
     [Inject] private IJSRuntime JavaScript { get; set; } = null!;
     [Inject] private IConfiguration Configuration { get; set; } = null!;
+    [Inject] private IWebHostEnvironment Environment { get; set; } = null!;
+    private bool InspectEnabled => Environment.IsDevelopment() && Configuration.GetValue("Features:Inspect", false) &&
+        Configuration.GetValue("Security:DebugModeEnabled", true);
     private bool Offline => string.Equals(Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase);
     private bool FeedbackEnabled => Configuration.GetValue("Features:LlmOps", false);
     private string? _retryQuestion;
@@ -24,6 +30,7 @@ public partial class Chat : IAsyncDisposable
     private bool Sending { get; set; }
     private bool Busy => !Ready || Loading || Sending;
     private ChatMessage? Current { get; set; }
+    private ChatMessage? Inspection { get; set; }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -72,6 +79,7 @@ public partial class Chat : IAsyncDisposable
             }
             var thread = response.Data.Deserialize<ThreadDto>(JsonSerializerOptions.Web);
             ThreadId = id;
+            Inspection = null;
             _retryQuestion = null;
             Messages.Clear();
             if (thread?.Messages is { } history)
@@ -124,6 +132,7 @@ public partial class Chat : IAsyncDisposable
         Threads.Insert(0, thread);
         _retryQuestion = null;
         ThreadId = thread.ThreadId;
+        Inspection = null;
         Messages.Clear();
     }
 
@@ -147,13 +156,16 @@ public partial class Chat : IAsyncDisposable
 
             Question = "";
             Messages.Add(new ChatMessage("user", question));
-            Current = new ChatMessage("assistant", "");
+            Current = new ChatMessage("assistant", "")
+            {
+                Fingerprint = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(question)))[..12]
+            };
             Messages.Add(Current);
             var index = Threads.FindIndex(thread => thread.ThreadId == id);
             if (index >= 0 && Threads[index].Title is null)
                 Threads[index] = Threads[index] with { Title = question };
             StateHasChanged();
-            var status = await _api!.InvokeAsync<int>("stream", id, question, false, _receiver);
+            var status = await _api!.InvokeAsync<int>("stream", id, question, InspectEnabled, _receiver);
             if (status == 0)
             {
                 Current.Note = "Stopped.";
@@ -194,6 +206,14 @@ public partial class Chat : IAsyncDisposable
                 var node = data.GetProperty("node").GetString() ?? "node";
                 message.Steps[index] = new AgentStep(node, data.GetProperty("durationMs").GetInt32());
                 break;
+            case "retrieval.results" when InspectEnabled:
+                var chunks = data.GetProperty("results").Deserialize<ChunkHit[]>(JsonSerializerOptions.Web) ?? [];
+                if (data.TryGetProperty("packed", out var packed) && packed.GetBoolean())
+                    message.Packed = chunks.Select(chunk => chunk.ChunkId).ToHashSet(StringComparer.Ordinal);
+                else
+                    foreach (var chunk in chunks)
+                        message.Retrieved.TryAdd(chunk.ChunkId, chunk);
+                break;
             case "token":
                 message.Text += data.GetProperty("delta").GetString();
                 break;
@@ -204,7 +224,9 @@ public partial class Chat : IAsyncDisposable
                 message.DurationMs = data.TryGetProperty("durationMs", out var duration) ? duration.GetInt32() : null;
                 var usage = data.GetProperty("usage");
                 message.Tokens = usage.GetProperty("inputTokens").GetInt32() + usage.GetProperty("outputTokens").GetInt32();
-                message.Citations = data.GetProperty("citations").Deserialize<CitationDto[]>(JsonSerializerOptions.Web) ?? [];
+                message.Citations = data.GetProperty("citations").Deserialize<Citation[]>(JsonSerializerOptions.Web) ?? [];
+                if (InspectEnabled)
+                    message.Result = data.Deserialize<RunResult>(JsonSerializerOptions.Web);
                 if (data.TryGetProperty("disposition", out var disposition) && disposition.GetString() == "insufficient_context")
                     message.Note = "The available sources do not support a complete answer.";
                 else if (data.TryGetProperty("verification", out var verification) && verification.ValueKind == JsonValueKind.Object &&
@@ -306,8 +328,7 @@ public partial class Chat : IAsyncDisposable
 
     private sealed record ApiResponse(int Status, JsonElement Data);
     private sealed record ThreadDto(Guid ThreadId, string? Title, MessageDto[]? Messages);
-    private sealed record MessageDto(string Role, string Content, Guid? RunId, CitationDto[]? Citations);
-    private sealed record CitationDto(int Marker, string ChunkId, string SourceId, string FileName, string? Title, string[] SectionPath, string Quote);
+    private sealed record MessageDto(string Role, string Content, Guid? RunId, Citation[]? Citations);
 
     private sealed class ChatMessage(string role, string text)
     {
@@ -317,7 +338,7 @@ public partial class Chat : IAsyncDisposable
         public bool Completed { get; set; }
         public string? Html { get; set; }
         public string? Note { get; set; }
-        public IReadOnlyList<CitationDto> Citations { get; set; } = [];
+        public IReadOnlyList<Citation> Citations { get; set; } = [];
         public int? Rating { get; set; }
         public string? FeedbackComment { get; set; }
         public string? FeedbackError { get; set; }
@@ -326,5 +347,9 @@ public partial class Chat : IAsyncDisposable
         public SortedDictionary<int, AgentStep> Steps { get; } = [];
         public int? DurationMs { get; set; }
         public int? Tokens { get; set; }
+        public Dictionary<string, ChunkHit> Retrieved { get; } = new(StringComparer.Ordinal);
+        public HashSet<string> Packed { get; set; } = new(StringComparer.Ordinal);
+        public RunResult? Result { get; set; }
+        public string? Fingerprint { get; set; }
     }
 }

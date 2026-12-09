@@ -3,6 +3,7 @@ using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Python;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using RAGNavigator.Knowledge.Search.Postgres;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -178,7 +179,20 @@ static void ConnectChat<T>(IDistributedApplicationBuilder app, IResourceBuilder<
         secret: true, persist: persist);
     agent.WithEnvironment("AGENT_BFF_TOKEN", token);
     var endpoint = agent.GetEndpoint("http");
-    web.WithEnvironment("Features__LlmOps", app.Configuration.GetValue("Features:LlmOps", false) ? "true" : "false");
+    if (app.Environment.IsDevelopment() && app.Configuration.GetValue("Features:Inspect", false))
+    {
+        agent.WithEnvironment("AGENT_DEBUG", "true");
+        web.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development").WithEnvironment("Features__Inspect", "true");
+    }
+    if (app.Configuration.GetValue("Features:LlmOps", false))
+    {
+        var port = app.Configuration.GetValue("Langfuse:Port", 34300);
+        var profile = app.Configuration.GetValue("Langfuse:Profile", "local");
+        var traceUrl = FormattableString.Invariant($"http://127.0.0.1:{port}/project/rag-navigator-{profile}/traces/");
+        web.WithEnvironment("Features__LlmOps", "true").WithEnvironment("Langfuse__TraceBaseUrl", traceUrl);
+    }
+    if (app.Configuration["ASPNETCORE_URLS"] is { } dashboard)
+        web.WithEnvironment("Observability__AspireDashboardUrl", dashboard);
     web.WithEnvironment("Agent__BffToken", token).WithEnvironment("Agent__Endpoint", endpoint).WithReference(endpoint);
 }
 

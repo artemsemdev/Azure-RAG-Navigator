@@ -1,0 +1,113 @@
+@using RAGNavigator.Contracts
+@using System.Globalization
+@inject IConfiguration Settings
+<aside class="inspect-drawer" role="region" aria-labelledby="inspect-heading">
+    <header>
+        <h2 id="inspect-heading">Inspect answer</h2>
+        <button type="button" @onclick="Close">Close</button>
+    </header>
+    <nav aria-label="Inspection views">
+        @foreach (var tab in Tabs)
+        {
+            <button type="button" aria-pressed="@(Selected == tab)" @onclick="() => Selected = tab">@tab</button>
+        }
+    </nav>
+    @switch (Selected)
+    {
+        case "Trace":
+            <dl>
+                <dt>Trace ID</dt><dd><code>@Result.TraceId</code></dd>
+                <dt>Question fingerprint</dt><dd>@Fingerprint</dd>
+                <dt>Retrieved chunks</dt><dd>@Retrieved.Count</dd>
+                <dt>Chunks used in context</dt><dd>@Packed.Count</dd>
+                <dt>Citations</dt><dd>@Result.Citations.Count</dd>
+                <dt>Outcome</dt><dd>@(Result.Disposition?.Replace('_', ' ') ?? Result.Status)</dd>
+            </dl>
+            <AgentTimeline Steps="Steps" Finished="true" Succeeded="true" DurationMs="@((int?)Result.DurationMs)"
+                           Tokens="@(Result.Usage.InputTokens + Result.Usage.OutputTokens)" />
+            @if (TraceLink(Settings["Langfuse:TraceBaseUrl"], Result.TraceId) is { } langfuse)
+            {
+                <p><a href="@langfuse" target="_blank" rel="noopener noreferrer">Open in Langfuse</a></p>
+            }
+            @if (TraceLink(Settings["Observability:AspireDashboardUrl"], $"traces/detail/{Result.TraceId}") is { } aspire)
+            {
+                <p><a href="@aspire" target="_blank" rel="noopener noreferrer">Open in Aspire dashboard</a></p>
+            }
+            break;
+        case "Retrieval":
+            @if (Retrieved.Count == 0)
+            {
+                <p>The agent did not retrieve any chunks.</p>
+            }
+            @foreach (var hit in Retrieved)
+            {
+                <article>
+                    <h3>@(hit.Title ?? hit.FileName)</h3>
+                    <p>@string.Join(" / ", hit.SectionPath)</p>
+                    <p><code>@hit.SourceId</code> · Score @Score(hit.Score)
+                        @if (hit.RerankerScore is { } rank)
+                        {
+                            <span> · Reranked @Score(rank)</span>
+                        }
+                    </p>
+                    <p>@(Result.Citations.Any(item => item.ChunkId == hit.ChunkId) ? "Cited" : "Uncited") · @(Packed.Contains(hit.ChunkId) ? "Used in context" : "Outside final context")</p>
+                    <p>@(hit.Caption ?? hit.Content)</p>
+                </article>
+            }
+            break;
+        case "Prompt":
+            @if (Result.GenerationPrompt is { } prompt)
+            {
+                <pre tabindex="0">@prompt</pre>
+            }
+            else
+            {
+                <p>No generation prompt was available for this run.</p>
+            }
+            break;
+        case "Citations":
+            @if (Result.Citations.Count == 0)
+            {
+                <p>No explicit citations were returned.</p>
+            }
+            @foreach (var citation in Result.Citations)
+            {
+                <article><h3>[@citation.Marker] @(citation.Title ?? citation.FileName)</h3>
+                    <p>@string.Join(" / ", citation.SectionPath)</p>
+                    <blockquote>@citation.Quote</blockquote>
+                </article>
+            }
+            break;
+        case "Verification":
+            @if (Result.Verification is { } verification)
+            {
+                <p>@(verification.Grounded ? "Supported by the retrieved evidence" : "Evidence gaps were detected")</p>
+                <p>Invalid citations: @verification.InvalidCitations</p>
+                @foreach (var claim in verification.UnsupportedClaims)
+                {
+                    <p>@claim</p>
+                }
+            }
+            else
+            {
+                <p>The verifier did not run.</p>
+            }
+            break;
+    }
+</aside>
+
+@code {
+    private static readonly string[] Tabs = ["Trace", "Retrieval", "Prompt", "Citations", "Verification"];
+    [Parameter, EditorRequired] public RunResult Result { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyCollection<ChunkHit> Retrieved { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlySet<string> Packed { get; set; } = new HashSet<string>();
+    [Parameter, EditorRequired] public IReadOnlyDictionary<int, AgentStep> Steps { get; set; } = new Dictionary<int, AgentStep>();
+    [Parameter] public string? Fingerprint { get; set; }
+    [Parameter] public EventCallback Close { get; set; }
+    private string Selected { get; set; } = "Trace";
+
+    private static string Score(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+    private static Uri? TraceLink(string? origin, string path) =>
+        Uri.TryCreate(origin?.TrimEnd('/') + "/", UriKind.Absolute, out var address) && address.Scheme is "https" or "http"
+            ? new Uri(address, path) : null;
+}
