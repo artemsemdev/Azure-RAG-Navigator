@@ -1,10 +1,10 @@
 terraform {
-  required_version = ">= 1.5"
+  required_version = ">= 1.7, < 2.0"
 
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.0"
+      version = "~> 4.81"
     }
   }
 
@@ -55,7 +55,6 @@ module "search" {
   project             = var.project
   environment         = var.environment
   search_sku          = var.search_sku
-  index_name          = var.search_index_name
   tags                = local.tags
 }
 
@@ -112,9 +111,8 @@ resource "azurerm_monitor_diagnostic_setting" "openai" {
     category_group = "allLogs"
   }
 
-  metric {
+  enabled_metric {
     category = "AllMetrics"
-    enabled  = true
   }
 }
 
@@ -129,9 +127,8 @@ resource "azurerm_monitor_diagnostic_setting" "search" {
     category_group = "allLogs"
   }
 
-  metric {
+  enabled_metric {
     category = "AllMetrics"
-    enabled  = true
   }
 }
 
@@ -146,9 +143,8 @@ resource "azurerm_monitor_diagnostic_setting" "app_service" {
     category_group = "allLogs"
   }
 
-  metric {
+  enabled_metric {
     category = "AllMetrics"
-    enabled  = true
   }
 }
 
