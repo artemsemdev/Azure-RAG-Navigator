@@ -1,0 +1,37 @@
+name: Defensive Security
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  security-invariants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+          cache-dependency-glob: agent/uv.lock
+      - name: Verify agent security invariants
+        working-directory: agent
+        run: |
+          uv sync --locked
+          uv run --locked pytest tests/test_knowledge.py tests/test_run_api.py tests/test_tracing.py
+      - name: Verify Web and Knowledge security invariants
+        run: |
+          dotnet build tests/RAGNavigator.IntegrationTests -c Release
+          dotnet tests/RAGNavigator.IntegrationTests/bin/Release/net11.0/RAGNavigator.IntegrationTests.dll \
+            --filter-class '*WebSecurityTests'
+          dotnet tests/RAGNavigator.IntegrationTests/bin/Release/net11.0/RAGNavigator.IntegrationTests.dll \
+            --filter-class '*McpSecurityTests'
