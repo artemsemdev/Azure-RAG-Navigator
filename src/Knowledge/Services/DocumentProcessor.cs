@@ -134,7 +134,15 @@ public sealed class DocumentProcessor
                     if (manifest is not null && !seenSources.Add(sourceId))
                         throw new InvalidDataException("A document with this source name was already found.");
 
-                    var content = await File.ReadAllTextAsync(filePath, cancellationToken);
+                    var screened = await IngestionContentPolicy.ReadAsync(filePath, _logger, cancellationToken);
+                    if (screened.Text is not { } content)
+                    {
+                        if (manifest is not null && manifest.ContentHashes.ContainsKey(sourceId))
+                            changes.Add(new IndexedDocumentUpdate(sourceId, IngestionContentPolicy.Version + "-quarantined", []));
+                        filesFailed++;
+                        reportProgress?.Invoke(new(files.Count, filesProcessed, filesFailed, fileName));
+                        continue;
+                    }
                     var documentHash = ComputeHash(content);
                     string? hash = null;
                     if (manifest is not null)
@@ -144,7 +152,7 @@ public sealed class DocumentProcessor
                             : content;
                         if (_contextGenerator is not null)
                             hashInput = _contextGenerator.PromptVersion + "\n" + hashInput;
-                        hash = hashInput == content ? documentHash : ComputeHash(hashInput);
+                        hash = ComputeHash(IngestionContentPolicy.Version + "\n" + screened.SourceHash + "\n" + hashInput);
                         if (manifest.ContentHashes.TryGetValue(sourceId, out var existingHash)
                             && string.Equals(hash, existingHash, StringComparison.Ordinal))
                         {

@@ -81,3 +81,12 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 
 - Each SR above maps to at least one threat, and each of the 36 threats maps to at least one SR.
 - The M6 security case (#79) adds an evidence column (test, screenshot or configuration) for every SR.
+
+### Ingestion preprocessing
+
+Both indexes screen documents before chunking or generating context. Ingestion reads
+bounded UTF-8 Markdown and plain-text files from the configured corpus folders. Files
+above 2 MiB, invalid UTF-8, and linked inputs are excluded. The processor strips HTML
+comments, executable HTML blocks, HTML tags, and invisible Unicode formatting characters.
+It redacts email addresses. Audit events record the reason, source name, and SHA-256
+when available. Re-indexing removes a rejected document's previously indexed chunks.

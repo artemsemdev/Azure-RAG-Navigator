@@ -62,6 +62,39 @@ public class DocumentProcessorTests : IDisposable
             Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData("Visible<!-- hidden -->text", "Visibletext")]
+    [InlineData("Visible<!-- unfinished", "Visible")]
+    [InlineData("Visible<script>hidden</script>text", "Visibletext")]
+    [InlineData("Visible<b>text</b>", "Visibletext")]
+    [InlineData("Visible\u200B\u202Etext", "Visibletext")]
+    [InlineData("Visible\U000E0061\U000E007Ftext", "Visibletext")]
+    [InlineData("Visible\u034F\uFE0Ftext", "Visibletext")]
+    [InlineData("Contact fixture@example.invalid", "Contact [redacted]")]
+    public async Task IngestionScreensTextBeforePassingItToTheChunker(string original, string expected)
+    {
+        await File.WriteAllTextAsync(Path.Join(_tempDir, "fixture.md"), original);
+        _chunker.Chunk(Arg.Any<string>(), "fixture.md", Arg.Any<string>()).Returns([]);
+
+        var summary = await _processor.IngestDocumentsAsync([_tempDir]);
+
+        Assert.Equal(0, summary.FilesFailed);
+        _chunker.Received(1).Chunk(expected, "fixture.md", Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task RejectedSourcesNeverReachTheChunker()
+    {
+        await File.WriteAllBytesAsync(Path.Join(_tempDir, "invalid.md"), [0xff, 0xfd]);
+        await File.WriteAllBytesAsync(Path.Join(_tempDir, "oversize.md"), new byte[2 * 1024 * 1024 + 1]);
+
+        var summary = await _processor.IngestDocumentsAsync([_tempDir]);
+
+        Assert.Equal(2, summary.FilesFailed);
+        Assert.Equal(0, summary.FilesProcessed);
+        _chunker.DidNotReceive().Chunk(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>());
+    }
+
     [Fact]
     public async Task IngestDocumentsAsync_RecreatesIndexAfterClearingBeforeUpload()
     {
