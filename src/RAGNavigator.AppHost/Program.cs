@@ -40,12 +40,6 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
     return;
 }
 
-var adminKey = builder.AddParameter(
-    "local-admin-key",
-    new GenerateParameterDefault { MinLength = 32 },
-    secret: true,
-    persist: true);
-
 var web = builder.AddProject<Projects.RAGNavigator_Web>("web")
     .WithEnvironment("Runtime__Profile", "local")
     .WithHttpEndpoint(name: "http")
@@ -71,7 +65,6 @@ var mcpToken = builder.AddParameter(
     secret: true,
     persist: true);
 var knowledgeService = builder.AddProject<Projects.RAGNavigator_Knowledge_Service>("knowledge-service")
-    .WithEnvironment("Security__AdminApiKey", adminKey)
     .WithEnvironment("Security__McpBearerToken", mcpToken)
     .WithReference(knowledge)
     .WaitFor(knowledge)
@@ -103,6 +96,10 @@ if (builder.ConnectIdentity(web) is { } authority)
         .WithEnvironment("Security__CallerContextPrivateKey", privateKey);
     agent.WithEnvironment("CALLER_CONTEXT_PUBLIC_KEY", publicKey);
     knowledgeService.WithEnvironment("Security__CallerContextPublicKey", publicKey);
+}
+else if (!string.IsNullOrEmpty(builder.Configuration["Parameters:local-admin-key"]))
+{
+    knowledgeService.WithEnvironment("Security__AdminApiKey", builder.AddParameter("local-admin-key", secret: true));
 }
 ConnectChat(builder, web, agent, persist: true);
 builder.AddLangfuse(agent, web);

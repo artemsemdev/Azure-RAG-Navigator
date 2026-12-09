@@ -167,3 +167,10 @@ Aspire generates the demo passwords from the `keycloak-reader`,
 `keycloak-security-reader`, and `keycloak-admin` secret parameters. Read these
 values through the local Aspire configuration, and keep them out of shared
 logs and screenshots. Supply `OIDC_AUTHORITY` to use an existing provider.
+
+The default local AppHost starts Keycloak. Signed-in Admin users can start and
+inspect ingestion jobs or manage index aliases under `/api/admin/knowledge`.
+Web uses the internal service credential and signs the caller context, which
+Knowledge verifies before applying the Admin role check. The disposable eval
+and integration fixtures explicitly configure their compatibility key and
+run independently of browser sign-in.

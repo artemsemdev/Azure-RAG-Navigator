@@ -90,6 +90,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapAgentEndpoints(endpointAuth);
+app.MapKnowledgeAdminEndpoints(endpointAuth);
 app.MapSourceEndpoints(endpointAuth);
 app.MapEvaluationEndpoints(endpointAuth);
 app.MapPlaygroundEndpoints(endpointAuth);

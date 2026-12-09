@@ -15,7 +15,7 @@ internal static class KeycloakResources
             return externalAuthority;
         }
 
-        if (!app.Configuration.GetValue("Features:Identity", false))
+        if (!app.Configuration.GetValue("Features:Identity", string.IsNullOrEmpty(app.Configuration["Parameters:local-admin-key"])))
             return null;
 
         var keycloakPort = app.Configuration.GetValue("Keycloak:Port", 8180);

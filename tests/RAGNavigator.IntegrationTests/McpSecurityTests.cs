@@ -65,6 +65,16 @@ public sealed class McpSecurityTests
             Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
         }
 
+        var jobPath = $"/admin/ingestions/{Guid.NewGuid()}";
+        foreach (var (role, expected) in new[] { ("Reader", HttpStatusCode.Forbidden), ("Admin", HttpStatusCode.NotFound) })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, jobPath);
+            request.Headers.Add(SignedCallerContext.HeaderName,
+                SignedCallerContext.Sign(trusted, subject, [role], [], now));
+            using var status = await http.SendAsync(request, token);
+            Assert.Equal(expected, status.StatusCode);
+        }
+
         http.DefaultRequestHeaders.Add(SignedCallerContext.HeaderName,
             SignedCallerContext.Sign(trusted, subject, ["Reader"], [], now));
         var transport = new HttpClientTransport(new HttpClientTransportOptions
