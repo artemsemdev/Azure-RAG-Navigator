@@ -257,26 +257,17 @@ Agent token. Knowledge ingestion requires its own `Security__AdminApiKey`.
 - **Cognitive Services OpenAI User** on the Azure OpenAI resource
 - **Search Index Data Contributor** on the Azure AI Search resource
 
-## Security (OWASP)
+## Security
 
-| Control | Implementation |
-|---------|---------------|
-| **Prompt injection** | `InputSanitizer` (13 pattern categories) + escaped `<user_question>` delimiters + system prompt hardening + low temperature |
-| **Rate limiting** | The Web chat policy allows 20 guarded requests per IP per minute |
-| **Security headers** | CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, HSTS |
-| **CSRF protection** | Same-origin checks, strict session cookies, and JSON request validation |
-| **Chat protection** | Per-user thread ownership through a protected local browser session or bearer identity |
-| **Admin protection** | `X-Admin-Key` header required for Knowledge ingestion and document endpoints; fixed-time validation |
-| **Bearer auth mode** | Optional JWT bearer authentication for Entra-compatible production deployments |
-| **Debug mode gating** | Disabled in production; system prompt stripped from debug output |
-| **Input sanitization** | Control character stripping, invisible Unicode removal, whitespace normalization |
-| **Error handling** | Generic error responses in production — no stack traces or Azure SDK details |
-| **Path traversal** | `SampleDataPath` validated against repo root |
-| **Corpus integrity** | Documents are operator-controlled (file system), no user uploads |
-| **Secret management** | Environment variables for dev; Key Vault + managed identity for production |
-| **Least privilege** | RBAC roles grant only the permissions the app needs |
+- **Chat access.** The Web gateway checks request origin, applies rate limits, and isolates threads by caller.
+- **Retrieval and tools.** The Agent checks the MCP catalog against a pinned digest and limits tool calls per run.
+- **Generated output.** Private prompt markers are withheld, recognizable credentials are redacted, and Markdown cannot load external images.
+- **Runtime boundaries.** The local stack binds services to loopback. Azure target controls are recorded separately.
+- **Build checks.** CI runs secret scanning, dependency audits, and security regressions.
 
-See [Security & Threat Model](docs/architecture/11-security-and-threat-model.md) for the full threat analysis.
+See the [security controls and evidence matrix](docs/security/controls-matrix.md)
+for test evidence and remaining gaps. See the [security policy](SECURITY.md)
+for private reporting.
 
 ## Non-Functional Thinking
 

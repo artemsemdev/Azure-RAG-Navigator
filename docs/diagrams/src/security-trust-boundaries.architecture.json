@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "RAG Navigator v2 — Trust Boundaries and Attack Entry Points",
+    "title": "RAG Navigator v2 — Security trust boundaries",
     "output": "docs/diagrams/html/security-trust-boundaries.html",
     "quality_profile": "showcase",
     "locale": "en"
@@ -22,9 +22,9 @@
       "id": "author",
       "type": "external",
       "label": "Document authors",
-      "sublabel": "Git repo · uploads",
+      "sublabel": "operator-selected Git corpus",
       "tag": "E2",
-      "explanation": "Anyone who can change a corpus document can plant indirect prompt injection that the agent later retrieves."
+      "explanation": "Ingestion reads configured repository folders and treats document text as untrusted input."
     },
     {
       "id": "entra",
@@ -43,8 +43,8 @@
       "id": "api",
       "type": "backend",
       "label": "Api / BFF",
-      "sublabel": "authn · guards · quotas",
-      "explanation": "Gateway layer: authentication, input guards, prompt-attack classifier on user input, per-user quotas, caller-context signing."
+      "sublabel": "caller · origin · request limits",
+      "explanation": "The Web gateway checks request origin, caller ownership, and request limits. The local identity changes add signed caller context where configured."
     },
     {
       "id": "agent",
@@ -52,14 +52,14 @@
       "label": "Agent",
       "sublabel": "LangGraph · budgets",
       "tag": "E3",
-      "explanation": "Treats every retrieved chunk and tool result as untrusted data: delimited, datamarked, never in the system role. Bounded steps, tool calls and tokens."
+      "explanation": "The Agent uses a pinned MCP catalog, bounded tool calls, and output filtering. Retrieved chunks are supplied as untrusted evidence."
     },
     {
       "id": "knowledge",
       "type": "backend",
       "label": "Knowledge MCP",
       "sublabel": "read-only tools · ACL",
-      "explanation": "Builds the ACL filter from the signed caller context, never from tool arguments. Ingestion sanitizes and scans documents before indexing."
+      "explanation": "Knowledge exposes read-only MCP tools. The retrieval backend applies storage-side ACL predicates."
     },
     {
       "id": "search",
@@ -85,7 +85,7 @@
       "label": "Langfuse (self-hosted)",
       "sublabel": "masked traces · datasets",
       "tag": "E5",
-      "explanation": "LLMOps store inside the boundary: no third party receives prompts, chunks or answers. It concentrates sensitive content, so access, masking and loopback-only exposure still apply."
+      "explanation": "Self-hosted Langfuse collects masked observations when enabled. Access to traces and datasets remains within the runtime boundary."
     }
   ],
   "boundaries": [

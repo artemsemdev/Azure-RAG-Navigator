@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Navigator security layers",
+    "output": "docs/diagrams/html/security-layers.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Browser",
+      "sublabel": "CSP and safe Markdown"
+    },
+    {
+      "id": "web",
+      "type": "backend",
+      "label": "Web gateway",
+      "sublabel": "Origin and caller checks"
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent",
+      "sublabel": "Budgets and output checks"
+    },
+    {
+      "id": "knowledge",
+      "type": "backend",
+      "label": "Knowledge",
+      "sublabel": "Read-only MCP tools"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Access filters on retrieval"
+    }
+  ],
+  "connections": [
+    {
+      "id": "chat",
+      "from": "browser",
+      "to": "web",
+      "label": "chat request",
+      "variant": "default"
+    },
+    {
+      "id": "run",
+      "from": "web",
+      "to": "agent",
+      "label": "service identity",
+      "variant": "security"
+    },
+    {
+      "id": "mcp",
+      "from": "agent",
+      "to": "knowledge",
+      "label": "pinned MCP catalog",
+      "variant": "security"
+    },
+    {
+      "id": "query",
+      "from": "knowledge",
+      "to": "postgres",
+      "label": "filtered query",
+      "variant": "default"
+    }
+  ]
+}

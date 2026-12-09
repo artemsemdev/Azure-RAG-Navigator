@@ -1,0 +1,20 @@
+name: Security Evidence
+
+on:
+  pull_request:
+    paths: ['docs/security/**', 'scripts/security/**', '.github/workflows/security-evidence.yml']
+  push:
+    branches: [master]
+    paths: ['docs/security/**', 'scripts/security/**', '.github/workflows/security-evidence.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  control-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: python3 scripts/security/check-evidence.py
