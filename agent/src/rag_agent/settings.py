@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     agent_debug: bool = False
     agent_node_timeout_seconds: float = Field(default=40, gt=0, le=180)
     agent_run_timeout_seconds: float = Field(default=90, gt=0, le=300)
+    agent_tool_call_budget: int = Field(default=32, ge=1, le=100)
     agent_token_budget: int = Field(default=15000, gt=0, le=200000)
     agent_cost_budget_usd: float = Field(default=0.10, gt=0, le=10)
     agent_input_usd_per_million: float = Field(default=0, ge=0)
