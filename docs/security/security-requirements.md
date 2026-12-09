@@ -81,3 +81,11 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 
 - Each SR above maps to at least one threat, and each of the 36 threats maps to at least one SR.
 - The M6 security case (#79) adds an evidence column (test, screenshot or configuration) for every SR.
+
+### Software dependencies
+
+Use the checked-in Python lockfile and `uv sync --locked` for reproducible environments.
+Deserialize incoming payloads as JSON validated against the shared contracts. LangChain's
+object-loading APIs are reserved for trusted code and must never consume requests,
+retrieved data, tool responses, or stored external inputs. Review GitHub security
+advisories and the agent CI dependency audit before updating these libraries.

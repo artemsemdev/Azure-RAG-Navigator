@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 jobs:
   secret-scan:
@@ -18,12 +17,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
       - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v3
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -32,10 +31,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Run Trivy config scan
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: config
           scan-ref: infra
@@ -61,7 +60,7 @@ jobs:
           image="ragnavigator-web:ci"
           test "$(docker image inspect --format '{{.Config.User}}' "$image")" = 1654
           test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$GITHUB_SHA"
-          container_id="$(docker run --rm --detach --publish 127.0.0.1::8080 "$image")"
+          container_id="$(docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid --detach --publish 127.0.0.1::8080 "$image")"
           trap 'docker stop "$container_id" >/dev/null' EXIT
           address="$(docker port "$container_id" 8080/tcp)"
           curl --fail --show-error --silent --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 "http://$address/health" ||
