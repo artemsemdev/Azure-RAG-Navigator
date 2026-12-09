@@ -29,7 +29,7 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
         .WithEnvironment("KNOWLEDGE_ENDPOINT", offlineKnowledge.GetEndpoint("http"))
         .WaitFor(offlineKnowledge);
     ConnectChat(builder, offlineWeb, offlineAgent, persist: false);
-    builder.AddLangfuse(offlineAgent);
+    builder.AddLangfuse(offlineAgent, offlineWeb);
 
     await builder.Build().RunAsync();
     return;
@@ -87,7 +87,7 @@ var agent = AddAgent(builder)
     .WithEnvironment("AGENT_API_TOKEN", agentToken)
     .WaitFor(knowledgeService);
 ConnectChat(builder, web, agent, persist: true);
-builder.AddLangfuse(agent);
+builder.AddLangfuse(agent, web);
 if (contextual)
     knowledgeService.WithEnvironment("Features__ContextualRetrieval", "true");
 string[] sharedNames = ["Chunking:Strategy", "Ollama:EmbeddingDimensions", "Postgres:VectorCompression", "Postgres:HnswEfSearch"];
