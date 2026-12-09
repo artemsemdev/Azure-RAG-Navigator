@@ -96,5 +96,7 @@ Both indexes screen documents before chunking or generating context. Ingestion r
 bounded UTF-8 Markdown and plain-text files from the configured corpus folders. Files
 above 2 MiB, invalid UTF-8, and linked inputs are excluded. The processor strips HTML
 comments, executable HTML blocks, HTML tags, and invisible Unicode formatting characters.
-It redacts email addresses. Audit events record the reason, source name, and SHA-256
+It redacts email addresses and uses a heuristic scanner in the local and offline profiles.
+Documents flagged by the scanner are excluded before generating context or embeddings.
+Audit events record the reason, source name, and SHA-256
 when available. Re-indexing removes a rejected document's previously indexed chunks.

@@ -83,6 +83,25 @@ public class DocumentProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task ADetectorVerdictStopsTheWholeDocumentBeforeEmbedding()
+    {
+        await File.WriteAllTextAsync(Path.Join(_tempDir, "fixture.md"), "Fixture source");
+        _chunker.Chunk(Arg.Any<string>(), "fixture.md", Arg.Any<string>())
+            .Returns([MakeChunk("fixture.md", "Example", "Fixture excerpt", 0)]);
+        var detector = Substitute.For<IPromptAttackDetector>();
+        detector.IsSuspicious("Fixture excerpt").Returns(true);
+        var processor = new DocumentProcessor(_chunker, _embeddingService, _indexService, _logger,
+            promptAttackDetector: detector);
+
+        var summary = await processor.IngestDocumentsAsync([_tempDir]);
+
+        Assert.Equal(1, summary.FilesFailed);
+        Assert.Equal(0, summary.ChunksIndexed);
+        await _embeddingService.DidNotReceive().GenerateEmbeddingsAsync(
+            Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task RejectedSourcesNeverReachTheChunker()
     {
         await File.WriteAllBytesAsync(Path.Join(_tempDir, "invalid.md"), [0xff, 0xfd]);

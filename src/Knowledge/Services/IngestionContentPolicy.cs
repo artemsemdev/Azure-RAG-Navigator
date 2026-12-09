@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using RAGNavigator.Knowledge.Interfaces;
+using RAGNavigator.Knowledge.Models;
 
 namespace RAGNavigator.Knowledge.Services;
 
@@ -62,6 +64,17 @@ internal sealed partial class IngestionContentPolicy
         if (redacted != sanitized)
             Record("pii_redacted", "contact_address", path, hash, logger);
         return new(redacted, hash);
+    }
+
+    internal static bool RejectSuspiciousChunks(
+        IReadOnlyList<DocumentChunk> chunks, IPromptAttackDetector? detector, string source, string? hash, ILogger? logger)
+    {
+        if (detector is null || !chunks.Any(chunk => detector.IsSuspicious(chunk.Content)))
+            return false;
+
+        Record("document_attack_detected", "heuristic_verdict", source, hash, logger);
+        Record("doc_quarantined", "heuristic_verdict", source, hash, logger);
+        return true;
     }
 
     private static bool IsLinked(FileSystemInfo entry) => (entry.Attributes & FileAttributes.ReparsePoint) != 0;

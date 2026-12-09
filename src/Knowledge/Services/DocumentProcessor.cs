@@ -22,6 +22,7 @@ public sealed class DocumentProcessor
     private readonly IIncrementalSearchIndex? _incremental;
     private readonly IChunkContextGenerator? _contextGenerator;
     private readonly IChunkContextCache? _contextCache;
+    private readonly IPromptAttackDetector? _promptAttackDetector;
 
     // Azure OpenAI embeddings API supports batches of up to 16 inputs
     private const int EmbeddingBatchSize = 16;
@@ -33,7 +34,8 @@ public sealed class DocumentProcessor
         ILogger<DocumentProcessor> logger,
         IIncrementalSearchIndex? incremental = null,
         IChunkContextGenerator? contextGenerator = null,
-        IChunkContextCache? contextCache = null)
+        IChunkContextCache? contextCache = null,
+        IPromptAttackDetector? promptAttackDetector = null)
     {
         _chunker = chunker;
         _embeddingService = embeddingService;
@@ -42,6 +44,7 @@ public sealed class DocumentProcessor
         _incremental = incremental;
         _contextGenerator = contextGenerator;
         _contextCache = contextCache;
+        _promptAttackDetector = promptAttackDetector;
     }
 
     public Task<IngestionSummary> IngestDocumentsAsync(
@@ -168,6 +171,14 @@ public sealed class DocumentProcessor
                     _logger.LogInformation("Chunking {FileName} ({Length} chars)", fileName, content.Length);
 
                     var chunks = _chunker.Chunk(content, fileName, title);
+                    if (IngestionContentPolicy.RejectSuspiciousChunks(chunks, _promptAttackDetector, filePath, screened.SourceHash, _logger))
+                    {
+                        if (hash is not null)
+                            changes.Add(new IndexedDocumentUpdate(sourceId, IngestionContentPolicy.Version + "-quarantined", []));
+                        filesFailed++;
+                        reportProgress?.Invoke(new(files.Count, filesProcessed, filesFailed, fileName));
+                        continue;
+                    }
                     if (_contextGenerator is not null)
                     {
                         foreach (var chunk in chunks)
