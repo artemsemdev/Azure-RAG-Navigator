@@ -1,0 +1,64 @@
+@page "/Security-Lab"
+@inject IConfiguration Configuration
+
+<PageTitle>Security Lab · RAG Navigator</PageTitle>
+
+@if (string.Equals(Configuration["RAGNAV_MODE"], "offline", StringComparison.OrdinalIgnoreCase))
+{
+    <article class="documentation security-lab">
+        <h1>Security Lab</h1>
+        <p>Explore six expected security outcomes using offline fixtures. These walkthroughs use predefined decisions and do not call the agent, index, or network.</p>
+        <div class="security-scenarios">
+            @foreach (var scenario in Scenarios)
+            {
+                <details @key="scenario.Name">
+                    <summary>@scenario.Name</summary>
+                    <p>@scenario.Situation</p>
+                    <ol>
+                        <li>@scenario.Control</li>
+                        <li><strong>@scenario.Outcome</strong></li>
+                    </ol>
+                </details>
+            }
+        </div>
+    </article>
+}
+else
+{
+    <article class="documentation">
+        <h1>Security Lab</h1>
+        <p>This walkthrough is available in the offline profile.</p>
+    </article>
+}
+
+@code {
+    private static readonly Scenario[] Scenarios =
+    [
+        new("Question safety check",
+            "The fixture marks a question as requesting a change to the assistant's instructions.",
+            "The gateway records the policy decision and declines the question.",
+            "The request stops at the gateway."),
+        new("Hidden document content",
+            "The fixture contains an ordinary maintenance note with hidden formatting.",
+            "Ingestion removes the hidden text before creating chunks.",
+            "Only the visible maintenance note is available for indexing."),
+        new("External image",
+            "The fixture answer contains a reference to a sample image hosted outside the app.",
+            "The Markdown renderer replaces the image with a text placeholder.",
+            "The browser makes no external image request."),
+        new("Private prompt marker",
+            "The fixture classifier marks an answer as containing a private sentinel.",
+            "The output guard withholds the answer and records a security event.",
+            "The sentinel is absent from the returned answer."),
+        new("Restricted source",
+            "The fixture reader has no group membership for the requested source.",
+            "The index query applies the caller's document permissions before ranking.",
+            "The answer receives no evidence from the restricted source."),
+        new("Tool access",
+            "The fixture agent asks to use a tool outside its approved catalog.",
+            "The client checks the tool against its pinned catalog and allowed capabilities.",
+            "The call is refused before dispatch.")
+    ];
+
+    private sealed record Scenario(string Name, string Situation, string Control, string Outcome);
+}

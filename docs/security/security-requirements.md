@@ -77,6 +77,14 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 | SR-31 | Evaluation datasets and gate thresholds must be versioned in the repository and protected by CODEOWNERS. The gate fails closed. | T-28 | #55 |
 | SR-35 | An automated red-team suite (PyRIT and a Langfuse adversarial dataset) must run nightly in CI against small local models and before every release against the demo models. An attack success rate above the threshold blocks the release. | T-01; regression for T-02, T-04, T-05, T-08, T-12 | #75 |
 
+### Software dependencies
+
+Use the checked-in Python lockfile and `uv sync --locked` for reproducible environments.
+Deserialize incoming payloads as JSON validated against the shared contracts. LangChain's
+object-loading APIs are reserved for trusted code and must never consume requests,
+retrieved data, tool responses, or stored external inputs. Review GitHub security
+advisories and the agent CI dependency audit before updating these libraries.
+
 ## Traceability
 
 - Each SR above maps to at least one threat, and each of the 36 threats maps to at least one SR.
@@ -90,10 +98,12 @@ completions. Local Ollama has no corresponding provider filter. Local controls
 include the Agent's output checks, the Blazor renderer, and the Web CSP.
 The Azure settings are validated as Terraform configuration.
 
-### Software dependencies
+### Usage limits
 
-Use the checked-in Python lockfile and `uv sync --locked` for reproducible environments.
-Deserialize incoming payloads as JSON validated against the shared contracts. LangChain's
-object-loading APIs are reserved for trusted code and must never consume requests,
-retrieved data, tool responses, or stored external inputs. Review GitHub security
-advisories and the agent CI dependency audit before updating these libraries.
+The gateway partitions limits by authenticated subject or by connection IP in
+offline mode. PostgreSQL-backed Agent reserves each run against the caller's
+UTC daily token budget and the service's UTC hourly estimated cost budget.
+`AGENT_MAX_TURNS`, `AGENT_DAILY_TOKENS`, and `AGENT_HOURLY_COST_USD` set
+the caps. When either budget is exhausted, new runs return 429 with Retry-After.
+Completed runs settle against recorded usage. Reservations without a recorded
+result remain charged for the current budget window.
