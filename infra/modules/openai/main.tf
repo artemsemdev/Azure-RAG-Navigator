@@ -1,3 +1,14 @@
+terraform {
+  required_version = ">= 1.7, < 2.0"
+
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = ">= 4.81.0, < 5.0"
+    }
+  }
+}
+
 resource "azurerm_cognitive_account" "openai" {
   name                  = "oai-${var.project}-${var.environment}"
   resource_group_name   = var.resource_group_name
