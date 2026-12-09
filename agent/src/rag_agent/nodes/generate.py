@@ -19,8 +19,9 @@ from pydantic import (
 from rag_agent.api.contracts import ChunkHit, Citation, Disposition, DocType, Status
 from rag_agent.graph.reliability import BudgetExceeded, budget_exhausted
 from rag_agent.graph.state import AgentState
+from rag_agent.input_security import record_verdict, suspicious
 from rag_agent.nodes.structured import ask, tally
-from rag_agent.prompts.answer import ANSWER_PROMPT, evidence
+from rag_agent.prompts.answer import ANSWER_PROMPT, marked_evidence
 
 INSUFFICIENT_CONTEXT = "I don't have enough evidence in the knowledge base to answer this question."
 _TEMPORAL = re.compile(r"\b(?:when|date|latest|previous|current|since|superseded|changed)\b", re.I)
@@ -132,6 +133,11 @@ def generate_node(
         chunks = state.get("packed_chunks")
         if chunks is None:
             chunks = state.get("graded_chunks", state.get("retrieved_chunks", []))
+        if chunks:
+            screened = [hit for hit in chunks if not suspicious(hit.content)]
+            if len(screened) != len(chunks):
+                record_verdict("document_attack_detected", len(chunks) - len(screened))
+            chunks = screened
         if not chunks:
             return {
                 "answer": INSUFFICIENT_CONTEXT,
@@ -144,7 +150,7 @@ def generate_node(
         question = state.get("question", "")
         messages = prompt.format_messages(
             question=json.dumps(question, ensure_ascii=False),
-            evidence=evidence(chunks),
+            evidence=marked_evidence(chunks),
             feedback=json.dumps(
                 [claim.root for claim in feedback.unsupported_claims] if feedback else []
             ),

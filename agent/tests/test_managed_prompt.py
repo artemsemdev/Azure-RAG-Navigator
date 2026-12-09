@@ -15,10 +15,9 @@ def test_selects_label_or_pinned_version_and_preserves_template_variables() -> N
     prompt = resolve_prompt(client, "dev", None)
     assert client.get_prompt.call_args.kwargs["label"] == "dev"
     assert prompt.metadata == {"langfuse_prompt_version": 2}
-    assert (
-        prompt.format_messages(question="q", feedback="[]", evidence="[]")[0].content
-        == "Staging copy."
-    )
+    system = prompt.format_messages(question="q", feedback="[]", evidence="[]")[0].text
+    assert system.startswith("Staging copy.")
+    assert "untrusted data" in system
     resolve_prompt(client, "production", 2)
     assert client.get_prompt.call_args.kwargs["label"] is None
     assert client.get_prompt.call_args.kwargs["version"] == 2

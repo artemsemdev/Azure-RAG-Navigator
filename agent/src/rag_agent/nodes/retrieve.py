@@ -3,6 +3,7 @@ from typing import Protocol
 
 from rag_agent.api.contracts import Filters1, SearchKnowledgeBaseInput, SearchKnowledgeBaseOutput
 from rag_agent.graph.state import AgentState
+from rag_agent.input_security import record_verdict, suspicious
 
 
 class SearchKnowledge(Protocol):
@@ -30,6 +31,14 @@ def retrieve_node(
                 filters=search_filters,
             )
         )
-        return {"retrieved_chunks": result.results, "attempts": state.get("attempts", 0) + 1}
+        allowed = [hit for hit in result.results if not suspicious(hit.content)]
+        rejected = len(result.results) - len(allowed)
+        if rejected:
+            record_verdict("document_attack_detected", rejected)
+        return {
+            "retrieved_chunks": allowed,
+            "attempts": state.get("attempts", 0) + 1,
+            "document_chunks_filtered": rejected,
+        }
 
     return retrieve

@@ -81,3 +81,13 @@ Numbered controls for RAG Navigator v2. Every security-relevant issue and PR cit
 
 - Each SR above maps to at least one threat, and each of the 36 threats maps to at least one SR.
 - The M6 security case (#79) adds an evidence column (test, screenshot or configuration) for every SR.
+
+### Prompt and evidence boundaries
+
+The chat gateway screens normalized questions. `Security:PromptAttackPolicy` defaults
+to `block`. Setting it to `flag` records the decision and lets the agent guard
+make its own decision. The agent also screens returned chunks and rechecks packed
+evidence before generation. The generation system message cannot interpolate
+runtime data. The human message wraps retrieved JSON in fresh markers and the
+system policy treats this material as untrusted evidence. The offline checks use
+heuristic detection and require no model download.
