@@ -1,0 +1,58 @@
+@using System.Globalization
+
+<details class="agent-timeline" open="@(!Finished)">
+    <summary>
+        Agent timeline
+        @if (DurationMs is { } duration)
+        {
+            <span> · @Elapsed(duration)</span>
+        }
+        @if (Tokens is { } tokens)
+        {
+            <span> · @tokens.ToString("N0", CultureInfo.InvariantCulture) tokens</span>
+        }
+    </summary>
+    <ol>
+        @foreach (var entry in Steps)
+        {
+            <li @key="entry.Key">
+                <span>@Label(entry.Value.Node)</span>
+                <span>@(entry.Value.DurationMs is { } ms ? Elapsed(ms) : Finished ? "Interrupted" : "Running")</span>
+            </li>
+        }
+        @if (Succeeded && Steps.Values.Any(step => step.Node == "retrieve"))
+        {
+            @foreach (var node in OptionalNodes.Where(node => !Steps.Values.Any(step => step.Node == node)))
+            {
+                <li class="skipped"><span>@Label(node)</span><span>Skipped</span></li>
+            }
+        }
+    </ol>
+</details>
+
+@code {
+    private static readonly string[] OptionalNodes = ["contextualize", "rewrite", "verify"];
+    [Parameter, EditorRequired] public IReadOnlyDictionary<int, AgentStep> Steps { get; set; } = new Dictionary<int, AgentStep>();
+    [Parameter] public bool Finished { get; set; }
+    [Parameter] public bool Succeeded { get; set; }
+    [Parameter] public int? DurationMs { get; set; }
+    [Parameter] public int? Tokens { get; set; }
+
+    private static string Label(string node) => node switch
+    {
+        "route" => "Route question",
+        "contextualize" => "Resolve conversation context",
+        "plan" => "Plan search",
+        "retrieve" => "Retrieve sources",
+        "grade" => "Grade relevance",
+        "rewrite" => "Rewrite search",
+        "pack_context" => "Select evidence",
+        "generate" => "Generate answer",
+        "verify" => "Verify claims",
+        _ => node.Replace('_', ' ')
+    };
+
+    private static string Elapsed(int milliseconds) => milliseconds < 1000
+        ? $"{milliseconds.ToString(CultureInfo.InvariantCulture)} ms"
+        : $"{(milliseconds / 1000d).ToString("0.0", CultureInfo.InvariantCulture)} s";
+}

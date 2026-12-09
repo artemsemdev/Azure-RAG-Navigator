@@ -93,3 +93,8 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .feedback button[aria-pressed=true] { background: var(--accent-bg); font-weight: 700; }
 .feedback-form { flex: 1 0 100%; display: grid; gap: .4rem; justify-items: start; }
 .feedback textarea { width: 100%; color: var(--ink); background: var(--background); border: 1px solid var(--line); border-radius: .4rem; padding: .35rem; font: inherit; }
+.agent-timeline { margin-top: .65rem; font-size: .875rem; color: var(--muted); }
+.agent-timeline summary { cursor: pointer; color: var(--accent); }
+.agent-timeline ol { list-style: none; padding: 0; margin: .35rem 0 0; }
+.agent-timeline li { display: flex; justify-content: space-between; gap: .75rem; padding: .18rem 0; }
+.agent-timeline .skipped { font-style: italic; }

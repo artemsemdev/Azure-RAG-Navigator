@@ -186,6 +186,14 @@ public partial class Chat : IAsyncDisposable
             case "run.started":
                 message.RunId = item.GetProperty("runId").GetGuid();
                 break;
+            case "node.started":
+                message.Steps.TryAdd(data.GetProperty("step").GetInt32(), new AgentStep(data.GetProperty("node").GetString() ?? "node"));
+                break;
+            case "node.completed":
+                var index = data.GetProperty("step").GetInt32();
+                var node = data.GetProperty("node").GetString() ?? "node";
+                message.Steps[index] = new AgentStep(node, data.GetProperty("durationMs").GetInt32());
+                break;
             case "token":
                 message.Text += data.GetProperty("delta").GetString();
                 break;
@@ -193,6 +201,9 @@ public partial class Chat : IAsyncDisposable
                 message.Completed = true;
                 message.Text = data.GetProperty("answer").GetString() ?? "";
                 message.Html = AnswerMarkdown.Render(message.Text);
+                message.DurationMs = data.TryGetProperty("durationMs", out var duration) ? duration.GetInt32() : null;
+                var usage = data.GetProperty("usage");
+                message.Tokens = usage.GetProperty("inputTokens").GetInt32() + usage.GetProperty("outputTokens").GetInt32();
                 message.Citations = data.GetProperty("citations").Deserialize<CitationDto[]>(JsonSerializerOptions.Web) ?? [];
                 if (data.TryGetProperty("disposition", out var disposition) && disposition.GetString() == "insufficient_context")
                     message.Note = "The available sources do not support a complete answer.";
@@ -312,5 +323,8 @@ public partial class Chat : IAsyncDisposable
         public string? FeedbackError { get; set; }
         public bool FeedbackBusy { get; set; }
         public bool FeedbackRecorded { get; set; }
+        public SortedDictionary<int, AgentStep> Steps { get; } = [];
+        public int? DurationMs { get; set; }
+        public int? Tokens { get; set; }
     }
 }

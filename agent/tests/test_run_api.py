@@ -131,3 +131,22 @@ async def test_cancellation_before_graph_starts_is_terminal() -> None:
         data = [item async for item in run.stream(-1)]
     assert _events("".join(data))[-1]["type"] == "run.failed"
     assert "run_cancelled" in data[-1]
+
+
+def test_normal_stream_emits_timeline_without_debug_payloads() -> None:
+    with (
+        patch("rag_agent.main.KnowledgeTools.connect", new=AsyncMock(return_value=Knowledge())),
+        TestClient(_app(), client=("127.0.0.1", 5001)) as client,
+    ):
+        client.headers.update({"Authorization": "Bearer fixture-token"})
+        thread = client.post("/v1/threads").json()["threadId"]
+        response = client.post(
+            f"/v1/threads/{thread}/runs/stream",
+            json={"question": "What do I check before failover?"},
+        )
+        events = _events(response.text)
+        starts = [event["data"]["step"] for event in events if event["type"] == "node.started"]
+        completed = [event["data"]["step"] for event in events if event["type"] == "node.completed"]
+        assert starts and sorted(starts) == sorted(completed)
+        assert all(event["type"] != "retrieval.results" for event in events)
+        assert "retrievedChunks" not in events[-1]["data"]
