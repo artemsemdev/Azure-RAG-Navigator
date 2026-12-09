@@ -10,6 +10,8 @@ terraform {
 }
 
 resource "azurerm_cognitive_account" "openai" {
+  #checkov:skip=CKV_AZURE_247: Outbound restriction is enabled with no external destinations. This rule also requires a nonempty allowlist.
+  #checkov:skip=CKV2_AZURE_22: The target uses Azure-managed encryption. Customer-managed encryption needs a separate key-access policy and recovery procedure.
   name                  = "oai-${var.project}-${var.environment}"
   resource_group_name   = var.resource_group_name
   location              = var.location
@@ -17,8 +19,16 @@ resource "azurerm_cognitive_account" "openai" {
   sku_name              = "S0"
   custom_subdomain_name = "oai-${var.project}-${var.environment}"
 
+  public_network_access_enabled      = false
+  local_auth_enabled                 = false
+  outbound_network_access_restricted = true
+
+  identity {
+    type = "SystemAssigned"
+  }
+
   network_acls {
-    default_action = "Allow"
+    default_action = "Deny"
   }
 
   tags = var.tags

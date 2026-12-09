@@ -97,6 +97,7 @@ class Run:
         self.failure = failure
         if not self.admission.is_set():
             self.admission_failure = failure
+        _LOG.info("agent.run.failed")
         self.emit(
             "run.failed", failure.problem(self.trace_id).model_dump(mode="json", by_alias=True)
         )
@@ -237,6 +238,7 @@ async def execute(
     reserve_usage: Callable[[], Awaitable[bool]] | None = None,
 ) -> None:
     start = perf_counter()
+    _LOG.info("agent.run.started")
     run.emit("run.started", {"threadId": str(run.thread_id), "graphVersion": "agentic-v1"})
     try:
         if reserve_usage is not None and not await reserve_usage():

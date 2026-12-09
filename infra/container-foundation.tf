@@ -4,6 +4,7 @@ locals {
   target_subnets = {
     container-apps    = azurerm_subnet.container_apps.id
     private-endpoints = azurerm_subnet.private_endpoints.id
+    postgres          = azurerm_subnet.postgres.id
   }
   search_roles = {
     knowledge        = "Search Index Data Reader"

@@ -1,4 +1,5 @@
 locals {
+  monitoring_workspace_id = coalesce(var.log_analytics_workspace_id, azurerm_log_analytics_workspace.containers.id)
   navigator_security_alerts = {
     prompt-attack = {
       events    = ["prompt_attack_detected", "document_attack_detected"]
@@ -24,13 +25,13 @@ locals {
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert_v2" "navigator_security" {
-  for_each = var.log_analytics_workspace_id == null ? {} : local.navigator_security_alerts
+  for_each = local.navigator_security_alerts
 
   name                 = "${var.project}-${var.environment}-${each.key}"
   display_name         = "RAG Navigator ${each.key}"
   location             = azurerm_resource_group.main.location
   resource_group_name  = azurerm_resource_group.main.name
-  scopes               = [var.log_analytics_workspace_id]
+  scopes               = [local.monitoring_workspace_id]
   severity             = each.value.severity
   evaluation_frequency = "PT5M"
   window_duration      = "PT5M"
