@@ -48,6 +48,9 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .diagram h2 { margin: 0 0 .65rem; font-size: 1.125rem; }
 .diagram iframe { width: 100%; height: clamp(24rem, 56vw, 39rem); border: 0; }
 .diagram summary { cursor: pointer; color: var(--accent); }
+.evaluation-run { margin: .55rem 0; padding: .5rem .85rem; border: 1px solid var(--line); border-radius: .45rem; }
+.evaluation-run summary { color: var(--accent); cursor: pointer; }
+.evaluation-dashboard th { color: var(--muted); }
 .chat-shell { display: grid; grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr); min-height: calc(100dvh - 4.2rem); }
 .threads { padding: clamp(1rem, 3vw, 2rem); border-right: 1px solid var(--line); background: var(--surface); }
 .threads h2 { margin: 1.5rem 0 .45rem; font-size: .9rem; color: var(--muted); }
