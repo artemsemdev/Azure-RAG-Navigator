@@ -145,8 +145,16 @@ def test_normal_stream_emits_timeline_without_debug_payloads() -> None:
             json={"question": "What do I check before failover?"},
         )
         events = _events(response.text)
-        starts = [event["data"]["step"] for event in events if event["type"] == "node.started"]
-        completed = [event["data"]["step"] for event in events if event["type"] == "node.completed"]
+        steps: dict[str, list[int]] = {"node.started": [], "node.completed": []}
+        for event in events:
+            kind = event["type"]
+            if isinstance(kind, str) and kind in steps:
+                data = event["data"]
+                assert isinstance(data, dict)
+                steps[kind].append(data["step"])
+        starts, completed = steps["node.started"], steps["node.completed"]
         assert starts and sorted(starts) == sorted(completed)
         assert all(event["type"] != "retrieval.results" for event in events)
-        assert "retrievedChunks" not in events[-1]["data"]
+        completed_run = events[-1]["data"]
+        assert isinstance(completed_run, dict)
+        assert "retrievedChunks" not in completed_run
