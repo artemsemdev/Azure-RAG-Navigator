@@ -12,6 +12,7 @@
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.Python" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.Ollama" />
+    <PackageReference Include="OpenTelemetry.Api" />
     <ProjectReference Include="../Knowledge/RAGNavigator.Knowledge.csproj" IsAspireProjectResource="false" />
     <ProjectReference Include="../Knowledge.Service/RAGNavigator.Knowledge.Service.csproj" />
     <ProjectReference Include="../Web/RAGNavigator.Web.csproj" />
