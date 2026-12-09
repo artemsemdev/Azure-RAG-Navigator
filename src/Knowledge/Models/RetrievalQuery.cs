@@ -5,6 +5,8 @@ public sealed record RetrievalQuery(string Text, ReadOnlyMemory<float> Embedding
     public IReadOnlyList<string> DocTypes { get; init; } = [];
     public IReadOnlyList<string> SourceIds { get; init; } = [];
     public IReadOnlyList<string> CallerGroups { get; init; } = [];
+    public string? Mode { get; init; }
+    public bool PublicOnly { get; init; }
     public bool IncludeSuperseded { get; init; }
 }
 

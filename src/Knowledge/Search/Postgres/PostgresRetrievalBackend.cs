@@ -14,7 +14,7 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
         ),
         visible AS NOT MATERIALIZED (
             SELECT * FROM chunk
-            WHERE (acl_groups = '{}' OR acl_groups && @caller_groups)
+            WHERE (acl_groups = '{}' OR (NOT @public_only AND acl_groups && @caller_groups))
               AND (cardinality(@source_ids) = 0 OR source_id = ANY(@source_ids))
               AND (cardinality(@doc_types) = 0 OR doc_type = ANY(@doc_types))
               AND (@include_superseded OR status <> 'superseded')
@@ -105,14 +105,16 @@ public sealed class PostgresRetrievalBackend(NpgsqlDataSource dataSource, Postgr
         command.Parameters.AddWithValue("query", query.Text);
         command.Parameters.AddWithValue("embedding", query.Embedding.ToArray());
         command.Parameters.AddWithValue("caller_groups", query.CallerGroups.ToArray());
+        command.Parameters.AddWithValue("public_only", query.PublicOnly);
         command.Parameters.AddWithValue("source_ids", query.SourceIds.ToArray());
         command.Parameters.AddWithValue("doc_types", query.DocTypes.ToArray());
         command.Parameters.AddWithValue("include_superseded", query.IncludeSuperseded);
         command.Parameters.AddWithValue("limit", query.Limit);
         command.Parameters.AddWithValue("candidate_limit", _options.CandidatePool);
         command.Parameters.AddWithValue("approximate_limit", 3 * _options.CandidatePool);
-        command.Parameters.AddWithValue("use_vectors", _options.Mode != "keyword");
-        command.Parameters.AddWithValue("use_keywords", _options.Mode != "vector");
+        var mode = query.Mode ?? _options.Mode;
+        command.Parameters.AddWithValue("use_vectors", mode != "keyword");
+        command.Parameters.AddWithValue("use_keywords", mode != "vector");
         command.Parameters.AddWithValue("rank_lifecycle", _options.RankLifecycle);
 
         var results = new List<RetrievalResult>();

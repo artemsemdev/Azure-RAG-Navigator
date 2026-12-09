@@ -7,7 +7,7 @@ using RAGNavigator.Knowledge.Services;
 
 namespace RAGNavigator.Knowledge.Search.Offline;
 
-internal sealed partial class OfflineKnowledgeIndex(
+public sealed partial class OfflineKnowledgeIndex(
     DocumentFolderResolver folders, IDocumentChunker chunker, IChunkContextGenerator? contextGenerator = null) :
     IHostedService, ISearchIndexService, IRetrievalBackend, IRetrievalService, IMcpKnowledgeReader, IDocumentChunkReader
 {
@@ -58,20 +58,50 @@ internal sealed partial class OfflineKnowledgeIndex(
     {
         ArgumentNullException.ThrowIfNull(query);
         var terms = Terms(query.Text).Distinct(StringComparer.Ordinal).ToArray();
-        var ranked = _chunks
+        var filtered = _chunks
+            .Where(item => !query.PublicOnly || item.Chunk.AclGroups.Count == 0)
             .Where(item => query.SourceIds.Count == 0 || query.SourceIds.Contains(item.Chunk.DocumentId, StringComparer.Ordinal))
             .Where(item => query.DocTypes.Count == 0 || query.DocTypes.Contains(item.Chunk.DocType, StringComparer.Ordinal))
-            .Where(item => query.IncludeSuperseded || item.Chunk.Status != "superseded")
-            .Select(item => new RetrievalResult { Chunk = item.Chunk, Score = Score(item, terms) })
-            .Where(item => item.Score > 0).OrderByDescending(item => item.Score)
-            .ThenBy(item => item.Chunk.ChunkId, StringComparer.Ordinal).ToArray();
+            .Where(item => query.IncludeSuperseded || item.Chunk.Status != "superseded").ToArray();
+        var keywords = query.Mode == "vector" ? [] : Rank(filtered, item => Score(item, terms));
+        var vectors = query.Mode is "vector" or "hybrid"
+            ? Rank(filtered, item => Cosine(item.Chunk.Embedding!.Value.Span, query.Embedding.Span)) : [];
+        var ranked = query.Mode switch
+        {
+            "vector" => vectors,
+            "hybrid" => keywords.Select((item, index) => (item.Chunk, Score: 1d / (61 + index)))
+                .Concat(vectors.Select((item, index) => (item.Chunk, Score: 1d / (61 + index))))
+                .GroupBy(item => item.Chunk.ChunkId, StringComparer.Ordinal)
+                .Select(group => new RetrievalResult { Chunk = group.First().Chunk, Score = group.Sum(item => item.Score) })
+                .OrderByDescending(item => item.Score).ThenBy(item => item.Chunk.ChunkId, StringComparer.Ordinal).ToArray(),
+            _ => keywords
+        };
 
         return Task.FromResult(new RetrievalPage(ranked.Take(query.Limit).ToArray(), ranked.Length));
     }
 
+    private static RetrievalResult[] Rank(IndexedChunk[] chunks, Func<IndexedChunk, double> score) => chunks
+        .Select(item => new RetrievalResult { Chunk = item.Chunk, Score = score(item) })
+        .Where(item => item.Score > 0).OrderByDescending(item => item.Score)
+        .ThenBy(item => item.Chunk.ChunkId, StringComparer.Ordinal).ToArray();
+
+    private static double Cosine(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    {
+        double dot = 0, leftLength = 0, rightLength = 0;
+        for (var index = 0; index < Math.Min(left.Length, right.Length); index++)
+        {
+            dot += left[index] * right[index];
+            leftLength += left[index] * left[index];
+            rightLength += right[index] * right[index];
+        }
+        return leftLength == 0 || rightLength == 0 ? 0 : dot / Math.Sqrt(leftLength * rightLength);
+    }
+
     private static IndexedChunk IndexChunk(DocumentChunk chunk)
     {
-        var terms = Terms($"{chunk.DocumentTitle} {chunk.Section} {chunk.GetIndexText()}");
+        var text = $"{chunk.DocumentTitle} {chunk.Section} {chunk.GetIndexText()}";
+        var terms = Terms(text);
+        chunk.Embedding = OfflineKnowledgeRegistration.OfflineEmbeddings.Embed(text);
         return new IndexedChunk(chunk, terms.GroupBy(term => term, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal), terms.Length);
     }

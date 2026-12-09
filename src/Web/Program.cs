@@ -101,6 +101,7 @@ if (app.Environment.IsDevelopment())
 app.MapChatEndpoints(endpointAuth);
 app.MapAgentEndpoints(endpointAuth);
 app.MapSourceEndpoints(endpointAuth);
+app.MapPlaygroundEndpoints(endpointAuth, offline);
 app.MapIndexEndpoints(endpointAuth, offline);
 app.Run();
 
