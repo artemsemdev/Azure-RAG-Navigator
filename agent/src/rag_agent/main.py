@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.sdk.resources import Resource
@@ -25,14 +26,19 @@ from rag_agent.tracing import RunTracing
 
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        return json.dumps(
-            {
-                "level": record.levelname,
-                "logger": record.name,
-                "message": record.getMessage(),
-                "timestamp": self.formatTime(record),
-            }
-        )
+        payload = {
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "timestamp": self.formatTime(record),
+        }
+        security_event = getattr(record, "security.event", None)
+        if isinstance(security_event, str):
+            payload["security.event"] = security_event
+            span = trace.get_current_span().get_span_context()
+            if span.is_valid:
+                payload["trace_id"] = f"{span.trace_id:032x}"
+        return json.dumps(payload)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
