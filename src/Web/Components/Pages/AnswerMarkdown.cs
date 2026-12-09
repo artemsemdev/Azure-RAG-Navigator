@@ -27,9 +27,8 @@ internal static partial class AnswerMarkdown
             link.GetDynamicUrl = null;
             link.Url = HttpAddress(url)?.AbsoluteUri ?? "#";
         }
-        foreach (var link in document.Descendants<AutolinkInline>().ToList())
-            if (HttpAddress(link.Url) is null)
-                link.ReplaceBy(new LiteralInline(link.Url));
+        foreach (var link in document.Descendants<AutolinkInline>().Where(link => HttpAddress(link.Url) is null).ToList())
+            link.ReplaceBy(new LiteralInline(link.Url));
         if (citations is { Count: > 0 })
             LinkCitations(document, citations);
         using var output = new StringWriter(CultureInfo.InvariantCulture);
@@ -46,12 +45,12 @@ internal static partial class AnswerMarkdown
         {
             var text = literal.Content.ToString();
             var cursor = 0;
-            foreach (Match match in Marker().Matches(text))
+            var markers = Marker().Matches(text).Select(match =>
+                (Match: match, Citation: byMarker.GetValueOrDefault(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))));
+            foreach (var (match, citation) in markers.Where(marker => marker.Citation is not null))
             {
-                if (!int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var number) || !byMarker.TryGetValue(number, out var citation))
-                    continue;
                 literal.InsertBefore(new LiteralInline(text[cursor..match.Index]));
-                var link = new LinkInline($"/Sources/{Uri.EscapeDataString(citation.SourceId)}?chunk={Uri.EscapeDataString(citation.ChunkId)}", citation.Title ?? citation.FileName);
+                var link = new LinkInline($"/Sources/{Uri.EscapeDataString(citation!.SourceId)}?chunk={Uri.EscapeDataString(citation.ChunkId)}", citation.Title ?? citation.FileName);
                 link.AppendChild(new LiteralInline(match.Value));
                 literal.InsertBefore(link);
                 cursor = match.Index + match.Length;
