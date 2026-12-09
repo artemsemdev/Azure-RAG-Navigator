@@ -22,7 +22,9 @@ Every pipeline step (chunking, embedding, retrieval, prompt construction, answer
 
 RAG Navigator v2 rebuilds the assistant as a .NET 11 platform with a Python LangGraph agent ([ADR-005](docs/architecture/27-adr-005-polyglot-agentic-architecture.md)). It is a **demonstration project**: nothing is deployed, and no cloud account or API key is needed. Everything runs on one machine in Docker, and every claim is backed by a local run ([ADR-010](docs/architecture/36-adr-010-local-first-runtime.md)).
 
-[![RAG Navigator v2 local runtime: Web, Api, Agent, Knowledge, PostgreSQL with pgvector, Keycloak and optional Langfuse and reranker run in Docker under Aspire; Ollama runs on the host](docs/diagrams/svg/local-runtime-v2.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/local-runtime-v2.html)
+[![RAG Navigator v2 local runtime containers](docs/diagrams/svg/containers.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/containers.html)
+
+[System context](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/system-context.html) · [Validated Azure target](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/deployment-azure.html) · [v1 to v2 comparison](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/v1-to-v2.html)
 
 | Capability | Runs locally | Azure target (designed, not deployed) |
 |------------|--------------|----------------------------------------|

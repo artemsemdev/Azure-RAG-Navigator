@@ -77,3 +77,9 @@ The v1 → v2 modernization delta is planned in the M8 documentation milestone.
 1. Change `ARCHIFY_REF` and `ARCHIFY_COMMIT` in `scripts/diagrams/archify.lock`.
 2. Run `scripts/diagrams/render.sh --export-svg` and review the visual diff of the SVG previews.
 3. Open a `build:` PR with the lock change and the refreshed previews.
+
+The site publishes [the v1 to v2 comparison](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/v1-to-v2.html).
+Run `scripts/diagrams/compare.sh` after rendering the source diagrams to build the
+comparison locally. The two snapshots preserve stable IDs for the engineer
+and browser-facing app. The three v2 topology diagrams also have PNG downloads
+from the [diagram gallery](https://artemsemdev.github.io/Azure-RAG-Navigator/).

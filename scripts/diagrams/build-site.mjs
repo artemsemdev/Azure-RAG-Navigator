@@ -16,6 +16,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const outDir = resolve(root, process.argv[2] ?? '_site');
 const srcDir = join(root, 'docs/diagrams/src');
 const htmlDir = join(root, 'docs/diagrams/html');
+const comparison = 'v1-to-v2.html';
+const pngDir = join(root, 'docs/diagrams/png');
 const svgDir = join(root, 'docs/diagrams/svg');
 const repoUrl = 'https://github.com/artemsemdev/Azure-RAG-Navigator';
 
@@ -39,10 +41,15 @@ if (missing.length > 0) {
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(join(outDir, 'diagrams'), { recursive: true });
 mkdirSync(join(outDir, 'svg'), { recursive: true });
+mkdirSync(join(outDir, 'png'), { recursive: true });
 for (const d of diagrams) {
   copyFileSync(join(htmlDir, `${d.name}.html`), join(outDir, 'diagrams', `${d.name}.html`));
   copyFileSync(join(svgDir, `${d.name}.svg`), join(outDir, 'svg', `${d.name}.svg`));
+  const png = `${d.name}.png`;
+  if (existsSync(join(pngDir, png))) copyFileSync(join(pngDir, png), join(outDir, 'png', png));
 }
+
+copyFileSync(join(htmlDir, comparison), join(outDir, 'diagrams', comparison));
 
 const cards = diagrams
   .map(
@@ -53,7 +60,8 @@ const cards = diagrams
         <div class="meta">
           <h2><a href="diagrams/${escape(d.name)}.html">${escape(d.title)}</a></h2>
           <p><span class="type">${escape(d.type)}</span>
-             <a href="${repoUrl}/blob/master/docs/diagrams/src/${escape(d.file)}">source</a></p>
+             <a href="${repoUrl}/blob/master/docs/diagrams/src/${escape(d.file)}">source</a>
+             ${existsSync(join(pngDir, `${d.name}.png`)) ? `<a href="png/${escape(d.name)}.png">PNG</a>` : ''}</p>
         </div>
       </li>`,
   )
@@ -95,6 +103,7 @@ writeFileSync(
     <p>Interactive, validated diagrams-as-code for <a href="${repoUrl}">RAG Navigator</a>. Open a diagram to focus components, trace routes, switch themes and export. Every diagram is generated from a JSON source in the repository.</p>
   </header>
   <main>
+    <p><a href="diagrams/${comparison}">Compare v1 and v2 architecture</a></p>
     <ul>
 ${cards}
     </ul>

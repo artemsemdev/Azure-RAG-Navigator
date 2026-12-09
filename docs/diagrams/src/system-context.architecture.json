@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Navigator v2 · System Context",
+    "output": "docs/diagrams/html/system-context.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Engineering Teams",
+      "sublabel": "Ask · Inspect · Explore"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "RAG Navigator",
+      "sublabel": "Grounded answers · citations"
+    },
+    {
+      "id": "identity",
+      "type": "security",
+      "label": "Identity Provider",
+      "sublabel": "Local Keycloak · target Entra ID"
+    },
+    {
+      "id": "models",
+      "type": "cloud",
+      "label": "Model Provider",
+      "sublabel": "Local Ollama · target Azure OpenAI"
+    },
+    {
+      "id": "sources",
+      "type": "external",
+      "label": "Architecture Corpus",
+      "sublabel": "Versioned Markdown documents"
+    }
+  ],
+  "connections": [
+    {
+      "to": "web",
+      "label": "HTTPS",
+      "from": "user"
+    },
+    {
+      "to": "identity",
+      "label": "OIDC",
+      "from": "web"
+    },
+    {
+      "to": "models",
+      "label": "Inference",
+      "from": "web"
+    },
+    {
+      "to": "web",
+      "label": "Ingest",
+      "from": "sources"
+    }
+  ],
+  "boundaries": []
+}
