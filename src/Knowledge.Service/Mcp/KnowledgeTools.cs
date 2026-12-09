@@ -14,7 +14,6 @@ internal static class KnowledgeTools
 {
     public static void AddKnowledgeTools(this IServiceCollection services)
     {
-        services.AddHttpContextAccessor();
         services.AddMcpServer().WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless);
         services.AddSingleton<McpServerTool>(provider =>
             new ContractTool<SearchKnowledgeBaseInput, SearchKnowledgeBaseOutput>(provider, "search_knowledge_base", (input, token) =>

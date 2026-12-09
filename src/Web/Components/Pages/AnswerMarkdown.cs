@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using RAGNavigator.Contracts;
 using Markdig;
 using Markdig.Renderers;
+using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
@@ -12,7 +13,7 @@ internal static partial class AnswerMarkdown
 {
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UsePipeTables().DisableHtml().Build();
 
-    public static string Render(string text, IReadOnlyList<Citation>? citations = null)
+    public static string Render(string text, IReadOnlyList<Citation>? citations = null, IReadOnlySet<string>? allowedHosts = null)
     {
         var document = Markdown.Parse(text, Pipeline);
         foreach (var link in document.Descendants<LinkInline>().ToList())
@@ -25,10 +26,22 @@ internal static partial class AnswerMarkdown
             }
             var url = link.GetDynamicUrl?.Invoke() ?? link.Url;
             link.GetDynamicUrl = null;
-            link.Url = HttpAddress(url)?.AbsoluteUri ?? "#";
+            link.Url = AllowedAddress(url, allowedHosts)?.AbsoluteUri ?? "#";
+            link.GetAttributes().AddProperty("rel", "noopener noreferrer");
         }
-        foreach (var link in document.Descendants<AutolinkInline>().Where(link => HttpAddress(link.Url) is null).ToList())
-            link.ReplaceBy(new LiteralInline(link.Url));
+        foreach (var autoLink in document.Descendants<AutolinkInline>().ToList())
+        {
+            if (AllowedAddress(autoLink.Url, allowedHosts) is not { } address)
+            {
+                autoLink.ReplaceBy(new LiteralInline(autoLink.Url));
+                continue;
+            }
+
+            var link = new LinkInline(address.AbsoluteUri, string.Empty);
+            link.AppendChild(new LiteralInline(autoLink.Url));
+            link.GetAttributes().AddProperty("rel", "noopener noreferrer");
+            autoLink.ReplaceBy(link);
+        }
         if (citations is { Count: > 0 })
             LinkCitations(document, citations);
         using var output = new StringWriter(CultureInfo.InvariantCulture);
@@ -52,6 +65,7 @@ internal static partial class AnswerMarkdown
                 literal.InsertBefore(new LiteralInline(text[cursor..match.Index]));
                 var link = new LinkInline($"/Sources/{Uri.EscapeDataString(citation!.SourceId)}?chunk={Uri.EscapeDataString(citation.ChunkId)}", citation.Title ?? citation.FileName);
                 link.AppendChild(new LiteralInline(match.Value));
+                link.GetAttributes().AddProperty("rel", "noopener noreferrer");
                 literal.InsertBefore(link);
                 cursor = match.Index + match.Length;
             }
@@ -63,6 +77,7 @@ internal static partial class AnswerMarkdown
     [GeneratedRegex(@"\[([1-9][0-9]?)\]")]
     private static partial Regex Marker();
 
-    private static Uri? HttpAddress(string? url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var address) && address.Scheme is "https" or "http" ? address : null;
+    private static Uri? AllowedAddress(string? url, IReadOnlySet<string>? allowedHosts) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var address) && address.Scheme == "https"
+        && address.UserInfo.Length == 0 && allowedHosts?.Contains(address.IdnHost) == true ? address : null;
 }

@@ -38,7 +38,7 @@ public sealed class McpSecurityTests
         ActivitySource.AddActivityListener(listener);
 
         var reader = Substitute.For<IMcpKnowledgeReader>();
-        reader.ListPublicDocumentsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<int>(), "", Arg.Any<CancellationToken>())
+        reader.ListDocumentsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<int>(), "", Arg.Any<CancellationToken>(), callerGroups: Arg.Any<IReadOnlyList<string>>())
             .Returns(info => new ListDocumentsOutput(Enumerable.Range(0, info.Arg<int>()).Select(id =>
                 new KnowledgeDocument($"doc-{id}", "guide.md", new string('\u2603', 300), "guide", "current", 1, DateTime.UnixEpoch))
                 .ToArray()));
