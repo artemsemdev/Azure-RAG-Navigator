@@ -10,7 +10,7 @@ namespace RAGNavigator.Knowledge.Search.Offline;
 
 public sealed partial class OfflineKnowledgeIndex(
     DocumentFolderResolver folders, IDocumentChunker chunker, IChunkContextGenerator? contextGenerator = null, ILogger<OfflineKnowledgeIndex>? logger = null,
-    IPromptAttackDetector? promptAttackDetector = null) :
+    IPromptAttackDetector? promptAttackDetector = null, IPiiContentSanitizer? piiSanitizer = null) :
     IHostedService, ISearchIndexService, IRetrievalBackend, IRetrievalService, IMcpKnowledgeReader, IDocumentChunkReader
 {
     private static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
@@ -37,7 +37,7 @@ public sealed partial class OfflineKnowledgeIndex(
             .Select(path => new FileInfo(path));
         foreach (var file in files)
         {
-            var screened = await IngestionContentPolicy.ReadAsync(file.FullName, logger, cancellationToken);
+            var screened = await IngestionContentPolicy.ReadAsync(file.FullName, logger, cancellationToken, piiSanitizer);
             if (screened.Text is not { } text)
                 continue;
             var title = text.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("# ", StringComparison.Ordinal));

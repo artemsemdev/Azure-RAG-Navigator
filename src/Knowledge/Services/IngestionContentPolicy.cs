@@ -15,7 +15,10 @@ internal sealed partial class IngestionContentPolicy
     private const int MaxBytes = 2 * 1024 * 1024;
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
-    internal static async Task<IngestionContent> ReadAsync(string path, ILogger? logger, CancellationToken token)
+    private static readonly ContactPiiSanitizer DefaultPiiSanitizer = new();
+
+    internal static async Task<IngestionContent> ReadAsync(string path, ILogger? logger, CancellationToken token,
+        IPiiContentSanitizer? piiSanitizer = null)
     {
         if (IsLinked(new FileInfo(path)))
             return Reject(path, "linked_source", logger);
@@ -68,7 +71,7 @@ internal sealed partial class IngestionContentPolicy
         if (sanitized != original)
             Record("hidden_content_removed", "sanitized", path, hash, logger);
 
-        var redacted = ContactAddress().Replace(sanitized, "[redacted]");
+        var redacted = (piiSanitizer ?? DefaultPiiSanitizer).Redact(sanitized);
         if (redacted != sanitized)
             Record("pii_redacted", "contact_address", path, hash, logger);
         return new(redacted, hash);
@@ -111,8 +114,7 @@ internal sealed partial class IngestionContentPolicy
     [GeneratedRegex(@"<!--[\s\S]*?(?:-->|\z)|<(script|style|template|iframe|object)(?:\s[^<>]*)?>[\s\S]*?(?:</\1\s*>|\z)|</?[a-z][a-z0-9:-]*(?:\s[^<>]*?)?\s*/?>", RegexOptions.IgnoreCase, 1000)]
     private static partial Regex HiddenMarkup();
 
-    [GeneratedRegex(@"[\w.+-]+@[\w.-]+\.[a-z]{2,}", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
-    private static partial Regex ContactAddress();
+
 }
 
 internal sealed record IngestionContent(string? Text, string? SourceHash, string? RejectionReason = null);

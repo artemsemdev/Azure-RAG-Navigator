@@ -55,6 +55,9 @@ public class DocumentProcessorTests : IDisposable
         Assert.Equal(1, summary.FilesFound);
         Assert.Equal(1, summary.FilesProcessed);
         Assert.Equal(0, summary.FilesFailed);
+        var provenance = Assert.Single(summary.Provenance);
+        Assert.EndsWith("/doc.md", provenance.SourcePath, StringComparison.Ordinal);
+        Assert.Equal(64, provenance.ContentHash.Length);
         await _indexService.Received(1).CreateOrUpdateIndexAsync(Arg.Any<CancellationToken>());
         await _indexService.Received(1).DeleteAllDocumentsAsync(Arg.Any<CancellationToken>());
         await _indexService.Received(1).UploadChunksAsync(
@@ -71,6 +74,7 @@ public class DocumentProcessorTests : IDisposable
     [InlineData("Visible\U000E0061\U000E007Ftext", "Visibletext")]
     [InlineData("Visible\u034F\uFE0Ftext", "Visibletext")]
     [InlineData("Contact fixture@example.invalid", "Contact [redacted]")]
+    [InlineData("Fixture number +1 202 555 0100", "Fixture number [redacted]")]
     public async Task IngestionScreensTextBeforePassingItToTheChunker(string original, string expected)
     {
         await File.WriteAllTextAsync(Path.Join(_tempDir, "fixture.md"), original);
