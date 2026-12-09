@@ -50,6 +50,10 @@
                             <span> · Reranked @Score(rank)</span>
                         }
                     </p>
+                    @if (Result.GradedChunkIds is { } graded)
+                    {
+                        <p>@(graded.Contains(hit.ChunkId, StringComparer.Ordinal) ? "Relevant in final grading" : "Outside final relevance selection")</p>
+                    }
                     <p>@(Result.Citations.Any(item => item.ChunkId == hit.ChunkId) ? "Cited" : "Uncited") · @(Packed.Contains(hit.ChunkId) ? "Used in context" : "Outside final context")</p>
                     <p>@(hit.Caption ?? hit.Content)</p>
                 </article>
