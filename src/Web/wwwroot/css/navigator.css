@@ -138,3 +138,11 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .retrieval-playground small { color: var(--muted); }
 .retrieval-playground pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .playground-columns { grid-template-columns: 1fr; } }
+
+.security-lab > p { max-width: 62ch; }
+.security-scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .75rem; align-items: start; }
+.security-scenarios details { border: 1px solid var(--line); border-radius: .55rem; background: var(--surface); padding: .85rem 1rem; }
+.security-scenarios summary { cursor: pointer; font-weight: 650; }
+.security-scenarios p { margin-block: .8rem 0; }
+.security-scenarios ol { padding-inline-start: 1.4rem; margin-block: .65rem .15rem; }
+.security-scenarios li + li { margin-block-start: .45rem; }
