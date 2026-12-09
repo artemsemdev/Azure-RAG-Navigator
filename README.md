@@ -394,3 +394,17 @@ Plus 27 architecture documents in `docs/architecture/` covering solution design,
 ### Local Baseline and Agentic comparison
 
 On 19 held-out questions, the Agentic path returned valid citations on every scored run and refused all four unsupported or injection cases. The Baseline covered more expected sources. Both used the same local Qwen3 4B model and PostgreSQL index. [Results and reproduction](docs/architecture/26-rag-evaluation.md#baseline-vs-agentic-on-the-local-held-out-split)
+
+### RAG techniques scorecard
+
+The ablation compared each technique with the current configuration on 119 reviewed dev questions, then ran the best one on 62 held-out test questions. Both runs used local Qwen3 4B. Intervals are paired bootstrap 95% intervals.
+
+| Technique | Δ correctness [95% CI] | Δ P50 latency | Δ cost per 1k questions | Adopted? |
+|---|---:|---:|---:|---|
+| Structure-aware chunking | dev +1.7 pts [−4.2, +7.6] (nDCG@10 +0.035, significant) | −1.8 s | −1% | No |
+| Eight evidence chunks | test +3.2 pts [−3.2, +9.7] | +5.8 s | +26% | No |
+| Multi-query paraphrases | dev +0.0 pts [−2.5, +2.5] | +0.9 s | +2% | No |
+| No context engineering | dev +0.8 pts [−5.0, +6.7] | −4.5 s | +1% | No, kept on |
+| Contextual retrieval, smaller or binary embeddings, cross-encoder | no retrieval gain | — | — | No |
+
+No technique showed a significant end-to-end gain, so the production configuration is unchanged. The local generator refuses about 45% of answerable questions, and that limits every variant. [Scorecard and method](docs/architecture/26-rag-evaluation.md#rag-techniques-scorecard)

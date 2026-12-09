@@ -168,7 +168,7 @@ def main() -> None:
                 "MODEL_CHAT_FAST": "qwen3:4b",
                 "EVAL_REVIEWED_DATASET": str(reviewed),
                 "EVAL_SPLIT": args.split,
-                "EVAL_WITH_JUDGE": "true",
+                "EVAL_WITH_JUDGE": os.environ.get("EVAL_WITH_JUDGE", "true"),
             }
             | VARIANTS[variant]
         )
@@ -188,6 +188,19 @@ def main() -> None:
             )
             + "\n",
             encoding="utf-8",
+        )
+        return
+    unjudged = [
+        name
+        for name, report in reports.items()
+        if any("correctness" not in row["scores"] for row in report["results"])
+    ]
+    if unjudged:
+        print(
+            "Score correctness with evals.apply_verdicts for "
+            + ", ".join(unjudged)
+            + ", then rerun to build the scorecard",
+            flush=True,
         )
         return
     report = {

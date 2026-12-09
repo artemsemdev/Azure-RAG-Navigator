@@ -45,7 +45,14 @@ if [[ ${GITHUB_ACTIONS:-} == true ]]; then
     done
 fi
 
-stop() { aspire stop --apphost "$apphost" > /dev/null 2>&1 || true; }
+stop() {
+    local status=$?
+    # Keep the agent's own log whenever a run failed or recorded failed answers.
+    if [[ $status -ne 0 ]] || grep -q '"errors": \[$' "$output/agentic.json" 2> /dev/null; then
+        aspire logs agent --apphost "$apphost" --non-interactive > "$output/agent.log" 2>&1 || true
+    fi
+    aspire stop --apphost "$apphost" > /dev/null 2>&1 || true
+}
 
 env "Parameters__local-admin-key=$admin" "Parameters__local-agent-token=$AGENT_API_TOKEN" \
     "Parameters__local-mcp-token=$KNOWLEDGE_MCP_TOKEN" "Parameters__langfuse-public-key=$public" \
@@ -117,6 +124,7 @@ if [[ "$kind" != retrieval ]]; then
     profile=()
     if [[ ${EVAL_WITH_JUDGE:-false} != true ]]; then profile+=(--deterministic-only); fi
     if [[ "$kind" == smoke ]]; then profile+=(--ci-smoke); fi
+    if [[ -n ${EVAL_CONCURRENCY:-} ]]; then profile+=(--concurrency "$EVAL_CONCURRENCY"); fi
     uv run --project agent --locked python -m evals.sync_dataset ${reviewed[@]+"${reviewed[@]}"}
     uv run --project agent --locked python -m evals.run_experiment --target agentic --prefix "ci-${GITHUB_RUN_ID:-local}" \
         --aspire-dev-tls --split "${EVAL_SPLIT:-test}" --output "$output/agentic.json" ${profile[@]+"${profile[@]}"} ${reviewed[@]+"${reviewed[@]}"}

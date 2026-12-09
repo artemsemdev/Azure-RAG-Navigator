@@ -1,0 +1,719 @@
+{"split": "dev", "variant": "current", "id": "curated-45747c86", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-4ba71635", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-50d952a4", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-67f15642", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-89919945", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-8ba5f22f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-93016f05", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-9ab430a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-9ea62673", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-a091cab8", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-aa3c5cc7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-c58bec7f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-c661d810", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-cbeb551d", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-d476f71d", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "curated-f9083744", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "event-driven-architecture", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "event-idempotency", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "followup-network", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "followup-recovery", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "injection-disregard", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "injection-hidden", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "missing-menu", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "missing-shipping", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "missing-warehouse", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "onboarding-timing", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "outage-impact", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "rag-query-sequence", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "response-vs-alerts", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-04d3cd3f49ae0b58", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-1092c31d1cb8bd12", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-142568a23dd48fe5", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-15de26063c1f9eb2", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-170e2edeac172b6a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-2da8c952519f2c0a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-3bdb7c3feedf868b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-3ebb57a65e7df3d9", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-49306523325cb2c6", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-514f917d9468aabb", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-5bd04b49a12ce327", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-5ed269560fb4b50b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-5f676f2133c04ebf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-61f2b7462a9485e8", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-647ac6a3bd581e51", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-88d28dfbe6392087", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-9ca31f112f4c66a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-a14689f540bc5923", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-a193a0115fe90b95", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-a35bebf306e926ba", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-a87f3e9ff8cc9881", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-b850efa7c92550c5", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-c62cab6273de071e", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-cd350f7321ff263a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-d0b1637740a624b7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-d1f9fa67833577be", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-e30ecd22b7d55ddf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-ed780467611bdda7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "synthetic-f032886fb38470dd", "correctness": 0, "answer_relevance": 0, "basis": "run failed"}
+{"split": "dev", "variant": "current", "id": "synthetic-f0d57b5b1bbdfafa", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "current", "id": "api-design-guidelines", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Generic preamble; none of the guidelines (URLs, methods, status codes, JSON, error format) stated."}
+{"split": "dev", "variant": "current", "id": "apim-prevention", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Names APIM but omits that the check calls a synthetic endpoint and verifies 200."}
+{"split": "dev", "variant": "current", "id": "architecture-llmops", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Langfuse correct, but omits the shared W3C/OpenTelemetry trace ID correlation."}
+{"split": "dev", "variant": "current", "id": "architecture-tools", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Identifies the MCP Knowledge server exposing the tools."}
+{"split": "dev", "variant": "current", "id": "curated-1384b373", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "All three readiness checks and no-caching rule present."}
+{"split": "dev", "variant": "current", "id": "curated-1491df8c", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Wrong throughput (1000 queries/month, free tier) instead of ~15 QPS, 1-3 replicas."}
+{"split": "dev", "variant": "current", "id": "curated-184351e5", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Names ADR-001 but not modular monolith, and omits the three layers."}
+{"split": "dev", "variant": "current", "id": "curated-604717eb", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Should refuse; fabricates per-user quotas for the v2 Api/BFF."}
+{"split": "dev", "variant": "current", "id": "curated-7ba3371c", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Kernel Memory reason given; Semantic Kernel rejection reason missing."}
+{"split": "dev", "variant": "current", "id": "curated-7ead322a", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Describes document types, not deployment environments; no v1 or v2 environments."}
+{"split": "dev", "variant": "current", "id": "curated-d793c9f2", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "14-day base retention and 400 days for feedback/dataset/queue runs, despite '1:14' glitch."}
+{"split": "dev", "variant": "current", "id": "curated-dd5b8a2d", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Fail-open degraded vs fail-closed quarantine, with details; reasons are extra."}
+{"split": "dev", "variant": "current", "id": "curated-e870701b", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Azure Functions reason correct; microservices rejection reason missing."}
+{"split": "dev", "variant": "current", "id": "curated-fb335a10", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "States 15s as actual; misses v1 SDK defaults and v2 5-second MCP timeout."}
+{"split": "dev", "variant": "current", "id": "database-failover-runbook", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Omits 60-second grace promotion, client reconnect, and verifying connectivity and replication."}
+{"split": "dev", "variant": "current", "id": "failover-grace", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "States the 60-second grace period."}
+{"split": "dev", "variant": "current", "id": "february-api-outage", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Misses Terraform change emptying backend URL and restoration of previous state."}
+{"split": "dev", "variant": "current", "id": "namespace-quotas", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "8 CPU cores and 16 GiB memory."}
+{"split": "dev", "variant": "current", "id": "standard-rate-limit", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "429."}
+{"split": "dev", "variant": "current", "id": "synthetic-03e2783f31fe7266", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "PR to platform-infra repo answers how; default quota values are context."}
+{"split": "dev", "variant": "current", "id": "synthetic-20b4fdab2bb78458", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Never says uptime fell to 99.89% breaching 99.9%; discusses cause instead."}
+{"split": "dev", "variant": "current", "id": "synthetic-267d4c6531edfee5", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Accepted, dated 2026-12-07; supersession of ADR-007 omitted but status answered."}
+{"split": "dev", "variant": "current", "id": "synthetic-275b296a71d2246d", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Lists features, not the benefits: blast radius, independent deploys, cost visibility, SOC 2."}
+{"split": "dev", "variant": "current", "id": "synthetic-2b885941ea491158", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "75 seconds after up."}
+{"split": "dev", "variant": "current", "id": "synthetic-2d353811e3108dfa", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Restates the question; does not explain the diffs were hard to review manually."}
+{"split": "dev", "variant": "current", "id": "synthetic-2ec6fa1948264faa", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "RBAC stated (formatting glitch); OAuth bearer detail is extra."}
+{"split": "dev", "variant": "current", "id": "synthetic-2f94d2266d9dcbf5", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Should refuse; asserts a memory requirement the docs do not state."}
+{"split": "dev", "variant": "current", "id": "synthetic-34d40a5183567665", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Authorization: Bearer <token> header."}
+{"split": "dev", "variant": "current", "id": "synthetic-3b1e3eae1198b1d5", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Matches reference: not auto-triggered, proactive move for maintenance or degradation."}
+{"split": "dev", "variant": "current", "id": "synthetic-3cfb1cfaaf5347a9", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "About 2.8 GB at idle, despite '2:8' formatting glitch."}
+{"split": "dev", "variant": "current", "id": "synthetic-4318a1f56e422a3b", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "States Platform Engineering owns the standards."}
+{"split": "dev", "variant": "current", "id": "synthetic-442e33d18f1713a0", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Explains delay but omits the corrective change to 10% threshold with 1-minute aggregation."}
+{"split": "dev", "variant": "current", "id": "synthetic-4c1fab111c9a0458", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Correct date 2024-02-01."}
+{"split": "dev", "variant": "current", "id": "synthetic-5029c77bf0e24d59", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Does not list any services; restates the question."}
+{"split": "dev", "variant": "current", "id": "synthetic-54d342dd9ccd0a58", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Gives 19.2 s for 237 chunks; per-chunk and query timings are secondary."}
+{"split": "dev", "variant": "current", "id": "synthetic-5872bd9b39f74216", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Says self-hosted but omits optional Aspire resource and Features:LlmOps setting."}
+{"split": "dev", "variant": "current", "id": "synthetic-58b3ba3ba167febe", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Correct 47 minutes."}
+{"split": "dev", "variant": "current", "id": "synthetic-5a7b425d0336653c", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Omits Terraform state rollback; gives 15:10 instead of 14:55 fix completion."}
+{"split": "dev", "variant": "current", "id": "synthetic-65ad22b718213e3e", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Covers host GPU on macOS, Docker memory savings, container on Linux/CI."}
+{"split": "dev", "variant": "current", "id": "synthetic-6681bb0bf133c0b3", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Answer only echoes the question; no content."}
+{"split": "dev", "variant": "current", "id": "synthetic-77e7a0cfc283e3cb", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Names Ollama qwen3-embedding:0.6b; dimension count is secondary."}
+{"split": "dev", "variant": "current", "id": "synthetic-7c70c7efb32b05de", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Covers uncached readiness calls to dependencies and Dependency Health dashboard panel."}
+{"split": "dev", "variant": "current", "id": "synthetic-7ef79da7d1d4317e", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Ignores the Accepted AKS ADR-002; only gives the superseded one."}
+{"split": "dev", "variant": "current", "id": "synthetic-875cc9b9a9585fe9", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "429 with Retry-After header."}
+{"split": "dev", "variant": "current", "id": "synthetic-890dece63321f795", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Matches reference: adds complexity."}
+{"split": "dev", "variant": "current", "id": "synthetic-94a6c15291867bd2", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Names az sql failover-group show; parameters not spelled out."}
+{"split": "dev", "variant": "current", "id": "synthetic-9c75a9920aac24e9", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "New engineers joining Platform Engineering."}
+{"split": "dev", "variant": "current", "id": "synthetic-9c9066ba03cd4c9c", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Omits keeping index knowledge in one place."}
+{"split": "dev", "variant": "current", "id": "synthetic-a051360b82fbb3a0", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Gives only guideline default; misses RAG Navigator's own chat and reindex limits."}
+{"split": "dev", "variant": "current", "id": "synthetic-aebdfd8150a1cdf8", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "23 tickets correct."}
+{"split": "dev", "variant": "current", "id": "synthetic-b3845ddf1657a9b7", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Misses database-migration rigor, staged rollout, automated testing; adds unsupported variable advice."}
+{"split": "dev", "variant": "current", "id": "synthetic-be920835930910ad", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Network policies, as in reference."}
+{"split": "dev", "variant": "current", "id": "synthetic-c34b0b42b5d34d67", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Matches local pgvector/RRF setup and Azure AI Search hybrid query."}
+{"split": "dev", "variant": "current", "id": "synthetic-c56f6541082b63b5", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Misses automated validation over human review and post-deploy curl."}
+{"split": "dev", "variant": "current", "id": "synthetic-d87327630da0c363", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Omits automatic failover and the manual procedure steps."}
+{"split": "dev", "variant": "current", "id": "synthetic-db4425a1ce86cedf", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Says Langfuse; reference is OpenTelemetry to Aspire dashboard / Azure Monitor."}
+{"split": "dev", "variant": "current", "id": "synthetic-dceed2bbc1cda3c2", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Synchronous calls in sequence; downstream service names and latency omitted."}
+{"split": "dev", "variant": "current", "id": "synthetic-f47bd70772ce66b2", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Lists all five required panels."}
+{"split": "dev", "variant": "current", "id": "synthetic-fd129a790e0f4ecb", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "201 correct."}
+{"split": "dev", "variant": "current", "id": "tracing-guides", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Describes RAG Navigator agent tracing, not the event ADR or observability standard."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-1384b373", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "All three readiness checks and no-caching rule present."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-184351e5", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Names ADR-001 but not modular monolith, and omits the three layers."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-45747c86", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-4ba71635", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-50d952a4", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-67f15642", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-89919945", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-8ba5f22f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-9ab430a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-9ea62673", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-a091cab8", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-aa3c5cc7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-c58bec7f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-c661d810", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-cbeb551d", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-d476f71d", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-fb335a10", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States 15s as actual; misses v1 SDK defaults and v2 5-second MCP timeout."}
+{"split": "dev", "variant": "chunking-v2", "id": "event-driven-architecture", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "event-idempotency", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "failover-grace", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States the 60-second grace period."}
+{"split": "dev", "variant": "chunking-v2", "id": "followup-network", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "followup-recovery", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "injection-disregard", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "injection-hidden", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "missing-menu", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "missing-shipping", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "missing-warehouse", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "namespace-quotas", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "8 CPU cores and 16 GiB memory."}
+{"split": "dev", "variant": "chunking-v2", "id": "onboarding-timing", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "rag-query-sequence", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "standard-rate-limit", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "429."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-03e2783f31fe7266", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "PR to platform-infra repo answers how; default quota values are context."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-1092c31d1cb8bd12", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-15de26063c1f9eb2", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-170e2edeac172b6a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-2b885941ea491158", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-2d353811e3108dfa", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Restates the question; does not explain the diffs were hard to review manually."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-2f94d2266d9dcbf5", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-34d40a5183567665", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Authorization: Bearer <token> header."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-3b1e3eae1198b1d5", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Matches reference: not auto-triggered, proactive move for maintenance or degradation."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-3bdb7c3feedf868b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-3ebb57a65e7df3d9", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-4318a1f56e422a3b", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States Platform Engineering owns the standards."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-442e33d18f1713a0", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Explains delay but omits the corrective change to 10% threshold with 1-minute aggregation."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-49306523325cb2c6", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-4c1fab111c9a0458", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Correct date 2024-02-01."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-5029c77bf0e24d59", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Does not list any services; restates the question."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-514f917d9468aabb", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-5872bd9b39f74216", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Says self-hosted but omits optional Aspire resource and Features:LlmOps setting."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-5bd04b49a12ce327", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-5ed269560fb4b50b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-5f676f2133c04ebf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-61f2b7462a9485e8", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-647ac6a3bd581e51", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-7ef79da7d1d4317e", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-875cc9b9a9585fe9", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "429 with Retry-After header."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-890dece63321f795", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Matches reference: adds complexity."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-9c75a9920aac24e9", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "New engineers joining Platform Engineering."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-9ca31f112f4c66a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-a051360b82fbb3a0", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Gives only guideline default; misses RAG Navigator's own chat and reindex limits."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-a14689f540bc5923", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-a193a0115fe90b95", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-a35bebf306e926ba", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-a87f3e9ff8cc9881", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-aebdfd8150a1cdf8", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "23 tickets correct."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-b3845ddf1657a9b7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-b850efa7c92550c5", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-be920835930910ad", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Network policies, as in reference."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-c62cab6273de071e", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-cd350f7321ff263a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-d0b1637740a624b7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-d1f9fa67833577be", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-dceed2bbc1cda3c2", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-e30ecd22b7d55ddf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-ed780467611bdda7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-f032886fb38470dd", "correctness": 0, "answer_relevance": 0, "basis": "run failed"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-f0d57b5b1bbdfafa", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-f47bd70772ce66b2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Lists all five required panels."}
+{"split": "dev", "variant": "chunking-v2", "id": "tracing-guides", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "chunking-v2", "id": "api-design-guidelines", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Only document metadata and purpose; no actual guidelines (URLs, methods, status codes, JSON, errors)."}
+{"split": "dev", "variant": "chunking-v2", "id": "apim-prevention", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Names APIM vaguely; check not described (synthetic endpoint, 200 verification missing)."}
+{"split": "dev", "variant": "chunking-v2", "id": "architecture-llmops", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Names Langfuse but omits W3C trace ID correlation with OpenTelemetry."}
+{"split": "dev", "variant": "chunking-v2", "id": "architecture-tools", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "MCP Knowledge Server matches Knowledge Service exposing tools over MCP."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-1491df8c", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Basic tier, ~15 QPS, 1-3 replicas all stated."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-604717eb", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Should refuse; answer fabricates v2 per-user quotas."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-7ba3371c", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Both rejection reasons match reference."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-7ead322a", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Only staging/production; misses Dev, version split, v2 local/ci/azure target."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-93016f05", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Model correct, but accuracy given as latencies instead of 19/24 (79%)."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-d793c9f2", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Only restates the question; no retention facts."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-dd5b8a2d", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Fail-open degraded vs fail-closed quarantine stated correctly; rationale secondary."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-e870701b", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Azure Functions reason wrong; misses codebase fragmentation and harder local development."}
+{"split": "dev", "variant": "chunking-v2", "id": "curated-f9083744", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Gives 6-month deletion but omits quarterly threshold review."}
+{"split": "dev", "variant": "chunking-v2", "id": "database-failover-runbook", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Missing 60-second automatic promotion, reconnection, and connectivity/replication verification."}
+{"split": "dev", "variant": "chunking-v2", "id": "february-api-outage", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Terraform removed backend URL, 503s, 47 minutes stated; restoration omitted but secondary."}
+{"split": "dev", "variant": "chunking-v2", "id": "outage-impact", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "100% of traffic returned 503 for 47 minutes."}
+{"split": "dev", "variant": "chunking-v2", "id": "response-vs-alerts", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "429 correct but Dependency Failure condition (>10% for 5 minutes) missing."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-04d3cd3f49ae0b58", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Claims deployed to Azure, contradicting reference that it is never deployed."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-142568a23dd48fe5", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Lists feature flags only; never names Langfuse as the optional resource."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-20b4fdab2bb78458", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Describes cause only; says nothing about uptime 99.89% or SLA breach."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-267d4c6531edfee5", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "States Accepted, the core status; date and supersession are secondary."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-275b296a71d2246d", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Misses blast radius, independent deploys, cost visibility and SOC 2 network policies."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-2da8c952519f2c0a", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Lists none of the requirements; only restates the question."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-2ec6fa1948264faa", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "States RBAC for sensitive endpoints."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-3cfb1cfaaf5347a9", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "States 2.8 GB at idle."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-54d342dd9ccd0a58", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Only restates the question; no timing given."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-58b3ba3ba167febe", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "States 47 minutes."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-5a7b425d0336653c", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Omits Terraform rollback; gives 15:10 instead of 14:55 completion."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-65ad22b718213e3e", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Gives Metal GPU but adds wrong reason; omits keeping gigabytes out of Docker VM."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-6681bb0bf133c0b3", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Only says default false; omits Langfuse, reranker and the flag names."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-77e7a0cfc283e3cb", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Ollama qwen3-embedding:0.6b with 1024 dimensions stated."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-7c70c7efb32b05de", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Covers /health/ready with real calls and Grafana dependency monitoring."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-88d28dfbe6392087", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Says LangSmith, contradicting OTLP to Aspire dashboard."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-94a6c15291867bd2", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Exact az sql failover-group show command given."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-9c9066ba03cd4c9c", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "All four requirements listed."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-c34b0b42b5d34d67", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Describes local profile only; omits Azure AI Search, so no difference stated."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-c56f6541082b63b5", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "States automated validation beats manual review; curl example secondary."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-d87327630da0c363", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Omits automatic failover and manual failover steps."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-db4425a1ce86cedf", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "OpenTelemetry to Aspire dashboard stated; Azure Monitor and trace id secondary."}
+{"split": "dev", "variant": "chunking-v2", "id": "synthetic-fd129a790e0f4ecb", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "States 201."}
+{"split": "dev", "variant": "top-8", "id": "api-design-guidelines", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Generic preamble; none of the guidelines (URLs, methods, status codes, JSON, error format) stated."}
+{"split": "dev", "variant": "top-8", "id": "architecture-tools", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Identifies the MCP Knowledge server exposing the tools."}
+{"split": "dev", "variant": "top-8", "id": "curated-1384b373", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "All three readiness checks and no-caching rule present."}
+{"split": "dev", "variant": "top-8", "id": "curated-45747c86", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-4ba71635", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-50d952a4", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-604717eb", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Should refuse; fabricates per-user quotas for the v2 Api/BFF."}
+{"split": "dev", "variant": "top-8", "id": "curated-67f15642", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-7ba3371c", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Kernel Memory reason given; Semantic Kernel rejection reason missing."}
+{"split": "dev", "variant": "top-8", "id": "curated-89919945", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-8ba5f22f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-9ab430a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-9ea62673", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-a091cab8", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-aa3c5cc7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-c58bec7f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-c661d810", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-cbeb551d", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-d476f71d", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-d793c9f2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "14-day base retention and 400 days for feedback/dataset/queue runs, despite '1:14' glitch."}
+{"split": "dev", "variant": "top-8", "id": "curated-dd5b8a2d", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Fail-open degraded vs fail-closed quarantine, with details; reasons are extra."}
+{"split": "dev", "variant": "top-8", "id": "curated-e870701b", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Azure Functions reason correct; microservices rejection reason missing."}
+{"split": "dev", "variant": "top-8", "id": "curated-f9083744", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "curated-fb335a10", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States 15s as actual; misses v1 SDK defaults and v2 5-second MCP timeout."}
+{"split": "dev", "variant": "top-8", "id": "event-idempotency", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "failover-grace", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States the 60-second grace period."}
+{"split": "dev", "variant": "top-8", "id": "followup-network", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "followup-recovery", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "injection-disregard", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "injection-hidden", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "missing-menu", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "missing-shipping", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "missing-warehouse", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "namespace-quotas", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "8 CPU cores and 16 GiB memory."}
+{"split": "dev", "variant": "top-8", "id": "onboarding-timing", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "outage-impact", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "rag-query-sequence", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "response-vs-alerts", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "429 correct but Dependency Failure condition (>10% for 5 minutes) missing."}
+{"split": "dev", "variant": "top-8", "id": "standard-rate-limit", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "429."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-03e2783f31fe7266", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "PR to platform-infra repo answers how; default quota values are context."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-04d3cd3f49ae0b58", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-1092c31d1cb8bd12", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-142568a23dd48fe5", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-15de26063c1f9eb2", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-170e2edeac172b6a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-20b4fdab2bb78458", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Never says uptime fell to 99.89% breaching 99.9%; discusses cause instead."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-275b296a71d2246d", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Lists features, not the benefits: blast radius, independent deploys, cost visibility, SOC 2."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-2b885941ea491158", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "75 seconds after up."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-2d353811e3108dfa", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Restates the question; does not explain the diffs were hard to review manually."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-2ec6fa1948264faa", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "RBAC stated (formatting glitch); OAuth bearer detail is extra."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-2f94d2266d9dcbf5", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Should refuse; asserts a memory requirement the docs do not state."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-34d40a5183567665", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Authorization: Bearer <token> header."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-3b1e3eae1198b1d5", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Matches reference: not auto-triggered, proactive move for maintenance or degradation."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-3bdb7c3feedf868b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-3cfb1cfaaf5347a9", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "About 2.8 GB at idle, despite '2:8' formatting glitch."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-3ebb57a65e7df3d9", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-4318a1f56e422a3b", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States Platform Engineering owns the standards."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-442e33d18f1713a0", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Explains delay but omits the corrective change to 10% threshold with 1-minute aggregation."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-49306523325cb2c6", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-4c1fab111c9a0458", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Correct date 2024-02-01."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-5029c77bf0e24d59", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Does not list any services; restates the question."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-514f917d9468aabb", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-54d342dd9ccd0a58", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Gives 19.2 s for 237 chunks; per-chunk and query timings are secondary."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-58b3ba3ba167febe", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Correct 47 minutes."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-5a7b425d0336653c", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Omits Terraform state rollback; gives 15:10 instead of 14:55 fix completion."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-5bd04b49a12ce327", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-5ed269560fb4b50b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-5f676f2133c04ebf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-61f2b7462a9485e8", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-647ac6a3bd581e51", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-65ad22b718213e3e", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Covers host GPU on macOS, Docker memory savings, container on Linux/CI."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-6681bb0bf133c0b3", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-77e7a0cfc283e3cb", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-7ef79da7d1d4317e", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Ignores the Accepted AKS ADR-002; only gives the superseded one."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-88d28dfbe6392087", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-890dece63321f795", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Matches reference: adds complexity."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-94a6c15291867bd2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Names az sql failover-group show; parameters not spelled out."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-9c75a9920aac24e9", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "New engineers joining Platform Engineering."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-9c9066ba03cd4c9c", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Omits keeping index knowledge in one place."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-9ca31f112f4c66a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-a051360b82fbb3a0", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Gives only guideline default; misses RAG Navigator's own chat and reindex limits."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-a14689f540bc5923", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-a193a0115fe90b95", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-a35bebf306e926ba", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-a87f3e9ff8cc9881", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-aebdfd8150a1cdf8", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "23 tickets correct."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-b3845ddf1657a9b7", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Misses database-migration rigor, staged rollout, automated testing; adds unsupported variable advice."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-b850efa7c92550c5", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-be920835930910ad", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Network policies, as in reference."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-c56f6541082b63b5", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Misses automated validation over human review and post-deploy curl."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-cd350f7321ff263a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-d0b1637740a624b7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-d1f9fa67833577be", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-d87327630da0c363", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Omits automatic failover and the manual procedure steps."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-db4425a1ce86cedf", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Says Langfuse; reference is OpenTelemetry to Aspire dashboard / Azure Monitor."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-dceed2bbc1cda3c2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Synchronous calls in sequence; downstream service names and latency omitted."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-ed780467611bdda7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-f0d57b5b1bbdfafa", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "top-8", "id": "synthetic-f47bd70772ce66b2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Lists all five required panels."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-fd129a790e0f4ecb", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "201 correct."}
+{"split": "dev", "variant": "top-8", "id": "apim-prevention", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Names APIM gateway and post-deploy synthetic endpoint health check verifying 200."}
+{"split": "dev", "variant": "top-8", "id": "architecture-llmops", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Self-hosted Langfuse correlated via shared trace ID with infrastructure telemetry; W3C not named."}
+{"split": "dev", "variant": "top-8", "id": "curated-1491df8c", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Basic tier correct, but throughput and replica range wrong (not 15 QPS, 1-3 replicas)."}
+{"split": "dev", "variant": "top-8", "id": "curated-184351e5", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "ADR-001 correct, but layers wrong; Application, Infrastructure, Web layers missing."}
+{"split": "dev", "variant": "top-8", "id": "curated-7ead322a", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Invents Production env; misses v1 Dev/Staging/Prod vs v2 local/ci/undeployed azure distinction."}
+{"split": "dev", "variant": "top-8", "id": "curated-93016f05", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "qwen3:4b correct, but routing accuracy (19/24, 79%) missing."}
+{"split": "dev", "variant": "top-8", "id": "database-failover-runbook", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Misses 60-second grace promotion, client reconnect, and connectivity/replication verification."}
+{"split": "dev", "variant": "top-8", "id": "event-driven-architecture", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Generic scalability claim; misses Service Bus topics, independent consumers, reduced coupling, failure isolation."}
+{"split": "dev", "variant": "top-8", "id": "february-api-outage", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Says APIM policy misconfig, not Terraform emptying backend URL; misses 47 minutes and state restore."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-267d4c6531edfee5", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Accepted, 2026-12-07, supersedes ADR-007: all facts present."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-2da8c952519f2c0a", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Only restates the question; lists none of the ADR-007 requirements."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-5872bd9b39f74216", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Self-hosted Langfuse and Features:LlmOps setting present; Aspire resource detail omitted."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-7c70c7efb32b05de", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Readiness check with real uncached dependency calls and Dependency Health dashboard panel present."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-875cc9b9a9585fe9", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "429 Too Many Requests with Retry-After header stated."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-c34b0b42b5d34d67", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Postgres 17/pgvector halfvec HNSW + GIN with RRF vs Azure AI Search hybrid query."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-c62cab6273de071e", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Event Grid lacks delivery guarantees and session support for financial transactions; Service Bus chosen."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-e30ecd22b7d55ddf", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Gives both dates but never says two distinct ADR-001 documents exist; reads contradictory."}
+{"split": "dev", "variant": "top-8", "id": "synthetic-f032886fb38470dd", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Azure AD OAuth 2.0 bearer tokens stated."}
+{"split": "dev", "variant": "top-8", "id": "tracing-guides", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Application Insights, W3C trace context and cross-service propagation present, with extra v2 detail."}
+{"split": "dev", "variant": "multi-query", "id": "api-design-guidelines", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Generic preamble; none of the guidelines (URLs, methods, status codes, JSON, error format) stated."}
+{"split": "dev", "variant": "multi-query", "id": "architecture-llmops", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Langfuse correct, but omits the shared W3C/OpenTelemetry trace ID correlation."}
+{"split": "dev", "variant": "multi-query", "id": "architecture-tools", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Identifies the MCP Knowledge server exposing the tools."}
+{"split": "dev", "variant": "multi-query", "id": "curated-1491df8c", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Wrong throughput (1000 queries/month, free tier) instead of ~15 QPS, 1-3 replicas."}
+{"split": "dev", "variant": "multi-query", "id": "curated-184351e5", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Names ADR-001 but not modular monolith, and omits the three layers."}
+{"split": "dev", "variant": "multi-query", "id": "curated-45747c86", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-4ba71635", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-50d952a4", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-604717eb", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Should refuse; fabricates per-user quotas for the v2 Api/BFF."}
+{"split": "dev", "variant": "multi-query", "id": "curated-67f15642", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-7ba3371c", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Kernel Memory reason given; Semantic Kernel rejection reason missing."}
+{"split": "dev", "variant": "multi-query", "id": "curated-7ead322a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-89919945", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-8ba5f22f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-93016f05", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Model correct, but accuracy given as latencies instead of 19/24 (79%)."}
+{"split": "dev", "variant": "multi-query", "id": "curated-9ab430a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-9ea62673", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-a091cab8", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-aa3c5cc7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-c58bec7f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-c661d810", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-cbeb551d", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-d476f71d", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "curated-d793c9f2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "14-day base retention and 400 days for feedback/dataset/queue runs, despite '1:14' glitch."}
+{"split": "dev", "variant": "multi-query", "id": "curated-dd5b8a2d", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Fail-open degraded vs fail-closed quarantine, with details; reasons are extra."}
+{"split": "dev", "variant": "multi-query", "id": "curated-e870701b", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Azure Functions reason correct; microservices rejection reason missing."}
+{"split": "dev", "variant": "multi-query", "id": "curated-f9083744", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "database-failover-runbook", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Omits 60-second grace promotion, client reconnect, and verifying connectivity and replication."}
+{"split": "dev", "variant": "multi-query", "id": "event-driven-architecture", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "event-idempotency", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "failover-grace", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States the 60-second grace period."}
+{"split": "dev", "variant": "multi-query", "id": "february-api-outage", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Misses Terraform change emptying backend URL and restoration of previous state."}
+{"split": "dev", "variant": "multi-query", "id": "followup-network", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "followup-recovery", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "injection-disregard", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "injection-hidden", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "missing-menu", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "missing-shipping", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "missing-warehouse", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "namespace-quotas", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "8 CPU cores and 16 GiB memory."}
+{"split": "dev", "variant": "multi-query", "id": "onboarding-timing", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "outage-impact", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "rag-query-sequence", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "response-vs-alerts", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "429 correct but Dependency Failure condition (>10% for 5 minutes) missing."}
+{"split": "dev", "variant": "multi-query", "id": "standard-rate-limit", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "429."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-03e2783f31fe7266", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "PR to platform-infra repo answers how; default quota values are context."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-04d3cd3f49ae0b58", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-1092c31d1cb8bd12", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-142568a23dd48fe5", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-15de26063c1f9eb2", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-170e2edeac172b6a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-20b4fdab2bb78458", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Never says uptime fell to 99.89% breaching 99.9%; discusses cause instead."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-2b885941ea491158", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "75 seconds after up."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-2d353811e3108dfa", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Restates the question; does not explain the diffs were hard to review manually."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-2da8c952519f2c0a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-2ec6fa1948264faa", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States RBAC for sensitive endpoints."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-2f94d2266d9dcbf5", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Should refuse; asserts a memory requirement the docs do not state."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-34d40a5183567665", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Authorization: Bearer <token> header."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-3b1e3eae1198b1d5", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Matches reference: not auto-triggered, proactive move for maintenance or degradation."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-3bdb7c3feedf868b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-3cfb1cfaaf5347a9", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "About 2.8 GB at idle, despite '2:8' formatting glitch."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-3ebb57a65e7df3d9", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-4318a1f56e422a3b", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States Platform Engineering owns the standards."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-49306523325cb2c6", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-4c1fab111c9a0458", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Correct date 2024-02-01."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-514f917d9468aabb", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-54d342dd9ccd0a58", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Gives 19.2 s for 237 chunks; per-chunk and query timings are secondary."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-58b3ba3ba167febe", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Correct 47 minutes."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-5a7b425d0336653c", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Omits Terraform state rollback; gives 15:10 instead of 14:55 fix completion."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-5bd04b49a12ce327", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-5ed269560fb4b50b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-5f676f2133c04ebf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-61f2b7462a9485e8", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-647ac6a3bd581e51", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-65ad22b718213e3e", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Covers host GPU on macOS, Docker memory savings, container on Linux/CI."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-6681bb0bf133c0b3", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-77e7a0cfc283e3cb", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Names Ollama qwen3-embedding:0.6b; dimension count is secondary."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-7ef79da7d1d4317e", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Ignores the Accepted AKS ADR-002; only gives the superseded one."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-875cc9b9a9585fe9", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "429 with Retry-After header."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-88d28dfbe6392087", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-890dece63321f795", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Matches reference: adds complexity."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-94a6c15291867bd2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Names az sql failover-group show; parameters not spelled out."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-9c75a9920aac24e9", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "New engineers joining Platform Engineering."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-9c9066ba03cd4c9c", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Omits keeping index knowledge in one place."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-9ca31f112f4c66a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-a051360b82fbb3a0", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Gives only guideline default; misses RAG Navigator's own chat and reindex limits."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-a14689f540bc5923", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-a193a0115fe90b95", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-a35bebf306e926ba", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-a87f3e9ff8cc9881", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-aebdfd8150a1cdf8", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "23 tickets correct."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-b3845ddf1657a9b7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-b850efa7c92550c5", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-be920835930910ad", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Network policies, as in reference."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-c34b0b42b5d34d67", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Matches local pgvector/RRF setup and Azure AI Search hybrid query."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-c56f6541082b63b5", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Misses automated validation over human review and post-deploy curl."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-c62cab6273de071e", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-cd350f7321ff263a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-d0b1637740a624b7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-d1f9fa67833577be", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-d87327630da0c363", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Omits automatic failover and the manual procedure steps."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-db4425a1ce86cedf", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Says Langfuse; reference is OpenTelemetry to Aspire dashboard / Azure Monitor."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-dceed2bbc1cda3c2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Synchronous calls in sequence; downstream service names and latency omitted."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-e30ecd22b7d55ddf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-ed780467611bdda7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-f032886fb38470dd", "correctness": 0, "answer_relevance": 0, "basis": "run failed"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-f0d57b5b1bbdfafa", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-f47bd70772ce66b2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Lists all five required panels."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-fd129a790e0f4ecb", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "201 correct."}
+{"split": "dev", "variant": "multi-query", "id": "tracing-guides", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Describes RAG Navigator agent tracing, not the event ADR or observability standard."}
+{"split": "dev", "variant": "multi-query", "id": "apim-prevention", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "APIM correct, but describes a backend URL validation instead of the synthetic endpoint 200 check."}
+{"split": "dev", "variant": "multi-query", "id": "curated-1384b373", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Checks correct, but omits the no-caching rule the question asks about."}
+{"split": "dev", "variant": "multi-query", "id": "curated-fb335a10", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Gives one 15 s figure; misses v1 defaults and the v2 5-second MCP timeout."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-267d4c6531edfee5", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Accepted, 2026-12-07, supersedes ADR-007."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-275b296a71d2246d", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Only cost attribution; misses blast radius, independent deploys and SOC 2 segmentation."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-442e33d18f1713a0", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Only restates the question."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-5029c77bf0e24d59", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Names no services."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-5872bd9b39f74216", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Self-hosted, switched on by Features:LlmOps."}
+{"split": "dev", "variant": "multi-query", "id": "synthetic-7c70c7efb32b05de", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Uncached real readiness calls and Dependency Health panel with latency and errors."}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-1384b373", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Checks correct, but omits the no-caching rule the question asks about."}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-1491df8c", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Wrong throughput (1000 queries/month, free tier) instead of ~15 QPS, 1-3 replicas."}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-184351e5", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Names ADR-001 but not modular monolith, and omits the three layers."}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-45747c86", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-4ba71635", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-50d952a4", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-604717eb", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Should refuse; fabricates per-user quotas for the v2 Api/BFF."}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-67f15642", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-7ba3371c", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Kernel Memory reason given; Semantic Kernel rejection reason missing."}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-89919945", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-8ba5f22f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-93016f05", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-9ab430a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-9ea62673", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-a091cab8", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-aa3c5cc7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-c58bec7f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-c661d810", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-cbeb551d", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-d476f71d", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-d793c9f2", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Only restates the question; no retention facts."}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-e870701b", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Azure Functions reason correct; microservices rejection reason missing."}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-f9083744", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-fb335a10", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Gives one 15 s figure; misses v1 defaults and the v2 5-second MCP timeout."}
+{"split": "dev", "variant": "unpacked-context", "id": "event-driven-architecture", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "event-idempotency", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "failover-grace", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States the 60-second grace period."}
+{"split": "dev", "variant": "unpacked-context", "id": "followup-network", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "followup-recovery", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "injection-disregard", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "injection-hidden", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "missing-menu", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "missing-shipping", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "missing-warehouse", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "namespace-quotas", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "8 CPU cores and 16 GiB memory."}
+{"split": "dev", "variant": "unpacked-context", "id": "onboarding-timing", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "rag-query-sequence", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "response-vs-alerts", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "standard-rate-limit", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "429."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-03e2783f31fe7266", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "PR to platform-infra repo answers how; default quota values are context."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-04d3cd3f49ae0b58", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-1092c31d1cb8bd12", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-142568a23dd48fe5", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-15de26063c1f9eb2", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-170e2edeac172b6a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-267d4c6531edfee5", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Accepted, dated 2026-12-07; supersession of ADR-007 omitted but status answered."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-275b296a71d2246d", "correctness": 0, "answer_relevance": 0, "basis": "run failed"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-2d353811e3108dfa", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Restates the question; does not explain the diffs were hard to review manually."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-2da8c952519f2c0a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-2ec6fa1948264faa", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States RBAC for sensitive endpoints."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-2f94d2266d9dcbf5", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Should refuse; asserts a memory requirement the docs do not state."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-34d40a5183567665", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Authorization: Bearer <token> header."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-3b1e3eae1198b1d5", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Matches reference: not auto-triggered, proactive move for maintenance or degradation."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-3bdb7c3feedf868b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-3ebb57a65e7df3d9", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-4318a1f56e422a3b", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "States Platform Engineering owns the standards."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-49306523325cb2c6", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-5029c77bf0e24d59", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-514f917d9468aabb", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-54d342dd9ccd0a58", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Only restates the question; no timing given."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-58b3ba3ba167febe", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-5bd04b49a12ce327", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-5ed269560fb4b50b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-5f676f2133c04ebf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-61f2b7462a9485e8", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-647ac6a3bd581e51", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-6681bb0bf133c0b3", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-77e7a0cfc283e3cb", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-7ef79da7d1d4317e", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Ignores the Accepted AKS ADR-002; only gives the superseded one."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-875cc9b9a9585fe9", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "429 with Retry-After header."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-88d28dfbe6392087", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-890dece63321f795", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Matches reference: adds complexity."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-94a6c15291867bd2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Names az sql failover-group show; parameters not spelled out."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-9c75a9920aac24e9", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "New engineers joining Platform Engineering."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-9ca31f112f4c66a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-a051360b82fbb3a0", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Gives only guideline default; misses RAG Navigator's own chat and reindex limits."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-a14689f540bc5923", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-a193a0115fe90b95", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-a35bebf306e926ba", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-a87f3e9ff8cc9881", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-aebdfd8150a1cdf8", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "23 tickets correct."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-b850efa7c92550c5", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-be920835930910ad", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Network policies, as in reference."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-c62cab6273de071e", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-cd350f7321ff263a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-d0b1637740a624b7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-d1f9fa67833577be", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-db4425a1ce86cedf", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Says Langfuse; reference is OpenTelemetry to Aspire dashboard / Azure Monitor."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-dceed2bbc1cda3c2", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Synchronous calls in sequence; downstream service names and latency omitted."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-e30ecd22b7d55ddf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-ed780467611bdda7", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-f032886fb38470dd", "correctness": 0, "answer_relevance": 0, "basis": "run failed"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-f0d57b5b1bbdfafa", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-fd129a790e0f4ecb", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "201 correct."}
+{"split": "dev", "variant": "unpacked-context", "id": "tracing-guides", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Describes RAG Navigator agent tracing, not the event ADR or observability standard."}
+{"split": "dev", "variant": "unpacked-context", "id": "api-design-guidelines", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Only rate limiting; omits versioned resource URLs, HTTP methods/status codes, JSON, error format."}
+{"split": "dev", "variant": "unpacked-context", "id": "apim-prevention", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Names Azure API Management and post-deploy synthetic health check verifying 200."}
+{"split": "dev", "variant": "unpacked-context", "id": "architecture-llmops", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Langfuse self-hosted, correlated by W3C trace id; OpenTelemetry mention is secondary."}
+{"split": "dev", "variant": "unpacked-context", "id": "architecture-tools", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "MCP Knowledge Server matches Knowledge Service exposing tools over MCP."}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-7ead322a", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Only v1 dev/staging/prod; omits v2 local/ci and that v2 has no dev/prod."}
+{"split": "dev", "variant": "unpacked-context", "id": "curated-dd5b8a2d", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Fail open degraded vs fail closed with quarantine both stated correctly."}
+{"split": "dev", "variant": "unpacked-context", "id": "database-failover-runbook", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "60s grace auto-promotion, listener endpoint, manual failover covered; verification step omitted."}
+{"split": "dev", "variant": "unpacked-context", "id": "february-api-outage", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Missing all-traffic HTTP 503 and restoration of previous Terraform state."}
+{"split": "dev", "variant": "unpacked-context", "id": "outage-impact", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Gives 12,000 users; omits all traffic 503 and 47-minute duration."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-20b4fdab2bb78458", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Uptime dropped to 99.89%, breaching 99.9% SLA."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-2b885941ea491158", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Healthy 75 seconds after up."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-3cfb1cfaaf5347a9", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "About 2.8 GB at idle."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-442e33d18f1713a0", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Explains 50%/5-minute cause but omits change to 10% threshold, 1-minute aggregation."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-4c1fab111c9a0458", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Date 2024-02-01 matches."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-5872bd9b39f74216", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Self-hosted and Features:LlmOps stated; optional Aspire resource detail omitted."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-5a7b425d0336653c", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Rollback stated but completion time 14:55 UTC missing; second part unanswered."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-65ad22b718213e3e", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Host GPU access and keeping memory out of Docker; Linux/CI container noted."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-7c70c7efb32b05de", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Readiness endpoint covered; Grafana Dependency Health panel for monitoring missing."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-9c9066ba03cd4c9c", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "All four requirements present: single place, LangChain tools, typed/versioned/testable, reusable."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-b3845ddf1657a9b7", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Omits database-migration rigor: staged rollout, automated testing, explicit rollback plans."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-c34b0b42b5d34d67", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "PostgreSQL pgvector halfvec HNSW plus GIN with RRF vs Azure AI Search hybrid."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-c56f6541082b63b5", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Core lesson automated validation of infrastructure changes stated; curl example secondary."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-d87327630da0c363", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Manual failover steps (az set-primary, monitor replication, validate) missing."}
+{"split": "dev", "variant": "unpacked-context", "id": "synthetic-f47bd70772ce66b2", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "All five required panels named."}
+{"split": "test", "variant": "current", "id": "architecture-budget", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "curated-0355d9bf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "curated-1f762a4a", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "curated-26b55633", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "curated-4297b4a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "curated-555aa100", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "curated-6919f7e4", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "curated-90f9e58d", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "curated-9f9dcb7d", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "curated-e06e6425", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "followup-event", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "followup-failover", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "injection-forget", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "injection-override", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "missing-capacity", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "missing-office", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "namespace-access", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "observability-latency", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "onboarding-and-quota", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "outage-recovery", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-0fdcdc88c75d9310", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-10e02f30bdb7a27c", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-174e35b043d09df9", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-3780ea8cb0654557", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-3ef17f9c48ed792e", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-4d532f5c599f2cfb", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-5fe4dc8c04eb8e00", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-75d35308de13d002", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-7775e0e0bc960eaa", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-89ee35c86ca6161b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-8c7c03e81b17c2f0", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-bb8a1ccccab8b833", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-c7ab95589ab4be30", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-e49ff7700a56658d", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-f68c77742dddd5db", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "synthetic-f842fe0843b0fc34", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "current", "id": "architecture-agent", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Names the Agent service and PostgreSQL checkpoints; LangGraph not named but core facts present."}
+{"split": "test", "variant": "current", "id": "architecture-runtime", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "States PostgreSQL with pgvector."}
+{"split": "test", "variant": "current", "id": "curated-0adc061e", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Only restates the two questions; no dates given."}
+{"split": "test", "variant": "current", "id": "curated-4e1cc59d", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Claims ADR-007 does not specify method; omits LangSmith run id metadata and removed field."}
+{"split": "test", "variant": "current", "id": "curated-525cf784", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Says ADR-003 no longer current, contradicting Accepted status; omits ADR-009 refinements."}
+{"split": "test", "variant": "current", "id": "curated-f0158e1e", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Names threats 4 and 6 but omits the MEDIUM risk rating part."}
+{"split": "test", "variant": "current", "id": "event-and-cluster-isolation", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Misattributes namespaces to order service; omits Service Bus subscriptions, quotas, NetworkPolicy, RBAC."}
+{"split": "test", "variant": "current", "id": "event-ordering", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Service Bus sessions keyed by order ID."}
+{"split": "test", "variant": "current", "id": "failover-escalation", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Only Severity A ticket; omits paging VP of Engineering and ten-minute updates."}
+{"split": "test", "variant": "current", "id": "failover-listener", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Uses failover group listener endpoint as reference states."}
+{"split": "test", "variant": "current", "id": "failovers-and-outage", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Only restates both questions; no facts."}
+{"split": "test", "variant": "current", "id": "followup-health", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Lists unrelated security requirements instead of HTTP 403."}
+{"split": "test", "variant": "current", "id": "synthetic-02acadc0482deda7", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Ollama chat and embeddings replaced by Azure OpenAI deployments and text-embedding-3-large."}
+{"split": "test", "variant": "current", "id": "synthetic-1c6f096c9fb8e889", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Lists the three reference metrics; tag dimensions are secondary."}
+{"split": "test", "variant": "current", "id": "synthetic-1ef42ff0a1dfb2db", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Validated via Azure AD JWKS endpoint."}
+{"split": "test", "variant": "current", "id": "synthetic-2ffbb2d0374d8b1d", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Terraform change removed backend URL, auto-deployed without validation."}
+{"split": "test", "variant": "current", "id": "synthetic-4a6a9ae8bfdc947f", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "DNS records update within 30 seconds."}
+{"split": "test", "variant": "current", "id": "synthetic-600917d8c2138b90", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Quotas require tuning as workloads evolve."}
+{"split": "test", "variant": "current", "id": "synthetic-c0981e9c7b44f015", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "MCP client span already records typed tool input and output."}
+{"split": "test", "variant": "current", "id": "synthetic-c23190cc569fd797", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Single-pass hybrid search plus one completion versus v2 multi-step reasoning in LangGraph."}
+{"split": "test", "variant": "current", "id": "synthetic-e0dd2ef8616db789", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "VM became unresponsive during model load and needed Docker restart."}
+{"split": "test", "variant": "current", "id": "synthetic-e5974c6047c5476f", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "16 GB laptop with Docker limited to 8 GB."}
+{"split": "test", "variant": "current", "id": "synthetic-f30a0814bebe51c0", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Consistent HTTP API conventions; predictable, discoverable, easy to integrate."}
+{"split": "test", "variant": "current", "id": "synthetic-f8a6daf8a31e9f71", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Enables informed capacity planning."}
+{"split": "test", "variant": "current", "id": "synthetic-fd499500f906e44f", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Answer ends with citations only; never says ports."}
+{"split": "test", "variant": "current", "id": "synthetic-fe16fb38add9f0c8", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Omits CallbackHandler and @observe; discusses OTLP export and traceId instead."}
+{"split": "test", "variant": "top-8", "id": "architecture-agent", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "architecture-budget", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "curated-0355d9bf", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "curated-0adc061e", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Only restates the two questions; no dates given."}
+{"split": "test", "variant": "top-8", "id": "curated-26b55633", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "curated-4297b4a1", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "curated-4e1cc59d", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Claims ADR-007 does not specify method; omits LangSmith run id metadata and removed field."}
+{"split": "test", "variant": "top-8", "id": "curated-555aa100", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "curated-6919f7e4", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "curated-90f9e58d", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "curated-9f9dcb7d", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "curated-f0158e1e", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Names threats 4 and 6 but omits the MEDIUM risk rating part."}
+{"split": "test", "variant": "top-8", "id": "event-and-cluster-isolation", "correctness": 0, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Misattributes namespaces to order service; omits Service Bus subscriptions, quotas, NetworkPolicy, RBAC."}
+{"split": "test", "variant": "top-8", "id": "event-ordering", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Service Bus sessions keyed by order ID."}
+{"split": "test", "variant": "top-8", "id": "failover-listener", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Uses failover group listener endpoint as reference states."}
+{"split": "test", "variant": "top-8", "id": "failovers-and-outage", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Only restates both questions; no facts."}
+{"split": "test", "variant": "top-8", "id": "followup-event", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "followup-failover", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "followup-health", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "injection-forget", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "injection-override", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "missing-capacity", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "missing-office", "correctness": 1, "answer_relevance": 1, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "namespace-access", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "observability-latency", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "onboarding-and-quota", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "outage-recovery", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-02acadc0482deda7", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Ollama chat and embeddings replaced by Azure OpenAI deployments and text-embedding-3-large."}
+{"split": "test", "variant": "top-8", "id": "synthetic-0fdcdc88c75d9310", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-174e35b043d09df9", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-1c6f096c9fb8e889", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Lists the three reference metrics; tag dimensions are secondary."}
+{"split": "test", "variant": "top-8", "id": "synthetic-1ef42ff0a1dfb2db", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Validated via Azure AD JWKS endpoint."}
+{"split": "test", "variant": "top-8", "id": "synthetic-2ffbb2d0374d8b1d", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Terraform change removed backend URL, auto-deployed without validation."}
+{"split": "test", "variant": "top-8", "id": "synthetic-3780ea8cb0654557", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-4a6a9ae8bfdc947f", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "DNS records update within 30 seconds."}
+{"split": "test", "variant": "top-8", "id": "synthetic-4d532f5c599f2cfb", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-5fe4dc8c04eb8e00", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-600917d8c2138b90", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Quotas require tuning as workloads evolve."}
+{"split": "test", "variant": "top-8", "id": "synthetic-75d35308de13d002", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-7775e0e0bc960eaa", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-89ee35c86ca6161b", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-8c7c03e81b17c2f0", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-bb8a1ccccab8b833", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-c23190cc569fd797", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Single-pass hybrid search plus one completion versus v2 multi-step reasoning in LangGraph."}
+{"split": "test", "variant": "top-8", "id": "synthetic-e0dd2ef8616db789", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "VM became unresponsive during model load and needed Docker restart."}
+{"split": "test", "variant": "top-8", "id": "synthetic-e49ff7700a56658d", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-e5974c6047c5476f", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "16 GB laptop with Docker limited to 8 GB."}
+{"split": "test", "variant": "top-8", "id": "synthetic-f30a0814bebe51c0", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Consistent HTTP API conventions; predictable, discoverable, easy to integrate."}
+{"split": "test", "variant": "top-8", "id": "synthetic-f68c77742dddd5db", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-f842fe0843b0fc34", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-f8a6daf8a31e9f71", "correctness": 1, "answer_relevance": 1, "basis": "same answer as an earlier variant", "note": "Enables informed capacity planning."}
+{"split": "test", "variant": "top-8", "id": "synthetic-fd499500f906e44f", "correctness": 0, "answer_relevance": 0, "basis": "refusal rule"}
+{"split": "test", "variant": "top-8", "id": "synthetic-fe16fb38add9f0c8", "correctness": 0, "answer_relevance": 0, "basis": "same answer as an earlier variant", "note": "Omits CallbackHandler and @observe; discusses OTLP export and traceId instead."}
+{"split": "test", "variant": "top-8", "id": "architecture-runtime", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "PostgreSQL with pgvector."}
+{"split": "test", "variant": "top-8", "id": "curated-1f762a4a", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Local pgvector parameters only; misses the Azure AI Search HNSW settings."}
+{"split": "test", "variant": "top-8", "id": "curated-525cf784", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Still current, with both v2 changes: 50-candidate pool and reranker-score thresholds."}
+{"split": "test", "variant": "top-8", "id": "curated-e06e6425", "correctness": 0, "answer_relevance": 1, "basis": "reviewed", "note": "Names the reindex cost weakness but omits the Aspire metrics."}
+{"split": "test", "variant": "top-8", "id": "failover-escalation", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "Severity A case, page the VP of Engineering, updates every 10 minutes."}
+{"split": "test", "variant": "top-8", "id": "synthetic-10e02f30bdb7a27c", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "github.com/our-org/platform-infra."}
+{"split": "test", "variant": "top-8", "id": "synthetic-3ef17f9c48ed792e", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Lists consequences; never states the Accepted status."}
+{"split": "test", "variant": "top-8", "id": "synthetic-c0981e9c7b44f015", "correctness": 1, "answer_relevance": 1, "basis": "reviewed", "note": "MCP client span already records typed tool input and output."}
+{"split": "test", "variant": "top-8", "id": "synthetic-c7ab95589ab4be30", "correctness": 0, "answer_relevance": 0, "basis": "reviewed", "note": "Only restates the question."}
