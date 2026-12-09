@@ -2,7 +2,8 @@
 
 The Defensive Security workflow verifies MCP catalog integrity and tool
 authorization, ownership checks, safe response headers, request limits, and
-trace masking. It uses synthetic service responses, fixed contract fixtures,
+trace masking. The gate also exercises private-canary withholding and the
+PostgreSQL check that access predicates trim search results before ranking. It uses synthetic service responses, fixed contract fixtures,
 and services bound to the CI runner. A failing assertion fails the workflow.
 
 Security evidence should state which property the test exercised, the fixture

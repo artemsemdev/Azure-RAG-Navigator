@@ -27,7 +27,7 @@ jobs:
         working-directory: agent
         run: |
           uv sync --locked
-          uv run --locked pytest tests/test_knowledge.py tests/test_run_api.py tests/test_tracing.py
+          uv run --locked pytest tests/test_knowledge.py tests/test_run_api.py tests/test_tracing.py tests/test_output_security.py
       - name: Verify Web and Knowledge security invariants
         run: |
           dotnet build tests/RAGNavigator.IntegrationTests -c Release
@@ -35,3 +35,8 @@ jobs:
             --filter-class '*WebSecurityTests'
           dotnet tests/RAGNavigator.IntegrationTests/bin/Release/net11.0/RAGNavigator.IntegrationTests.dll \
             --filter-class '*McpSecurityTests'
+
+      - name: Verify storage-level access control
+        run: |
+          dotnet tests/RAGNavigator.IntegrationTests/bin/Release/net11.0/RAGNavigator.IntegrationTests.dll \
+            --filter-method '*HybridSearchRanksAndTrimsBothCandidateLists'
