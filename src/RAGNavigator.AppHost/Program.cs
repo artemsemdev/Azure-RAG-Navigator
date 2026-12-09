@@ -24,6 +24,8 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
         .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
         .WithHttpHealthCheck("/health");
 
+    if (builder.Configuration["Chunking:TokenizerPath"] is { Length: > 0 } tokenizer)
+        offlineKnowledge.WithEnvironment("Chunking__TokenizerPath", Path.GetFullPath(tokenizer));
     var offlineAgent = AddAgent(builder)
         .WithEnvironment("RAGNAV_MODE", "offline")
         .WithEnvironment("KNOWLEDGE_ENDPOINT", offlineKnowledge.GetEndpoint("http"))

@@ -8,10 +8,21 @@ from fastapi import APIRouter, FastAPI, Header, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from langchain_core.messages import AIMessage, HumanMessage
+from pydantic import BaseModel, Field
 
-from rag_agent.api.contracts import Citation, Code, Message, Role, RunRequest, RunResult, Thread
+from rag_agent.api.contracts import (
+    ChunkHit,
+    Citation,
+    Code,
+    Message,
+    Role,
+    RunRequest,
+    RunResult,
+    Thread,
+)
 from rag_agent.api.feedback import Feedback, FeedbackRequest
 from rag_agent.api.runs import Run, RunFailure, execute, graph_config
+from rag_agent.nodes.pack import pack_chunks
 from rag_agent.settings import Settings
 
 router = APIRouter(prefix="/v1")
@@ -64,6 +75,27 @@ async def _owned(request: Request, owner: str, thread_id: UUID) -> Thread:
     if thread is None:
         raise RunFailure(404, Code.not_found, "The thread does not exist.")
     return thread
+
+
+class PackPreview(BaseModel):
+    question: str = Field(max_length=2000)
+    chunks: list[ChunkHit] = Field(max_length=20)
+
+
+@router.post("/retrieval/pack")
+def preview_pack(request: Request, body: PackPreview) -> list[str]:
+    _owner(request)
+    settings: Settings = request.app.state.settings
+    if not settings.agent_context_engineering:
+        raise RunFailure(503, Code.upstream_unavailable, "Context packing is disabled.")
+    packed, _, _ = pack_chunks(
+        body.chunks,
+        body.question,
+        settings.agent_context_budget,
+        settings.agent_context_per_source,
+        settings.agent_context_compress,
+    )
+    return [chunk.chunk_id for chunk in packed]
 
 
 @router.post("/threads", status_code=201, response_model_exclude_none=True)

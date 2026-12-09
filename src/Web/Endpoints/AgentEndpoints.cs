@@ -81,7 +81,7 @@ internal static partial class AgentEndpoints
         }).RequireRateLimiting("chat");
     }
 
-    private static bool IsSameOrigin(HttpRequest request)
+    internal static bool IsSameOrigin(HttpRequest request)
     {
         if (request.Headers["Sec-Fetch-Site"] == "cross-site")
             return false;

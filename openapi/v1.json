@@ -229,6 +229,38 @@
           }
         }
       }
+    },
+    "/api/playground": {
+      "get": {
+        "tags": [
+          "Retrieval playground"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Retrieval playground"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaygroundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -273,6 +305,67 @@
             ]
           }
         }
+      },
+      "PlaygroundRequest": {
+        "required": [
+          "question",
+          "variants"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaygroundVariant"
+            }
+          }
+        }
+      },
+      "PlaygroundVariant": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "default": "hybrid"
+          },
+          "top": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 5
+          },
+          "contextual": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "chunking": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "multiQuery": {
+            "type": "boolean",
+            "default": false
+          },
+          "threshold": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 0.2
+          }
+        }
       }
     }
   },
@@ -282,6 +375,9 @@
     },
     {
       "name": "Evaluation"
+    },
+    {
+      "name": "Retrieval playground"
     },
     {
       "name": "Sources"

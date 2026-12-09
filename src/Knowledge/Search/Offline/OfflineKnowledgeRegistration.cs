@@ -22,7 +22,7 @@ public static class OfflineKnowledgeRegistration
         services.AddSingleton<IEmbeddingService, OfflineEmbeddings>();
     }
 
-    private sealed class OfflineEmbeddings : IEmbeddingService
+    internal sealed class OfflineEmbeddings : IEmbeddingService
     {
         public Task<ReadOnlyMemory<float>> GenerateEmbeddingAsync(string text, CancellationToken cancellationToken = default) =>
             Task.FromResult(Embed(text));
@@ -31,7 +31,7 @@ public static class OfflineKnowledgeRegistration
             IReadOnlyList<string> texts, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ReadOnlyMemory<float>>>(texts.Select(Embed).ToArray());
 
-        private static ReadOnlyMemory<float> Embed(string text)
+        internal static ReadOnlyMemory<float> Embed(string text)
         {
             var vector = new float[1024];
             foreach (var position in OfflineKnowledgeIndex.Terms(text).Select(Position))

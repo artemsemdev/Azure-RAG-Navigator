@@ -85,6 +85,7 @@ if (app.Environment.IsDevelopment())
 app.MapAgentEndpoints(endpointAuth);
 app.MapSourceEndpoints(endpointAuth);
 app.MapEvaluationEndpoints(endpointAuth);
+app.MapPlaygroundEndpoints(endpointAuth);
 app.Run();
 
 // Required for WebApplicationFactory<Program> in integration tests

@@ -8,4 +8,7 @@
     <ProjectReference Include="../Knowledge/RAGNavigator.Knowledge.csproj" />
     <ProjectReference Include="../RAGNavigator.ServiceDefaults/RAGNavigator.ServiceDefaults.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../evals/datasets/golden.jsonl;../../evals/datasets/golden-qrels-v1.json" Link="EvaluationFixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

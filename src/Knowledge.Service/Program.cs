@@ -24,6 +24,7 @@ public static partial class Program
             .WithTracing(tracing => tracing.AddSource(RagTelemetry.ActivitySourceName, RagTelemetry.ModelSourceName));
         builder.Services.AddProblemDetails();
         builder.Services.AddKnowledgeTools();
+        builder.Services.AddSingleton<PlaygroundSearch>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddAuthentication()
             .AddScheme<AuthenticationSchemeOptions, LocalMcpAuthentication>(LocalMcpAuthentication.SchemeName, _ => { });
@@ -62,6 +63,7 @@ public static partial class Program
         app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp"), branch =>
             branch.Use(LocalMcpAuthentication.LimitRequestAsync));
         app.MapSourceLibrary(offline);
+        PlaygroundSearch.MapPlaygroundSearch(app, offline);
         if (offline)
         {
             app.UseWhen(context => context.Request.Path.StartsWithSegments("/mcp") && !IsLoopback(context), branch =>

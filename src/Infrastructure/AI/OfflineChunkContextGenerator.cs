@@ -3,7 +3,7 @@ using RAGNavigator.Knowledge.Models;
 
 namespace RAGNavigator.Infrastructure.AI;
 
-internal sealed class OfflineChunkContextGenerator : IChunkContextGenerator
+public sealed class OfflineChunkContextGenerator : IChunkContextGenerator
 {
     public string PromptVersion => "offline-context-v1";
 

@@ -1,0 +1,217 @@
+@page "/Playground"
+@rendermode InteractiveServer
+@using Microsoft.JSInterop
+@using RAGNavigator.Contracts
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Retrieval playground · RAG Navigator</PageTitle>
+<article class="documentation retrieval-playground">
+    <h1>Retrieval playground</h1>
+    <form @onsubmit="Compare" @onsubmit:preventDefault>
+        <label>Question <input type="search" @bind="Question" maxlength="2000" required /></label>
+        <div class="playground-columns">
+            @for (var index = 0; index < Variants.Length; index++)
+            {
+                var column = Variants[index];
+                <fieldset disabled="@(Capabilities is null || Busy)">
+                    <legend>Variant @(index + 1)</legend>
+                    <label>Strategy
+                        <select @bind="column.Mode">
+                            <option value="keyword">Keyword</option>
+                            <option value="vector">Vector</option>
+                            <option value="hybrid">Hybrid</option>
+                            @if (Capabilities?.Reranker == true)
+                            {
+                                <option value="reranker">Hybrid with reranker</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Chunking
+                        <select @bind="column.Chunking" disabled="@(Capabilities?.VariantIndexes != true)">
+                            <option value="">Active index</option>
+                            <option value="v1-heading-chars">v1 · Heading and character limits</option>
+                            @if (Capabilities?.V2Chunking == true)
+                            {
+                                <option value="v2-structure-tokens">v2 · Structure and token limits</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Contextual retrieval
+                        <select @bind="column.Contextual" disabled="@(Capabilities?.VariantIndexes != true)">
+                            <option value="">Active index</option>
+                            <option value="on">On</option>
+                            <option value="off">Off</option>
+                        </select>
+                    </label>
+                    <label>Top K <input type="number" @bind="column.Top" min="1" max="20" required /></label>
+                    @if (column.Mode == "reranker")
+                    {
+                        <label>Reranker threshold <input type="number" @bind="column.Threshold" min="0" max="1" step="0.05" required /></label>
+                    }
+                    <label><input type="checkbox" @bind="column.MultiQuery" /> Split compound questions</label>
+                </fieldset>
+            }
+        </div>
+        <button type="submit" disabled="@(Capabilities is null || Busy)">Compare</button>
+    </form>
+    @if (Busy)
+    {
+        <p role="status">Comparing retrieval strategies…</p>
+    }
+    @if (Error is { } error)
+    {
+        <p role="alert">@error</p>
+    }
+    @if (Results.Length > 0)
+    {
+        <div class="playground-columns">
+            @for (var index = 0; index < Results.Length; index++)
+            {
+                var result = Results[index];
+                <section aria-label="@($"Variant {index + 1} results")">
+                    <h2>Variant @(index + 1) · @result.Variant.Mode</h2>
+                    <p>@result.Hits.Count of @result.CandidateCount candidates · @(result.PackedAvailable ? "Context selection from these results" : "Context selection unavailable")</p>
+                    @if (result.Recall is { } recall && result.Ndcg is { } ndcg)
+                    {
+                        <p>Recall @recall.ToString("P0") · nDCG @ndcg.ToString("F2")</p>
+                    }
+                    <ol>
+                        @foreach (var hit in result.Hits)
+                        {
+                            <li @key="hit.Chunk.ChunkId">
+                                <details>
+                                    <summary>@(hit.Chunk.Title ?? hit.Chunk.FileName) <small>@hit.Chunk.SectionPath.LastOrDefault()</small></summary>
+                                    <p>@string.Join(" / ", hit.Chunk.SectionPath)</p>
+                                    <p><span class="playground-status">@(hit.Chunk.Status ?? "Indexed")</span> @if (result.PackedAvailable) { <span>· @(hit.Packed ? "Selected for context" : "Outside context")</span> }</p>
+                                    @if (hit.Grade > 0)
+                                    {
+                                        <p><strong>Expected evidence · grade @hit.Grade</strong></p>
+                                    }
+                                    <p>Keyword @Score(hit.FullTextScore) · Vector @Score(hit.VectorScore) · @((result.Variant.Mode is "hybrid" or "reranker") ? "Fused" : "Ranking") @Score(hit.Chunk.Score) · Reranker @Score(hit.Chunk.RerankerScore)</p>
+                                    <pre>@foreach (var part in Highlight(hit.Chunk.Content))
+                                        {
+                                            if (part.Match) { <mark>@part.Text</mark> }
+                                            else { @part.Text }
+                                        }</pre>
+                                </details>
+                            </li>
+                        }
+                    </ol>
+                </section>
+            }
+        </div>
+    }
+</article>
+
+@code {
+    private readonly Variant[] Variants = [new("keyword"), new("hybrid")];
+    private readonly HashSet<string> Terms = new(StringComparer.OrdinalIgnoreCase);
+    private string Question = "";
+    private bool Busy;
+    private PlaygroundCapabilities? Capabilities;
+    private PlaygroundColumn[] Results = [];
+    private string? Error;
+    private IJSObjectReference? Api;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        try
+        {
+            Api = await JS.InvokeAsync<IJSObjectReference>("import", "./js/agent-chat.js");
+            Capabilities = await Request<PlaygroundCapabilities>("GET");
+        }
+        catch (JSException)
+        {
+            Error = "The retrieval playground could not be loaded.";
+        }
+        StateHasChanged();
+    }
+
+    private async Task Compare()
+    {
+        if (Api is null || Busy)
+            return;
+        Error = null;
+        Busy = true;
+        Results = [];
+        var question = Question;
+        Terms.Clear();
+        foreach (Match term in Regex.Matches(question, @"\p{L}[\p{L}\p{N}-]{2,}"))
+            Terms.Add(term.Value);
+        try
+        {
+            Results = await Request<PlaygroundColumn[]>("POST", new PlaygroundRequest(question,
+                Variants.Select(variant => new PlaygroundVariant(variant.Mode, variant.Top,
+                    variant.Contextual switch { "on" => true, "off" => false, _ => null },
+                    variant.Chunking == "" ? null : variant.Chunking, variant.MultiQuery, variant.Threshold)).ToArray())) ?? [];
+        }
+        catch (JSException)
+        {
+            Error = "The comparison failed. Try again.";
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private async Task<T?> Request<T>(string method, object? body = null)
+    {
+        try
+        {
+            var result = await Api!.InvokeAsync<Reply>("request", "/api/playground", method, body);
+            if (result.Status == 200)
+                return result.Data.Deserialize<T>(JsonSerializerOptions.Web);
+            Error = result.Status switch
+            {
+                401 or 403 => "Administrator access is required outside the local playground.",
+                400 => "Enter a question and choose supported settings for both variants.",
+                429 => "Too many comparisons. Try again shortly.",
+                _ => "The retrieval playground is unavailable."
+            };
+        }
+        catch (JSException)
+        {
+            Error = "The retrieval playground is unavailable.";
+        }
+        return default;
+    }
+
+    private IEnumerable<(string Text, bool Match)> Highlight(string content)
+    {
+        var position = 0;
+        foreach (var word in Regex.Matches(content, @"\p{L}[\p{L}\p{N}-]{2,}").Where(word => Terms.Contains(word.Value)))
+        {
+            yield return (content[position..word.Index], false);
+            yield return (word.Value, true);
+            position = word.Index + word.Length;
+        }
+        yield return (content[position..], false);
+    }
+
+    private static string Score(double? value) => value?.ToString("G3") ?? "—";
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Api is null)
+            return;
+        try { await Api.DisposeAsync(); }
+        catch (JSDisconnectedException) { Api = null; }
+    }
+
+    private sealed record Reply(int Status, JsonElement Data);
+    private sealed class Variant(string mode)
+    {
+        public string Mode { get; set; } = mode;
+        public string Chunking { get; set; } = "";
+        public string Contextual { get; set; } = "";
+        public int Top { get; set; } = 5;
+        public bool MultiQuery { get; set; }
+        public double Threshold { get; set; } = 0.2;
+    }
+}
