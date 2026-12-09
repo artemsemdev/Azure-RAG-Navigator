@@ -9,10 +9,19 @@ namespace RAGNavigator.Web.Endpoints;
 
 internal static class SourceEndpoints
 {
-    internal static void AddSourceLibraryClient(this IServiceCollection services, IConfiguration configuration) =>
-        services.AddHttpClient("source-library", client =>
+    internal static void AddSourceLibraryClient(this IServiceCollection services, IConfiguration configuration)
+    {
+        var queryEndpoint = configuration["Knowledge:Endpoint"] ?? "https+http://knowledge-service";
+        AddKnowledgeClient(services, configuration, "source-library", queryEndpoint);
+        AddKnowledgeClient(services, configuration, "knowledge-admin",
+            configuration["Knowledge:IngestionEndpoint"] ?? queryEndpoint);
+    }
+
+    private static void AddKnowledgeClient(
+        IServiceCollection services, IConfiguration configuration, string name, string endpoint) =>
+        services.AddHttpClient(name, client =>
         {
-            client.BaseAddress = new Uri(configuration["Knowledge:Endpoint"] ?? "https+http://knowledge-service");
+            client.BaseAddress = new Uri(endpoint);
             if (configuration["Knowledge:McpToken"] is { Length: > 0 } secret)
                 client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secret);
         }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });

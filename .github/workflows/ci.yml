@@ -122,5 +122,5 @@ jobs:
       - name: Lint Terraform
         run: tflint --recursive
 
-      - name: Check Container Apps foundation policies
-        run: pipx run --spec checkov==3.4.14 checkov --file container-foundation.tf --framework terraform --compact
+      - name: Check Container Apps policies
+        run: pipx run --spec checkov==3.4.14 checkov --file container-foundation.tf container-apps.tf --framework terraform --compact

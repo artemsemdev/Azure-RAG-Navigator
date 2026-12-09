@@ -10,6 +10,6 @@ output "search_endpoint" {
   value = module.search.endpoint
 }
 
-output "app_service_url" {
-  value = module.app_service.default_hostname
+output "web_url" {
+  value = "https://${one(azurerm_container_app.target["web"].ingress).fqdn}"
 }

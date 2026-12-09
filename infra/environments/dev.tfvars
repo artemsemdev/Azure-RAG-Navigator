@@ -11,6 +11,3 @@ embedding_model_version = "1"
 # AI Search
 search_sku        = "basic"
 search_index_name = "rag-navigator-index"
-
-# App Service
-app_service_sku = "B1"
