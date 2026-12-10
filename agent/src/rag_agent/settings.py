@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     ollama_endpoint: AnyHttpUrl = AnyHttpUrl("http://127.0.0.1:11434")
     model_chat_reasoning: str = "qwen3:8b"
     model_chat_fast: str = "qwen3:4b"
+    agent_log_model_timings: bool = False
     model_temperature: float = Field(default=0.2, ge=0, le=2)
     model_reasoning_max_tokens: int = Field(default=1200, gt=0, le=16384)
     model_fast_max_tokens: int = Field(default=300, gt=0, le=4096)

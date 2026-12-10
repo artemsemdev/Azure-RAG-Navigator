@@ -27,6 +27,7 @@ from rag_agent.api.feedback import Feedback, FeedbackRequest
 from rag_agent.api.runs import Run, RunFailure, execute, graph_config
 from rag_agent.api.threads import ThreadStore
 from rag_agent.caller_context import HEADER, caller_context, valid_context
+from rag_agent.model_usage import ObservedModelUsage, model_usage
 from rag_agent.nodes.pack import pack_chunks
 from rag_agent.settings import Settings
 
@@ -172,8 +173,15 @@ async def _begin(
     async def work(run: Run) -> None:
         tracing = request.app.state.tracing
         threads: ThreadStore = request.app.state.threads
+        baseline = run.request.route is Route.baseline and settings.ragnav_mode != "offline"
+        unpriced = not settings.agent_input_usd_per_million and not (
+            settings.agent_output_usd_per_million
+        )
+        observed = ObservedModelUsage(log_model_timings=settings.agent_log_model_timings)
+        reserved = False
 
         async def reserve() -> bool:
+            nonlocal reserved
             snapshot = await graph.aget_state(graph_config(thread_id))
             turns = sum(
                 isinstance(message, HumanMessage) for message in snapshot.values.get("messages", [])
@@ -182,32 +190,50 @@ async def _begin(
                 raise RunFailure(
                     429, Code.rate_limited, "Start a new thread to continue the conversation."
                 )
-            return await threads.reserve_usage(
+            reserved = await threads.reserve_usage(
                 owner,
                 run.id,
                 settings.agent_token_budget,
-                round(settings.agent_cost_budget_usd * 1_000_000),
+                0
+                if unpriced and not baseline
+                else round(settings.agent_cost_budget_usd * 1_000_000),
                 settings.agent_daily_tokens,
                 round(settings.agent_hourly_cost_usd * 1_000_000),
             )
+            return reserved
 
         context_token = caller_context.set(getattr(request.state, "signed_caller_context", None))
+        usage_token = model_usage.set(observed)
         try:
             await execute(
                 run, graph, settings, tracing, store if tracing is not None else None, reserve
             )
         finally:
+            model_usage.reset(usage_token)
             caller_context.reset(context_token)
-        if run.result is not None:
-            usage = run.result.usage
-            cost = usage.estimated_cost_usd
-            if run.request.route is not Route.baseline or settings.ragnav_mode == "offline":
-                cost = cost or 0
-            if cost is not None:
+            if reserved:
                 try:
-                    await threads.settle_usage(
-                        run.id, usage.input_tokens + usage.output_tokens, round(cost * 1_000_000)
-                    )
+                    if not baseline:
+                        cost = (
+                            observed.input_tokens * settings.agent_input_usd_per_million
+                            + observed.output_tokens * settings.agent_output_usd_per_million
+                        )
+                        complete = observed.unreported_calls == 0
+                        await threads.settle_usage(
+                            run.id,
+                            observed.input_tokens + observed.output_tokens,
+                            round(cost),
+                            tokens_complete=complete,
+                            cost_complete=complete or unpriced,
+                        )
+                    elif run.result is not None:
+                        usage = run.result.usage
+                        cost = usage.estimated_cost_usd
+                        await threads.settle_usage(
+                            run.id,
+                            usage.input_tokens + usage.output_tokens,
+                            round(cost * 1_000_000) if cost is not None else None,
+                        )
                 except DatabaseError:
                     _LOG.warning("Could not settle usage; the reservation remains charged")
 
