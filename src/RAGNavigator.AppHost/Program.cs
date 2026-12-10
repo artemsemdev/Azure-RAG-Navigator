@@ -32,6 +32,8 @@ if (string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase))
         .WithEnvironment("RAGNAV_MODE", "offline")
         .WithEnvironment("KNOWLEDGE_ENDPOINT", offlineKnowledge.GetEndpoint("http"))
         .WaitFor(offlineKnowledge);
+    if (builder.Configuration.GetValue("Features:Demo", false))
+        offlineAgent.WithEnvironment("AGENT_DEMO_THREADS", "true");
     offlineWeb.WithEnvironment("Knowledge__Endpoint", offlineKnowledge.GetEndpoint("http"));
     ConnectChat(builder, offlineWeb, offlineAgent, persist: false);
     builder.AddLangfuse(offlineAgent, offlineWeb);

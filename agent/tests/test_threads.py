@@ -90,3 +90,26 @@ async def test_follow_up_uses_thread_history_after_reopening_storage(postgres: b
         assert knowledge.queries[-1] == "Who is on call for database failover?"
         assert result["citations"][0].file_name == "runbook-database-failover.md"
         assert len(result["messages"]) == 4
+
+
+async def test_offline_demo_threads_are_seeded_once_and_remain_owner_scoped() -> None:
+    async with open_thread_store(None) as (store, _):
+        assert await store.list("alice") == []
+
+    async with open_thread_store(None, demo_threads=True) as (store, _):
+        seeds = await store.list("alice")
+        assert len(seeds) == 2
+        assert all(thread.title and not thread.messages for thread in seeds)
+        assert [thread.thread_id for thread in seeds] == [
+            thread.thread_id for thread in await store.list("alice")
+        ]
+        first = await store.get("alice", seeds[0].thread_id)
+        assert first is not None
+        assert first.messages[0].content.startswith("Offline demo.")
+        first.messages.clear()
+        reread = await store.get("alice", seeds[0].thread_id)
+        assert reread is not None and len(reread.messages) == 1
+        assert await store.get("bob", seeds[0].thread_id) is None
+        assert {thread.thread_id for thread in await store.list("bob")}.isdisjoint(
+            thread.thread_id for thread in seeds
+        )

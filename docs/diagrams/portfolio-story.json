@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "title": "RAG Navigator v2 · Architecture and Answer Flow",
+  "views": [
+    { "id": "v1", "type": "architecture", "input": "src/system-context-v1.architecture.json" },
+    { "id": "v2", "type": "architecture", "input": "src/containers.architecture.json" },
+    { "id": "agent", "type": "workflow", "input": "src/agent-graph.workflow.json" }
+  ],
+  "steps": [
+    {
+      "view": "v1",
+      "title": "The original assistant",
+      "body": "One ASP.NET Core app ingests the corpus, searches Azure AI Search and calls Azure OpenAI.",
+      "focus": ["app"]
+    },
+    {
+      "view": "v2",
+      "transition": { "from": "v1", "shared": [{ "id": "engineer" }, { "id": "app" }] },
+      "title": "Web, Agent and Knowledge have separate responsibilities",
+      "body": "Web keeps the browser session. Agent orchestrates reasoning. Knowledge owns access checks, ingestion and search.",
+      "focus": ["app", "agent", "knowledge"]
+    },
+    {
+      "view": "v2",
+      "title": "The demo runs locally",
+      "body": "PostgreSQL stores the index and checkpoints. Ollama provides models. Optional Langfuse records experiment and trace evidence.",
+      "focus": ["postgres", "ollama", "langfuse"]
+    },
+    {
+      "view": "agent",
+      "title": "Resolve and retrieve",
+      "body": "Conversation context resolves follow-ups. The agent can plan several searches and fuse the results before grading.",
+      "trace": { "edges": ["route-contextualize", "contextualize-retrieve", "retrieve-grade"], "action": "trace" }
+    },
+    {
+      "view": "agent",
+      "title": "Check the answer before returning it",
+      "body": "The agent budgets evidence, verifies claims and citations, then returns an answer or refuses when evidence is insufficient.",
+      "trace": { "edges": ["grade-pack", "pack-generate", "generate-verify", "verify-finalize"], "action": "trace" }
+    }
+  ]
+}

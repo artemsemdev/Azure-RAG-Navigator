@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
     ragnav_mode: Literal["local", "offline", "azure"] = "local"
+    agent_demo_threads: bool = False
     knowledge_endpoint: AnyHttpUrl | None = None
     knowledge_mcp_token: SecretStr | None = None
     knowledge_timeout_seconds: float = Field(default=10, gt=0, le=60)
