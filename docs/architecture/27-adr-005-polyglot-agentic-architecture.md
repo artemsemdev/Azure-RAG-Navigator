@@ -40,6 +40,8 @@ We want the strengths of both ecosystems: .NET for an enterprise-grade platform 
 
 ## Decision
 
+The Python Agent runs the LangGraph reasoning graph and persists thread checkpoints in PostgreSQL. Web owns the browser session, and Knowledge performs scoped retrieval through its read-only MCP tools.
+
 Split the system into **four deployables** with explicit ownership:
 
 | Deployable | Stack | Owns | Exposes |
