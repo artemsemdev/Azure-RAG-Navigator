@@ -8,5 +8,8 @@ Report a suspected vulnerability through [private vulnerability reporting](https
 Include the affected revision, impact, and evidence with credentials and sensitive
 documents removed. Keep the report private while the maintainer assesses it.
 
+For reports involving local datasets or telemetry, include the profile and a minimal
+reproduction with synthetic or public data.
+
 The [security controls and evidence matrix](docs/security/controls-matrix.md)
 links the threat register to implementation and tests.
