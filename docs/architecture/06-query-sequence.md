@@ -4,6 +4,8 @@ classification: public
 
 # RAG Query Pipeline Sequence
 
+Last reviewed 2026-12-10 · Owner Architecture
+
 ## Overview
 
 The RAG query pipeline embeds an engineering question, runs hybrid retrieval,
@@ -29,3 +31,5 @@ The RAG query pipeline reports node durations for embedding and retrieval,
 evidence grading, context packing, generation, and verification.
 [Performance and scale](15-performance-and-scale.md) describes the measured
 local serving profile.
+
+[Measured query waterfall](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/query-latency.html).
