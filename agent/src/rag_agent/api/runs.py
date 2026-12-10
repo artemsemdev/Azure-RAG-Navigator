@@ -42,10 +42,13 @@ _KEEP_RUNS = 100
 
 
 class RunFailure(Exception):
-    def __init__(self, status: int, code: Code, message: str) -> None:
+    def __init__(
+        self, status: int, code: Code, message: str, *, retry_after: int | None = None
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.code = code
+        self.retry_after = retry_after
 
     def problem(self, trace_id: str | None = None) -> Problem:
         return Problem(
@@ -156,7 +159,10 @@ class RunRegistry:
         ):
             get_current_span().add_event("local_inference_capacity_reached")
             raise RunFailure(
-                503, Code.upstream_unavailable, "Local inference is busy. Retry shortly."
+                503,
+                Code.upstream_unavailable,
+                "Local inference is busy. Retry shortly.",
+                retry_after=1,
             )
         if existing is not None:
             self._runs.pop(existing.id, None)

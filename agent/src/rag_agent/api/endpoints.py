@@ -264,10 +264,11 @@ async def write_feedback(request: Request, run_id: UUID, body: FeedbackRequest) 
 
 async def _failure(_: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, RunFailure)
+    retry_after = error.retry_after if error.status != 429 else 60
     return JSONResponse(
         error.problem().model_dump(mode="json", by_alias=True, exclude_none=True),
         status_code=error.status,
-        headers={"Retry-After": "60"} if error.status == 429 else None,
+        headers={"Retry-After": str(retry_after)} if retry_after is not None else None,
         media_type="application/problem+json",
     )
 
