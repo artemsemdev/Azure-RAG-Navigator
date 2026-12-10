@@ -8,7 +8,7 @@ Last reviewed 2026-12-10 · Owner Architecture and Developer Experience
 
 ## Before the session
 
-Install the tools in the [quickstart](../../README.md#quickstart). Use
+Install the tools in the [quickstart](../../README.md). Use
 `RAGNAV_MODE=offline Features__Demo=true aspire run` for the fastest start.
 Each browser owner sees two seeded starter threads, and the offline mode
 uses deterministic fixtures.
