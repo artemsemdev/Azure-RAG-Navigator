@@ -1,0 +1,384 @@
+{
+  "date": "2026-12-10",
+  "hardware": "Apple M1 Max, 64 GB RAM",
+  "runtime": "Native loopback services; Langfuse disabled",
+  "postgresql": "17.12",
+  "keycloak": "26.8.2",
+  "ollama": "0.40.21",
+  "models": {
+    "fast": "qwen3:4b",
+    "reasoning": "qwen3:4b",
+    "embedding": "qwen3-embedding:0.6b"
+  },
+  "indexed_chunks": 317,
+  "max_active_runs": 1,
+  "web_agent_circuit_opens": 0,
+  "twenty_readers": {
+    "attempts": 2138,
+    "completed": 24,
+    "duration_seconds": 626.336,
+    "first_token": {
+      "avg": 23935.875,
+      "min": 10730,
+      "med": 20466.5,
+      "p(95)": 50616.69999999999,
+      "max": 61249,
+      "count": 24
+    },
+    "full_answer": {
+      "min": 10731,
+      "med": 20467,
+      "p(95)": 50617.69999999999,
+      "max": 61250,
+      "count": 24,
+      "avg": 23936.75
+    },
+    "error_rate": 0.9887745556594949,
+    "outcomes": {
+      "stream_http_503": 1922,
+      "thread_http_429": 192,
+      "answered": 19,
+      "insufficient_context": 4,
+      "partially_answered": 1
+    },
+    "node_latency_ms": {
+      "contextualize": {
+        "count": 24,
+        "p95": 1.85
+      },
+      "finalize": {
+        "count": 24,
+        "p95": 0.85
+      },
+      "generate": {
+        "count": 34,
+        "p95": 19468.45
+      },
+      "grade": {
+        "count": 29,
+        "p95": 6265.4
+      },
+      "pack_context": {
+        "count": 21,
+        "p95": 53.0
+      },
+      "retrieve": {
+        "count": 29,
+        "p95": 405.4
+      },
+      "rewrite": {
+        "count": 5,
+        "p95": 5067.2
+      },
+      "route": {
+        "count": 24,
+        "p95": 6463.85
+      },
+      "verify": {
+        "count": 34,
+        "p95": 4009.7
+      }
+    },
+    "input_tokens": 95518,
+    "output_tokens": 29663,
+    "model_tier_tokens": {
+      "fast": {
+        "input": 67442,
+        "output": 17480
+      },
+      "reasoning": {
+        "input": 28076,
+        "output": 12183
+      }
+    },
+    "estimated_chat_cost_per_1000_completed": 26.9943,
+    "target_price": {
+      "currency": "USD",
+      "region": "swedencentral",
+      "deployment": "Standard",
+      "model": "gpt-4o (2024-11-20)",
+      "input_per_million": 3.025,
+      "output_per_million": 12.1,
+      "source": "https://www.azurespeed.com/AzureAiModelPricing/Models/openai-gpt-4-o-1120"
+    },
+    "virtual_users": 20,
+    "scheduled_seconds": 600,
+    "quota_exceeded_events": 0,
+    "ollama_duration_ms": {
+      "fast/DocumentGrade": {
+        "calls": 145,
+        "total_p95": 5835.57,
+        "load_p95": 7.28,
+        "compute_p95": 3614.14
+      },
+      "fast/Groundedness": {
+        "calls": 33,
+        "total_p95": 4050.04,
+        "load_p95": 1.93,
+        "compute_p95": 3932.0
+      },
+      "fast/RewrittenQuery": {
+        "calls": 5,
+        "total_p95": 5059.11,
+        "load_p95": 0.88,
+        "compute_p95": 5031.06
+      },
+      "fast/RoutingDecision": {
+        "calls": 24,
+        "total_p95": 6457.23,
+        "load_p95": 6.61,
+        "compute_p95": 6401.81
+      },
+      "reasoning/AnswerWithCitations": {
+        "calls": 34,
+        "total_p95": 19458.5,
+        "load_p95": 1.5,
+        "compute_p95": 19425.01
+      }
+    }
+  },
+  "one_reader": {
+    "attempts": 5,
+    "completed": 5,
+    "duration_seconds": 94.551,
+    "first_token": {
+      "min": 10531,
+      "med": 19501,
+      "p(95)": 22684,
+      "max": 23377,
+      "count": 5,
+      "avg": 17903.2
+    },
+    "full_answer": {
+      "p(95)": 22685,
+      "max": 23378,
+      "count": 5,
+      "avg": 17904,
+      "min": 10531,
+      "med": 19502
+    },
+    "error_rate": 0,
+    "outcomes": {
+      "answered": 4,
+      "insufficient_context": 1
+    },
+    "node_latency_ms": {
+      "contextualize": {
+        "count": 5,
+        "p95": 0.8
+      },
+      "finalize": {
+        "count": 5,
+        "p95": 0.0
+      },
+      "generate": {
+        "count": 7,
+        "p95": 10831.4
+      },
+      "grade": {
+        "count": 6,
+        "p95": 5244.5
+      },
+      "pack_context": {
+        "count": 4,
+        "p95": 46.75
+      },
+      "retrieve": {
+        "count": 6,
+        "p95": 268.25
+      },
+      "rewrite": {
+        "count": 1,
+        "p95": 589
+      },
+      "route": {
+        "count": 5,
+        "p95": 4553.8
+      },
+      "verify": {
+        "count": 7,
+        "p95": 1316.4
+      }
+    },
+    "input_tokens": 18918,
+    "output_tokens": 5396,
+    "model_tier_tokens": {
+      "fast": {
+        "input": 13716,
+        "output": 3295
+      },
+      "reasoning": {
+        "input": 5202,
+        "output": 2101
+      }
+    },
+    "estimated_chat_cost_per_1000_completed": 24.5037,
+    "target_price": {
+      "currency": "USD",
+      "region": "swedencentral",
+      "deployment": "Standard",
+      "model": "gpt-4o (2024-11-20)",
+      "input_per_million": 3.025,
+      "output_per_million": 12.1,
+      "source": "https://www.azurespeed.com/AzureAiModelPricing/Models/openai-gpt-4-o-1120"
+    },
+    "virtual_users": 1,
+    "scheduled_seconds": 90,
+    "quota_exceeded_events": 0,
+    "ollama_duration_ms": {
+      "fast/DocumentGrade": {
+        "calls": 30,
+        "total_p95": 5113.22,
+        "load_p95": 2.37,
+        "compute_p95": 2960.32
+      },
+      "fast/Groundedness": {
+        "calls": 7,
+        "total_p95": 1310.33,
+        "load_p95": 1.07,
+        "compute_p95": 1231.34
+      },
+      "fast/RewrittenQuery": {
+        "calls": 1,
+        "total_p95": 584.74,
+        "load_p95": 0.65,
+        "compute_p95": 556.4
+      },
+      "fast/RoutingDecision": {
+        "calls": 5,
+        "total_p95": 4544.42,
+        "load_p95": 3.05,
+        "compute_p95": 4474.55
+      },
+      "reasoning/AnswerWithCitations": {
+        "calls": 7,
+        "total_p95": 10823.23,
+        "load_p95": 1.87,
+        "compute_p95": 10767.59
+      }
+    }
+  },
+  "ledger": {
+    "reservations": 29,
+    "with_observed_usage": 29,
+    "unreconciled": 0,
+    "conservative_token_charge_rows": 0,
+    "charged_tokens": 149495,
+    "observed_tokens": 149495,
+    "charged_cost_micros": 0
+  },
+  "two_readers": {
+    "attempts": 7,
+    "completed": 6,
+    "duration_seconds": 147.47,
+    "first_token": {
+      "count": 6,
+      "avg": 30654.833333333332,
+      "min": 14969,
+      "med": 27131,
+      "p(95)": 54319.24999999999,
+      "max": 59745
+    },
+    "full_answer": {
+      "max": 59746,
+      "count": 6,
+      "avg": 30655.666666666668,
+      "min": 14970,
+      "med": 27131.5,
+      "p(95)": 54320.24999999999
+    },
+    "error_rate": 0.14285714285714285,
+    "outcomes": {
+      "answered": 4,
+      "partially_answered": 1,
+      "run_failed_upstream_unavailable": 1,
+      "insufficient_context": 1
+    },
+    "node_latency_ms": {
+      "contextualize": {
+        "count": 7,
+        "p95": 4.5
+      },
+      "finalize": {
+        "count": 6,
+        "p95": 0.0
+      },
+      "generate": {
+        "count": 12,
+        "p95": 30700.0
+      },
+      "grade": {
+        "count": 7,
+        "p95": 6833.7
+      },
+      "pack_context": {
+        "count": 7,
+        "p95": 42.2
+      },
+      "retrieve": {
+        "count": 7,
+        "p95": 491.3
+      },
+      "route": {
+        "count": 7,
+        "p95": 10843.1
+      },
+      "verify": {
+        "count": 11,
+        "p95": 5170.5
+      }
+    },
+    "input_tokens": 22467,
+    "output_tokens": 6884,
+    "model_tier_tokens": {
+      "fast": {
+        "input": 14383,
+        "output": 3501
+      },
+      "reasoning": {
+        "input": 8084,
+        "output": 3383
+      }
+    },
+    "estimated_chat_cost_per_1000_completed": 25.2098,
+    "target_price": {
+      "currency": "USD",
+      "region": "swedencentral",
+      "deployment": "Standard",
+      "model": "gpt-4o (2024-11-20)",
+      "input_per_million": 3.025,
+      "output_per_million": 12.1,
+      "source": "https://www.azurespeed.com/AzureAiModelPricing/Models/openai-gpt-4-o-1120"
+    },
+    "virtual_users": 2,
+    "scheduled_seconds": 120,
+    "quota_exceeded_events": 0,
+    "ollama_duration_ms": {
+      "fast/DocumentGrade": {
+        "calls": 35,
+        "total_p95": 6547.07,
+        "load_p95": 1.97,
+        "compute_p95": 3141.48
+      },
+      "fast/Groundedness": {
+        "calls": 10,
+        "total_p95": 5211.19,
+        "load_p95": 1.12,
+        "compute_p95": 5123.52
+      },
+      "fast/RoutingDecision": {
+        "calls": 7,
+        "total_p95": 10835.58,
+        "load_p95": 2.96,
+        "compute_p95": 9454.6
+      },
+      "reasoning/AnswerWithCitations": {
+        "calls": 12,
+        "total_p95": 30688.77,
+        "load_p95": 1.35,
+        "compute_p95": 29903.92
+      }
+    },
+    "max_active_runs": 2
+  }
+}
