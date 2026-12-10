@@ -108,12 +108,38 @@ class ThreadStore:
             )
         return True
 
-    async def settle_usage(self, run_id: UUID, tokens: int, cost: int) -> None:
+    async def settle_usage(
+        self,
+        run_id: UUID,
+        tokens: int,
+        cost: int | None,
+        *,
+        tokens_complete: bool = True,
+        cost_complete: bool = True,
+    ) -> None:
         if self._pool is not None:
-            async with self._pool.connection() as conn:
+            async with self._pool.connection() as conn, conn.transaction():
+                await conn.execute("SELECT pg_advisory_xact_lock(621108948)")
                 await conn.execute(
-                    "UPDATE agent_usage SET tokens = %s, cost_micros = %s WHERE run_id = %s",
-                    (tokens, cost, run_id),
+                    """
+                    UPDATE agent_usage
+                    SET observed_tokens = %s,
+                        observed_cost_micros = %s,
+                        tokens = CASE WHEN %s THEN %s ELSE greatest(tokens, %s) END,
+                        cost_micros = CASE WHEN %s THEN %s ELSE greatest(cost_micros, %s) END
+                    WHERE run_id = %s
+                    """,
+                    (
+                        tokens,
+                        cost,
+                        tokens_complete,
+                        tokens,
+                        tokens,
+                        cost_complete and cost is not None,
+                        cost,
+                        cost,
+                        run_id,
+                    ),
                 )
 
     async def create(self, owner: str) -> Thread:
@@ -285,6 +311,11 @@ async def open_thread_store(
                     """)
                 await conn.execute("""
                     CREATE INDEX IF NOT EXISTS agent_usage_window ON agent_usage (started_at)
+                    """)
+                await conn.execute("""
+                    ALTER TABLE agent_usage
+                        ADD COLUMN IF NOT EXISTS observed_tokens integer,
+                        ADD COLUMN IF NOT EXISTS observed_cost_micros bigint
                     """)
                 await conn.execute("""
                     CREATE INDEX IF NOT EXISTS agent_thread_owner

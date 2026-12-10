@@ -1,14 +1,23 @@
 import json
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
+from langchain_core.messages import AIMessage
 from pydantic import AnyHttpUrl, SecretStr
 from referencing import Registry, Resource
 
-from rag_agent.api.contracts import ChunkHit, SearchKnowledgeBaseInput, SearchKnowledgeBaseOutput
+from rag_agent.api.contracts import (
+    ChunkHit,
+    Code,
+    SearchKnowledgeBaseInput,
+    SearchKnowledgeBaseOutput,
+)
+from rag_agent.api.runs import Run, RunFailure
 from rag_agent.main import create_app
+from rag_agent.model_usage import model_usage
 from rag_agent.settings import Settings
 
 ROOT = Path(__file__).resolve().parents[2] / "contracts"
@@ -184,3 +193,42 @@ def test_stream_quota_is_an_http_response_before_any_sse() -> None:
         assert response.status_code == 429
         assert response.headers["retry-after"] == "60"
         assert response.json()["code"] == "rate_limited"
+
+
+def test_failed_run_settles_observed_usage_with_unreported_calls() -> None:
+    async def fail_after_model_call(
+        run: Run,
+        _graph: object,
+        _settings: object,
+        _tracing: object,
+        _store: object,
+        reserve: Callable[[], Awaitable[bool]],
+    ) -> None:
+        assert await reserve()
+        observed = model_usage.get()
+        assert observed is not None
+        observed.unreported_calls += 2
+        observed.observe(
+            AIMessage(
+                content="",
+                usage_metadata={"input_tokens": 40, "output_tokens": 2, "total_tokens": 42},
+            )
+        )
+        run.fail(RunFailure(503, Code.upstream_unavailable, "Fixture model timed out."))
+        run.complete()
+
+    settle = AsyncMock()
+    with (
+        patch("rag_agent.main.KnowledgeTools.connect", new=AsyncMock(return_value=Knowledge())),
+        patch("rag_agent.api.endpoints.execute", new=fail_after_model_call),
+        patch("rag_agent.api.threads.ThreadStore.settle_usage", new=settle),
+        TestClient(_app(), client=("127.0.0.1", 5001)) as client,
+    ):
+        client.headers.update({"Authorization": "Bearer fixture-token"})
+        thread = client.post("/v1/threads").json()["threadId"]
+        response = client.post(f"/v1/threads/{thread}/runs", json={"question": "failover"})
+        assert response.status_code == 503
+    settle.assert_awaited_once()
+    assert settle.call_args is not None
+    assert settle.call_args.args[1:] == (42, 0)
+    assert settle.call_args.kwargs == {"tokens_complete": False, "cost_complete": True}
