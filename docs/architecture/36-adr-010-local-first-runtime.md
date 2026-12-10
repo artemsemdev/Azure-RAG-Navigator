@@ -31,7 +31,7 @@ The decisions made before this one assumed shared Azure dev resources, Entra ID,
 | Capability | Port (code) | `local` adapter (runs, tested) | `azure` target (documented, not deployed) |
 |------------|-------------|--------------------------------|-------------------------------------------|
 | Chat models, aliases `chat-reasoning` and `chat-fast` | `IChatClient` (.NET), `BaseChatModel` (Python) | **Ollama** on the host; 8B-class and 4B-class open models with tool calling, chosen by evaluation in #42 | Azure OpenAI deployments |
-| Embeddings, alias `embeddings` | `IEmbeddingGenerator` | **Ollama** `qwen3-embedding:0.6b`, 1024 dimensions | Azure OpenAI `text-embedding-3-large` |
+| Embeddings, alias `embeddings` | `IEmbeddingGenerator` | **Ollama** `qwen3-embedding:0.6b`, 1024 dimensions | Azure OpenAI `text-embedding-3-small` in the validated target |
 | Hybrid retrieval | `IRetrievalBackend` in Knowledge | **PostgreSQL 17 + pgvector 0.8**: `halfvec` HNSW index plus full-text GIN index, fused with RRF in SQL | Azure AI Search hybrid query |
 | Reranking | `IReranker` | **Cross-encoder** served by Text Embeddings Inference (TEI) on CPU | Azure AI Search semantic ranker |
 | LLM tracing, datasets, experiments, prompts, feedback | Langfuse SDK and OpenTelemetry | **Langfuse, self-hosted** in Docker ([ADR-011](37-adr-011-langfuse.md)) | Langfuse self-hosted on Azure |
@@ -43,9 +43,11 @@ The decisions made before this one assumed shared Azure dev resources, Entra ID,
 
 The ports are what the services depend on. Domain code never references Ollama, pgvector, Keycloak or Azure SDK types directly.
 
-[![RAG Navigator v2 local runtime: a browser on the developer machine reaches the Web UI on localhost; Web, Api, Agent, Knowledge, PostgreSQL with pgvector, Keycloak and the optional Langfuse and reranker run in Docker under Aspire; Ollama runs on the host for chat and embeddings; every service sends OpenTelemetry to the Aspire dashboard; published ports bind to 127.0.0.1](../diagrams/svg/local-runtime-v2.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/local-runtime-v2.html)
+[![Current v2 local containers](../diagrams/svg/containers.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/containers.html)
 
-*Click the diagram for the interactive version. Source: [`local-runtime-v2.architecture.json`](../diagrams/src/local-runtime-v2.architecture.json). The Azure target is [`target-architecture-v2`](../diagrams/src/target-architecture-v2.architecture.json) in ADR-005.*
+The [validated Azure topology](08-deployment-topology.md) covers the separate
+Azure target. The original local design is archived as the
+[local-runtime-v2 diagram](../diagrams/svg/local-runtime-v2.svg).
 
 ### Laptop budget
 
