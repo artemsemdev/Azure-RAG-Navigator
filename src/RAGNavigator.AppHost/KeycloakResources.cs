@@ -1,12 +1,13 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Microsoft.Extensions.Configuration;
 
 namespace RAGNavigator.AppHost;
 
 internal static class KeycloakResources
 {
-    internal static string? ConnectIdentity(this IDistributedApplicationBuilder app, IResourceBuilder<ProjectResource> web)
+    internal static string? ConnectIdentity(this IDistributedApplicationBuilder app, IResourceBuilder<DotnetProjectResource> web)
     {
         if (app.Configuration["OIDC_AUTHORITY"] is { Length: > 0 } externalAuthority)
         {

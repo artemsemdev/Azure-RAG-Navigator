@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.Testing;
 using Json.Schema;
 using ModelContextProtocol.Client;
@@ -29,7 +30,7 @@ public class AspireSmokeTests
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<AspireAppHost::Program>(
             ["--Ollama:UseContainer=false", "--Postgres:Persist=false", $"--Parameters:local-admin-key={adminKey}", $"--Parameters:local-mcp-token={mcpToken}"], (options, _) => options.DisableDashboard = true, cancellationToken);
         var fixtures = typeof(SmokeHostingStartup).Assembly;
-        foreach (var resource in builder.Resources.OfType<ProjectResource>())
+        foreach (var resource in builder.Resources.OfType<DotnetProjectResource>())
         {
             builder.CreateResourceBuilder(resource)
                 .WithEnvironment("DOTNET_STARTUP_HOOKS", fixtures.Location)

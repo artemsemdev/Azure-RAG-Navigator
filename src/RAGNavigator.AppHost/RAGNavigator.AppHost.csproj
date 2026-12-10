@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Sdk Name="Aspire.AppHost.Sdk" />
 
   <PropertyGroup>
     <AspireUseCliBundle>true</AspireUseCliBundle>
@@ -9,11 +8,12 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.Python" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.Ollama" />
     <ProjectReference Include="../Knowledge/RAGNavigator.Knowledge.csproj" IsAspireProjectResource="false" />
-    <ProjectReference Include="../Knowledge.Service/RAGNavigator.Knowledge.Service.csproj" />
-    <ProjectReference Include="../Web/RAGNavigator.Web.csproj" />
+    <ProjectReference Include="../Knowledge.Service/RAGNavigator.Knowledge.Service.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../Web/RAGNavigator.Web.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>
