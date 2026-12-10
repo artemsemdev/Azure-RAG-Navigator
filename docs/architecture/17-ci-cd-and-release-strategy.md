@@ -4,6 +4,8 @@ classification: public
 
 # CI/CD and Release Strategy
 
+Last reviewed 2026-12-10 · Owner Platform and Operations
+
 [![Pull request checks, signing and digest-based smoke tests](../diagrams/svg/release-delivery.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/release-delivery.html)
 
 ## Changes to master
