@@ -14,6 +14,14 @@ See the [architecture decision index](19-architecture-decisions.md) and the [doc
 **Supersedes:** [ADR-002](21-adr-002-classic-rag.md)
 **Amended by:** [ADR-010](36-adr-010-local-first-runtime.md): only the local Docker profile runs; the Azure topology below is the documented target
 
+
+**v2 delivery update:** The browser and BFF now share the Web Container App
+in the Azure target design and a single Web service locally. The Azure target
+separates Knowledge query and ingestion workloads. Local Keycloak, Ollama,
+PostgreSQL and optional Langfuse supersede the cloud-first runtime assumptions
+recorded in this original decision. [Current containers](04-container-diagram.md) ·
+[Validated target](08-deployment-topology.md).
+
 ## Context
 
 RAG Navigator v1 is a .NET 9 modular monolith ([ADR-001](20-adr-001-modular-monolith.md)). It runs a single-pass RAG pipeline: hybrid search, then one grounded completion. It calls the Azure SDKs directly ([ADR-002](21-adr-002-classic-rag.md)). Three facts force a new decision:
@@ -32,6 +40,8 @@ We want the strengths of both ecosystems: .NET for an enterprise-grade platform 
 
 ## Decision
 
+The Python Agent runs the LangGraph reasoning graph and persists thread checkpoints in PostgreSQL. Web owns the browser session, and Knowledge performs scoped retrieval through its read-only MCP tools.
+
 Split the system into **four deployables** with explicit ownership:
 
 | Deployable | Stack | Owns | Exposes |
@@ -43,7 +53,7 @@ Split the system into **four deployables** with explicit ownership:
 
 [![RAG Navigator v2 Azure target architecture (designed, not deployed; see ADR-010): users reach the Blazor Web UI over HTTPS; Web streams from the Api/BFF over SSE; the Api authenticates with Entra ID and starts runs on the Python LangGraph Agent; the Agent calls the .NET Knowledge service over MCP, Azure OpenAI for chat, PostgreSQL for checkpoints and self-hosted Langfuse for masked traces; Knowledge queries Azure AI Search and Azure OpenAI embeddings. Agent and Knowledge have internal ingress only](../diagrams/svg/target-architecture-v2.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/target-architecture-v2.html)
 
-*Click the diagram for the interactive version. Source: [`target-architecture-v2.architecture.json`](../diagrams/src/target-architecture-v2.architecture.json).*
+*Historical M0 design. Click the diagram for the interactive version. Source: [`target-architecture-v2.architecture.json`](../diagrams/src/target-architecture-v2.architecture.json).*
 
 ### Communication
 
