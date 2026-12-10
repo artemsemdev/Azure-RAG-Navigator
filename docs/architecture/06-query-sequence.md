@@ -1,10 +1,10 @@
 ---
 classification: public
+owner: Architecture
+lastReviewed: 2026-12-10
 ---
 
 # RAG Query Pipeline Sequence
-
-Last reviewed 2026-12-10 · Owner Architecture
 
 ## Overview
 

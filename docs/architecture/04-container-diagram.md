@@ -1,10 +1,10 @@
 ---
 classification: public
+owner: Architecture
+lastReviewed: 2026-12-10
 ---
 
 # Container Diagram
-
-Last reviewed 2026-12-10 · Owner Architecture
 
 [![Local runtime containers and their connections](../diagrams/svg/containers.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/containers.html)
 

@@ -1,10 +1,10 @@
 ---
 classification: public
+owner: Architecture
+lastReviewed: 2026-12-10
 ---
 
 # Components and Agent Workflow
-
-Last reviewed 2026-12-10 · Owner Architecture
 
 [![LangGraph intake, retrieval, generation and verification](../diagrams/svg/agent-graph.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/agent-graph.html)
 

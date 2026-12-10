@@ -1,10 +1,10 @@
 ---
 classification: public
+owner: Architecture
+lastReviewed: 2026-12-10
 ---
 
 # System Context Diagram
-
-Last reviewed 2026-12-10 · Owner Architecture
 
 [![Users, corpus, identity, and model providers around RAG Navigator](../diagrams/svg/system-context.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/system-context.html)
 
