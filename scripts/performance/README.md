@@ -6,6 +6,12 @@ virtual users for ten minutes, with a one-second think time between questions.
 Each virtual user needs its own Reader session so the normal per-user controls
 apply.
 
+The local Agent allows one active run per process by default, shared by
+Agentic and Baseline. Additional runs receive a retryable 503 before a usage
+reservation is created. For a capacity sweep, set
+`AGENT_LOCAL_MAX_ACTIVE_RUNS` to the desired limit and record it with both
+model names. Each replica has its own admission limit.
+
 ## Prepare a fixture stack
 
 Seed a disposable Keycloak realm from the repository fixture.

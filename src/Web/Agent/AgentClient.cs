@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.Extensions.Http.Resilience;
@@ -21,7 +22,16 @@ internal sealed class AgentClient(HttpClient client, IConfiguration configuratio
                 MaxResponseDrainSize = 0
             })
             .RemoveAllResilienceHandlers()
-            .AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
+            .AddStandardResilienceHandler(options =>
+            {
+                options.Retry.DisableForUnsafeHttpMethods();
+                var shouldHandle = options.CircuitBreaker.ShouldHandle;
+                // A 503 with Retry-After signals explicit Agent admission backpressure.
+                options.CircuitBreaker.ShouldHandle = args =>
+                    args.Outcome.Result is { StatusCode: HttpStatusCode.ServiceUnavailable, Headers.RetryAfter: not null }
+                        ? ValueTask.FromResult(false)
+                        : shouldHandle(args);
+            });
 #pragma warning restore EXTEXP0001
     }
 

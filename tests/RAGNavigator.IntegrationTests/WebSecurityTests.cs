@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -202,6 +203,34 @@ public sealed class WebSecurityTests
     }
 
     [Fact]
+    public async Task AgentAdmissionBackpressureKeepsThreadReadsAvailable()
+    {
+        var forwarded = 0;
+        await using var app = new TestWebFactory(send: (request, _) =>
+        {
+            if (request.Method == HttpMethod.Get)
+                return Task.FromResult(AgentStub.Threads());
+
+            forwarded++;
+            return Task.FromResult(AgentStub.Backpressure());
+        });
+        using var client = app.CreateClient();
+        var token = TestContext.Current.CancellationToken;
+        var path = $"/api/runs/{Guid.NewGuid()}/cancel";
+        const int rejected = 110;
+        for (var index = 0; index < rejected; index++)
+        {
+            using var busy = await client.PostAsync(path, null, token);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, busy.StatusCode);
+            Assert.Equal(TimeSpan.FromSeconds(1), busy.Headers.RetryAfter?.Delta);
+        }
+
+        using var threads = await client.GetAsync("/api/threads", token);
+        threads.EnsureSuccessStatusCode();
+        Assert.Equal(rejected, forwarded);
+    }
+
+    [Fact]
     public async Task UpstreamFailuresDoNotExposeExceptionDetails()
     {
         await using var app = new TestWebFactory(send: (_, _) => throw new HttpRequestException("private upstream diagnostic"));
@@ -235,7 +264,7 @@ public sealed class WebSecurityTests
             builder.ConfigureServices(services => services.AddHttpClient("AgentClient")
                 .ConfigurePrimaryHttpMessageHandler(() => new AgentStub(_send ?? ((request, _) => Task.FromResult(
                     request.Method == HttpMethod.Get
-                        ? new HttpResponseMessage { Content = JsonContent.Create(Array.Empty<object>()) }
+                        ? AgentStub.Threads()
                         : AgentStub.EventStream())))));
             _configure?.Invoke(builder);
         }
@@ -245,6 +274,13 @@ public sealed class WebSecurityTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             send(request, cancellationToken);
+
+        internal static HttpResponseMessage Threads() => new() { Content = JsonContent.Create(Array.Empty<object>()) };
+
+        internal static HttpResponseMessage Backpressure() => new(HttpStatusCode.ServiceUnavailable)
+        {
+            Headers = { RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(1)) }
+        };
 
         internal static HttpResponseMessage EventStream() => new()
         {
