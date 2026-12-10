@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 import httpx
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.runnables import RunnableConfig
-from langgraph.errors import GraphRecursionError
+from langgraph.errors import GraphRecursionError, NodeTimeoutError
 from opentelemetry.trace import get_current_span
 
 from rag_agent.api.contracts import (
@@ -126,9 +126,10 @@ class Run:
 
 
 class RunRegistry:
-    def __init__(self) -> None:
+    def __init__(self, max_active: int | None = None) -> None:
         self._threads: OrderedDict[UUID, Run] = OrderedDict()
         self._runs: dict[UUID, Run] = {}
+        self._max_active = max_active
 
     def begin(
         self,
@@ -150,6 +151,13 @@ class RunRegistry:
             return existing
         if existing is not None and not existing.finished:
             raise RunFailure(409, Code.rate_limited, "A run is already active for this thread.")
+        if self._max_active is not None and (
+            sum(not run.finished for run in self._threads.values()) >= self._max_active
+        ):
+            get_current_span().add_event("local_inference_capacity_reached")
+            raise RunFailure(
+                503, Code.upstream_unavailable, "Local inference is busy. Retry shortly."
+            )
         if existing is not None:
             self._runs.pop(existing.id, None)
         while len(self._threads) >= _KEEP_RUNS:
@@ -308,6 +316,11 @@ async def execute(
         run.fail(failure)
     except (BudgetExceeded, GraphRecursionError):
         run.fail(RunFailure(429, Code.budget_exceeded, "The agent run exceeded its budget."))
+    except NodeTimeoutError:
+        get_current_span().add_event("agent_node_timeout")
+        run.fail(
+            RunFailure(503, Code.upstream_unavailable, "An agent step timed out. Retry the run.")
+        )
     except (httpx.HTTPError, TimeoutError) as error:
         _LOG.info("Upstream failure during agent run (%s)", type(error).__name__)
         run.fail(RunFailure(503, Code.upstream_unavailable, "An upstream service was unavailable."))

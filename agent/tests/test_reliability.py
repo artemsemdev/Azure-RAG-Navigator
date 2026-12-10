@@ -1,15 +1,18 @@
+import asyncio
+
 import httpx
 import pytest
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 
 from rag_agent.api.contracts import (
     Code,
+    RunRequest,
     SearchKnowledgeBaseInput,
     SearchKnowledgeBaseOutput,
     SkippedReason,
     Usage,
 )
-from rag_agent.api.runs import Run, execute
+from rag_agent.api.runs import Run, RunFailure, RunRegistry, execute
 from rag_agent.api.threads import open_thread_store
 from rag_agent.graph.build import build_agent_graph
 from rag_agent.nodes.verify import verify_node
@@ -29,8 +32,6 @@ class UnavailableKnowledge:
 
 
 async def test_rate_limit_retries_then_emits_clean_failure() -> None:
-    from rag_agent.api.contracts import RunRequest
-
     knowledge = UnavailableKnowledge()
     async with open_thread_store(None) as (store, saver):
         thread = await store.create("alice")
@@ -45,6 +46,55 @@ async def test_rate_limit_retries_then_emits_clean_failure() -> None:
     assert run.failure is not None
     assert run.failure.code == Code.upstream_unavailable
     assert "run.failed" in run.events[-1]
+
+
+async def test_local_capacity_preserves_active_run_and_releases_slot() -> None:
+    registry = RunRegistry(max_active=1)
+    release = asyncio.Event()
+
+    async def work(run: Run) -> None:
+        await release.wait()
+        run.complete()
+
+    async with open_thread_store(None) as (store, _):
+        first = await store.create("alice")
+        second = await store.create("bob")
+    request = RunRequest(question="status")
+    run = registry.begin("alice", first.thread_id, request, work, None)
+    try:
+        with pytest.raises(RunFailure, match="Local inference is busy") as error:
+            registry.begin("bob", second.thread_id, request, work, None)
+        assert error.value.status == 503
+        assert error.value.code == Code.upstream_unavailable
+        release.set()
+        assert run.task is not None
+        await run.task
+        registry.begin("bob", second.thread_id, request, work, None)
+    finally:
+        await registry.close()
+
+
+async def test_node_timeout_emits_retryable_failure() -> None:
+    class SlowKnowledge(UnavailableKnowledge):
+        async def search(self, request: SearchKnowledgeBaseInput) -> SearchKnowledgeBaseOutput:
+            await asyncio.sleep(10)
+            return await super().search(request)
+
+    async with open_thread_store(None) as (store, saver):
+        thread = await store.create("alice")
+        graph = build_agent_graph(
+            SlowKnowledge(),
+            GenericFakeChatModel(messages=iter([])),
+            checkpointer=saver,
+            node_timeout=0.01,
+        )
+        run = Run("alice", thread.thread_id, RunRequest(question="status"))
+        await execute(run, graph, Settings(ragnav_mode="offline", agent_run_timeout_seconds=5))
+
+    assert run.failure is not None
+    assert run.failure.status == 503
+    assert run.failure.code == Code.upstream_unavailable
+    assert "An agent step timed out" in run.events[-1]
 
 
 @pytest.mark.parametrize(("tokens", "expected"), [(10, SkippedReason.budget_exceeded), (9, None)])

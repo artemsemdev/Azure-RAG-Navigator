@@ -75,7 +75,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ) as (threads, checkpointer):
                 app.state.threads = threads
                 app.state.checkpointer = checkpointer
-                app.state.runs = RunRegistry()
+                app.state.runs = RunRegistry(
+                    max_active=config.agent_local_max_active_runs
+                    if config.ragnav_mode == "local"
+                    else None
+                )
                 tracing = RunTracing.configure(config)
                 app.state.tracing = tracing
                 app.state.feedback = Feedback(tracing) if tracing else None

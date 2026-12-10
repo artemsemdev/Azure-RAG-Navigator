@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     caller_context_public_key: str | None = None
     agent_bff_token: SecretStr | None = None
     agent_debug: bool = False
+    agent_local_max_active_runs: int = Field(default=1, ge=1, le=100)
     agent_node_timeout_seconds: float = Field(default=40, gt=0, le=180)
     agent_run_timeout_seconds: float = Field(default=90, gt=0, le=300)
     agent_tool_call_budget: int = Field(default=32, ge=1, le=100)
