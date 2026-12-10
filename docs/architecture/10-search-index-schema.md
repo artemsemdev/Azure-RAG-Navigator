@@ -4,6 +4,8 @@ classification: public
 
 # Search Index Schema
 
+Last reviewed 2026-12-10 · Owner Architecture
+
 ## Overview
 
 The Azure AI Search index schema is defined programmatically using the `Azure.Search.Documents` SDK's `FieldBuilder` and attribute-based mapping. The index is created or updated at the start of each reindex operation.
@@ -15,7 +17,7 @@ retrieval backend and return typed Contracts records. The Azure AI Search
 configuration below describes the Azure target and the origin of the classic
 baseline.
 
-## Index Configuration
+## Azure target index configuration
 
 | Setting | Value |
 |---------|-------|
@@ -26,7 +28,7 @@ baseline.
 | Keyword analyzer | `en.lucene` (English-optimized) |
 | Semantic configuration | `semantic-config` (title + content + keywords) |
 
-## Field Definitions
+## Azure target field definitions
 
 | Field | Type | Key | Searchable | Filterable | Sortable | Facetable | Vector |
 |-------|------|-----|------------|------------|----------|-----------|--------|
