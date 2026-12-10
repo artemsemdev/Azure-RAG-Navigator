@@ -8,11 +8,30 @@ This guide describes how work flows from an issue to `master`. The goal is a his
 2. Create a short-lived branch from `master`.
 3. Open a small pull request that closes the issue.
 4. CI passes, review is complete, and the PR is **squash-merged**. The branch is deleted.
-5. At the end of each milestone the maintainer tags a pre-release.
+5. Release candidates use prerelease tags. The stable release uses a version tag and the signed container workflow.
+
+## Local development
+
+Start with the [offline Aspire profile](README.md#quickstart) for UI and
+contract changes. Use the local Ollama profile when testing retrieval,
+generation or Langfuse. Reserve disposable databases for ingestion and
+evaluation. See [Environments and Secrets](docs/architecture/30-environments-and-secrets.md).
+
+| Area | Verification |
+|---|---|
+| .NET Web and Knowledge | `dotnet build` and `dotnet test --solution RAGNavigator.slnx` |
+| Python Agent | `uv sync --project agent --locked` and `uv run --project agent --locked pytest agent/tests` |
+| AI quality | Run the [retrieval and evaluation procedures](evals/README.md) for pipeline changes. |
+| Cross-service contracts | Update the [versioned schemas](contracts/), both consumers, and the contract checks together. |
+| Architecture docs | Use [Archify sources](docs/diagrams/README.md) for diagrams and run the [link check](docs/README.md). |
+| Azure target | Follow the [offline Terraform validation](infra/README.md). |
+
+Participation is covered by the [code of conduct](CODE_OF_CONDUCT.md).
+Report security issues via the [private reporting policy](SECURITY.md).
 
 ## Branching
 
-We use **trunk-based development**. `master` is always releasable, and there are no long-lived `develop`, milestone or `v2` branches. The v2 rewrite is delivered incrementally: new services are added next to the existing ones and the legacy UI is removed in its own issue.
+We use **trunk-based development**. `master` is always releasable, and there are no long-lived `develop`, milestone or `v2` branches. Use focused issues and preserve the application and contract behavior expected by current consumers.
 
 Branch names follow `<type>/<issue-number>-<short-slug>`. The type matches the Conventional Commit type of the change:
 
@@ -83,7 +102,7 @@ Subjects start with a lowercase letter and use the imperative mood.
 
 ## Releases and Tags
 
-- `v1.0.0` marks the original .NET 9 modular monolith, before the v2 rewrite.
+- The [v1 baseline](https://github.com/artemsemdev/Azure-RAG-Navigator/tree/a6517e2) records the original .NET 9 modular monolith before v2 delivery.
 - The end of each milestone is tagged as a pre-release (`v2.0.0-alpha.1` after M0, `v2.0.0-alpha.2` after M1, and so on), with generated release notes listing the merged PRs.
 - `v2.0.0` is tagged when milestone M8 is complete.
 
