@@ -58,6 +58,45 @@ The follow-ups cover model admission and timeout reporting, and accurate
 reservation settlement when a run fails.
 [Inference timeouts](https://github.com/artemsemdev/Azure-RAG-Navigator/issues/260) · [Reservation settlement](https://github.com/artemsemdev/Azure-RAG-Navigator/issues/262)
 
+## 2.0.1 capacity follow-up
+
+The repeat used the same k6 scenario, golden questions, Keycloak Reader
+sessions, security limits and Ollama model IDs as M7. Docker Desktop
+stopped responding, so the services ran directly on loopback with
+PostgreSQL 17 and Keycloak 26.8.2. Langfuse was disabled and the current
+corpus indexed 317 chunks. The two runs therefore describe different
+local configurations. [Aggregated data](../../evals/results/local-capacity-v2.0.1.json).
+
+| 20-Reader metric | M7 | 2.0.1 |
+|---|---:|---:|
+| Completed / attempted | 16 / 238 | 24 / 2,138 |
+| p95 first token | 82.21 s | 50.62 s |
+| p95 full answer | 82.21 s | 50.62 s |
+| Failed attempts, including admission | 93.28% | 98.88% |
+
+All 24 admitted runs completed. Web forwarded 1,922 retryable admission
+responses and rate-limited 192 thread-creation attempts. The Agent's
+hourly cost breaker did not trip. The local profile still misses the three
+capacity SLOs and is suitable for the single-user demonstration.
+
+With one Reader and one slot, five of five requests completed, with a
+full-answer p95 of 22.69 seconds. Across that check and the 20-Reader
+repeat, PostgreSQL held 29 reservations with observed usage, totaling
+149,495 tokens and zero local model charges.
+
+With two Readers and two slots on the same Ollama instance, six of seven
+attempts completed. One run reached its overall deadline and completed
+answers had a full-answer p95 of 54.32 seconds. The default stays at one
+slot per Agent process. The fast and reasoning tiers shared the same
+model and runner capacity in all three measurements.
+
+Under 20 Readers, the p95 node times were 6.46 s for routing, 53 ms for
+context packing and 19.47 s for generation. Ollama reported p95 prompt
+and output computation of 6.40 s for routing and 19.43 s for generation.
+Its reported load duration was under 7 ms at p95 for those calls.
+The benchmark captures the Agent's immediate admission decision. Ollama's
+load duration does not separate provider queue time from model setup.
+
 ## Next capacity validation
 
 Use the versioned workload and preserve the failed-attempt count when
