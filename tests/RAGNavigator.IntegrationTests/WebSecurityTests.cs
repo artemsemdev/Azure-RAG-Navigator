@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -208,12 +209,10 @@ public sealed class WebSecurityTests
         await using var app = new TestWebFactory(send: (request, _) =>
         {
             if (request.Method == HttpMethod.Get)
-                return Task.FromResult(new HttpResponseMessage { Content = JsonContent.Create(Array.Empty<object>()) });
+                return Task.FromResult(AgentStub.Threads());
 
             forwarded++;
-            var busy = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
-            busy.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(1));
-            return Task.FromResult(busy);
+            return Task.FromResult(AgentStub.Backpressure());
         });
         using var client = app.CreateClient();
         var token = TestContext.Current.CancellationToken;
@@ -265,7 +264,7 @@ public sealed class WebSecurityTests
             builder.ConfigureServices(services => services.AddHttpClient("AgentClient")
                 .ConfigurePrimaryHttpMessageHandler(() => new AgentStub(_send ?? ((request, _) => Task.FromResult(
                     request.Method == HttpMethod.Get
-                        ? new HttpResponseMessage { Content = JsonContent.Create(Array.Empty<object>()) }
+                        ? AgentStub.Threads()
                         : AgentStub.EventStream())))));
             _configure?.Invoke(builder);
         }
@@ -275,6 +274,13 @@ public sealed class WebSecurityTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             send(request, cancellationToken);
+
+        internal static HttpResponseMessage Threads() => new() { Content = JsonContent.Create(Array.Empty<object>()) };
+
+        internal static HttpResponseMessage Backpressure() => new(HttpStatusCode.ServiceUnavailable)
+        {
+            Headers = { RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(1)) }
+        };
 
         internal static HttpResponseMessage EventStream() => new()
         {
