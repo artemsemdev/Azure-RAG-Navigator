@@ -53,7 +53,7 @@ jobs:
 
       - name: Install Aspire CLI for the AppHost smoke test
         run: |
-          dotnet tool install Aspire.Cli --version 17.0.0 --tool-path "$RUNNER_TEMP/aspire"
+          dotnet tool install Aspire.Cli --version 17.0.1 --tool-path "$RUNNER_TEMP/aspire"
           printf '%s\n' "$RUNNER_TEMP/aspire" >> "$GITHUB_PATH"
 
       - name: Install uv for the AppHost smoke test

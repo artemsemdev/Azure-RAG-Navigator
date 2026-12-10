@@ -41,7 +41,7 @@ jobs:
           version: '0.13.13'
       - name: Install Aspire CLI
         run: |
-          dotnet tool install Aspire.Cli --version 17.0.0 --tool-path "$RUNNER_TEMP/aspire"
+          dotnet tool install Aspire.Cli --version 17.0.1 --tool-path "$RUNNER_TEMP/aspire"
           printf '%s\n' "$RUNNER_TEMP/aspire" >> "$GITHUB_PATH"
       - name: Run evaluation with disposable services
         run: |

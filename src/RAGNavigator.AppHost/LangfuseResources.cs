@@ -1,10 +1,11 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Microsoft.Extensions.Configuration;
 
 internal static class LangfuseResources
 {
-    public static void AddLangfuse<T>(this IDistributedApplicationBuilder app, IResourceBuilder<T> agent, IResourceBuilder<ProjectResource> frontend)
+    public static void AddLangfuse<T>(this IDistributedApplicationBuilder app, IResourceBuilder<T> agent, IResourceBuilder<DotnetProjectResource> frontend)
         where T : IResourceWithEnvironment
     {
         if (!app.Configuration.GetValue("Features:LlmOps", false))
