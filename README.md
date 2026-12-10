@@ -1,366 +1,162 @@
 # RAG Navigator
 
-[![CI](https://github.com/artemsemdev/RAG-Navigator/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/artemsemdev/RAG-Navigator/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/artemsemdev/RAG-Navigator/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/artemsemdev/RAG-Navigator/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/artemsemdev/Azure-RAG-Navigator/badge)](https://scorecard.dev/viewer/?uri=github.com/artemsemdev/Azure-RAG-Navigator)
+[![CI](https://github.com/artemsemdev/Azure-RAG-Navigator/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/artemsemdev/Azure-RAG-Navigator/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/artemsemdev/Azure-RAG-Navigator/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/artemsemdev/Azure-RAG-Navigator/actions/workflows/codeql.yml)
+[![Evaluation](https://github.com/artemsemdev/Azure-RAG-Navigator/actions/workflows/evals.yml/badge.svg?branch=master)](https://github.com/artemsemdev/Azure-RAG-Navigator/actions/workflows/evals.yml)
+[![.NET 11](https://img.shields.io/badge/.NET-11-512BD4)](global.json)
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB)](agent/pyproject.toml)
+[![License](https://img.shields.io/badge/license-MIT-0E7C66)](LICENSE)
 
-**Engineering Knowledge Assistant** — A code-first Retrieval-Augmented Generation (RAG) application built with .NET, Azure OpenAI, and Azure AI Search.
+**Ask questions across architecture decisions and runbooks, then open the source that supports the answer.**
 
-<!-- Screenshot or GIF of the running app goes here.
-     Capture the chat interface answering a question with citations visible.
-     Place the image in docs/images/ and uncomment the line below:
--->
-<!-- ![RAG Navigator in action](docs/images/demo.gif) -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/chat-dark.png">
+  <img src="docs/assets/chat-light.png" alt="RAG Navigator answers a question about database failover and links to the runbook.">
+</picture>
 
-This project demonstrates two capabilities:
-1. **Azure GenAI / RAG implementation** — a complete, working RAG pipeline with direct Azure SDK usage
-2. **Solution architecture** — comprehensive architecture documentation, design decisions, and production-readiness thinking
+[Try it locally](#quickstart) · [Watch the demo](#demo) · [Explore the architecture](#architecture) · [See the evaluation](#quality-and-evaluation)
 
-Every pipeline step (chunking, embedding, retrieval, prompt construction, answer generation, citation extraction) is fully visible in the code — no black-box orchestration frameworks.
+## For leaders and hiring teams
 
-## v2: Local-First Demo (in progress)
+- Engineering decisions are spread across documents. RAG Navigator lets readers ask in plain language and follow citations to the exact indexed chunk.
+- Readers can see why a question was refused, and operators can examine a run's timeline, retrieval results and telemetry. [Security and evidence](docs/security/controls-matrix.md).
+- A reviewed ablation compared changes to chunking, search, query planning, and evidence packing. No variant cleared the end-to-end adoption bar. The held-out scorecard shows 37.1% correctness for the current configuration and 40.3% for wider context, with an uncertainty interval that includes zero for the difference. [Ablation scorecard](evals/results/golden-v2-agentic-scorecard-test.json).
+- The assistant runs locally. The Azure target is documented and validated with Terraform. GitHub Pages hosts the diagrams. [Azure topology](docs/architecture/08-deployment-topology.md) · [Diagram gallery](https://artemsemdev.github.io/Azure-RAG-Navigator/).
 
-RAG Navigator v2 rebuilds the assistant as a .NET 11 platform with a Python LangGraph agent ([ADR-005](docs/architecture/27-adr-005-polyglot-agentic-architecture.md)). It is a **demonstration project**: nothing is deployed, and no cloud account or API key is needed. Everything runs on one machine in Docker, and every claim is backed by a local run ([ADR-010](docs/architecture/36-adr-010-local-first-runtime.md)).
+## Demo
 
-[![RAG Navigator v2 local runtime containers](docs/diagrams/svg/containers.svg)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/containers.html)
+![Local demo showing a failover question, a cited answer, and the Inspect drawer](docs/assets/ask-inspect.gif)
 
-[System context](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/system-context.html) · [Validated Azure target](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/deployment-azure.html) · [v1 to v2 comparison](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/v1-to-v2.html)
+[Five-minute walkthrough](docs/architecture/25-demo-walkthrough.md) · [Archify Story video](docs/assets/portfolio-story.mp4) · [Interactive diagram gallery](https://artemsemdev.github.io/Azure-RAG-Navigator/)
 
-| Capability | Runs locally | Azure target (designed, not deployed) |
-|------------|--------------|----------------------------------------|
-| Chat and embeddings | Ollama on the host | Azure OpenAI |
-| Hybrid retrieval and reranking | PostgreSQL + pgvector, cross-encoder on TEI | Azure AI Search with the semantic ranker |
-| LLM tracing, datasets, experiments, prompts | Self-hosted Langfuse ([ADR-011](docs/architecture/37-adr-011-langfuse.md)) | Self-hosted Langfuse |
-| Sign-in and groups | Keycloak demo realm | Entra ID |
-| Telemetry | Aspire dashboard | Azure Monitor |
+## What this project demonstrates
 
-Run the local stack with Aspire, or use the offline profile without Docker or
-Ollama. Follow the [v2 roadmap](https://github.com/artemsemdev/Azure-RAG-Navigator/issues/107)
-for milestones beyond the local demonstration.
+| Area | Evidence |
+|---|---|
+| Solution architecture | [Architecture decisions](docs/architecture/19-architecture-decisions.md) · [v1 to v2 comparison](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/v1-to-v2.html) |
+| AI engineering | [Hybrid retrieval and experiment design](docs/architecture/34-adr-009-rag-reference-design.md) |
+| .NET platform | [Blazor and BFF](src/Web/) · [Aspire AppHost](src/RAGNavigator.AppHost/) · [Knowledge](src/Knowledge/) |
+| Python and LangGraph | [Agent graph and service](agent/src/rag_agent/) |
+| Evaluation and LLMOps | [Evaluation pipeline](evals/) · [Langfuse design](docs/architecture/37-adr-011-langfuse.md) |
+| Security | [Threat model](docs/security/threat-model.md) · [Defensive control evidence](docs/security/defensive-regression-tests.md) |
+| Cloud and IaC | [Validated Azure target](infra/) · [Signed release workflow](.github/workflows/release.yml) |
+| Developer experience | [Versioned contracts](contracts/) · [Local profiles](docs/architecture/30-environments-and-secrets.md) · [Contribution guide](CONTRIBUTING.md) |
 
 ## Architecture
 
-Blazor Web owns the browser session and proxies the Agent event stream. The
-LangGraph Agent calls Knowledge for retrieval. Knowledge owns ingestion and
-PostgreSQL with pgvector. Langfuse records traces and evaluation experiments
-when enabled. The [v2 architecture decision](docs/architecture/27-adr-005-polyglot-agentic-architecture.md)
-describes the service boundaries and the classic .NET baseline used for evaluation.
+[![Browser, Web, Agent, Knowledge, PostgreSQL and optional local dependencies](docs/diagrams/png/containers.png)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/containers.html)
 
-### RAG Quality Workbench
+1. Blazor Web owns the browser session and streams Agent events through its BFF.
+2. LangGraph routes the question, maintains thread context, and controls retrieval and generation.
+3. Knowledge serves read-only MCP tools and owns access-scoped hybrid search and ingestion.
+4. PostgreSQL with pgvector stores the local index and conversation checkpoints in separate databases.
+5. Ollama provides models. Aspire and optional Langfuse expose infrastructure and model telemetry.
 
-The chat shows per-node timings, answer citations, and a feedback form when
-Langfuse is enabled. A citation opens the exact indexed chunk in Source
-Explorer, where users can search by document title or file name and filter by
-document type.
+[System context](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/system-context.html) · [Azure target](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/deployment-azure.html) · [Architecture delta](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/v1-to-v2.html) · [Capability map](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/capabilities.html)
 
-For local diagnosis, run `Features__Inspect=true aspire run` in Development
-and open **Inspect answer**. The drawer shows retrieval scores, grading,
-citations, verification, and the final user prompt sent for generation.
-The system prompt stays server-side.
+### Agent workflow
 
-**Evaluations** reads recent Langfuse experiments with Baseline and Agentic
-metrics and per-example results. The [evaluation guide](evals/README.md)
-covers the local commands, the datasets, and the reports produced by CI.
+[![LangGraph workflow for routing, contextualization, retrieval, generation and verification](docs/diagrams/png/agent-graph.png)](https://artemsemdev.github.io/Azure-RAG-Navigator/diagrams/agent-graph.html)
 
-## Key Design Decisions
+| Stage | Responsibility |
+|---|---|
+| Route and contextualize | Classify intent and resolve references to earlier turns. |
+| Plan, retrieve, and fuse | Search directly for simple questions or combine results from a bounded set of subqueries. |
+| Grade and rewrite | Check relevance, then retry with a rewritten question if evidence is weak and budget remains. |
+| Pack and generate | Fit relevant evidence into the context budget and generate supported claims. |
+| Verify and finalize | Check claims and citations, then emit the grounded answer or a refusal. |
 
-| Decision | Rationale | ADR |
-|----------|-----------|-----|
-| **Modular monolith** | Right-sized for scope; clean internal boundaries without distributed system complexity | [ADR-001](docs/architecture/20-adr-001-modular-monolith.md) |
-| **Code-first RAG** | Direct SDK usage makes every pipeline step visible and explainable | [ADR-002](docs/architecture/21-adr-002-classic-rag.md) |
-| **Hybrid retrieval + semantic ranking** | BM25 keyword + HNSW vector, merged by RRF, re-ranked by semantic ranker (L2) | [ADR-003](docs/architecture/22-adr-003-hybrid-retrieval.md) |
-| **Docs as corpus** | Architecture docs are indexed so the system can answer questions about its own design | [ADR-004](docs/architecture/23-adr-004-docs-as-corpus.md) |
+## Quality and evaluation
 
-## Features
+Both variants used the same PostgreSQL index and 19 held-out questions. Baseline, Agentic, and the local judge used Ollama `qwen3:4b`. The index used Ollama `qwen3-embedding:0.6b`. [Experiment conditions](docs/architecture/26-rag-evaluation.md#baseline-vs-agentic-on-the-local-held-out-split).
 
-- **Document ingestion** — markdown-aware semantic chunking (heading-split, 1500-char max, 200-char overlap)
-- **Hybrid retrieval + semantic ranking** — BM25 keyword + HNSW vector search, merged by Reciprocal Rank Fusion, re-ranked by Azure AI Search semantic ranker
-- **Grounded answers** — explicit citations with source file, section, and evidence snippets
-- **Debug mode** — inspect retrieved chunks, relevance scores, and the full prompt
-- **Architecture pages** — built-in UI for architecture overview, ADRs, and operational runbook
-- **Self-documenting** — the system indexes and answers questions about its own architecture
-- **Programmatic index** — search index schema created from code, not Azure Portal
-- **Security hardening** — OWASP controls: input sanitization, prompt injection detection, rate limiting, security headers, CSRF protection, admin key auth
-- **Clean architecture** — interfaces, dependency injection, three-layer separation
+| Metric | Classic .NET baseline | LangGraph agent |
+|---|---:|---:|
+| Reference correctness | 3/19 | 7/19 |
+| Expected source coverage at five | 0.800 | 0.567 |
+| Citation validity | 0.889 | 1.000 |
+| Correct refusal on four guard cases | 0/4 | 4/4 |
+| p95 response latency in the sequential experiment | 37.40 s | 40.35 s |
 
-## Project Structure
+[Baseline report](evals/results/golden-v1-qwen3-4b-baseline.json) · [Agentic report](evals/results/golden-v1-qwen3-4b-agentic.json)
 
-```
-RAGNavigator/
-├── src/
-│   ├── Application/          # BaselineRagPipeline, prompt assembly, chat results
-│   ├── Contracts/            # Agent API, event and MCP records
-│   ├── Knowledge/            # Chunking, ingestion, index and retrieval ports
-│   │   └── Search/           # Azure AI Search target adapter
-│   ├── Infrastructure/       # Ollama and Azure OpenAI model adapters
-│   └── Web/                  # ASP.NET Core Blazor + BFF
-│       ├── Configuration/     # Auth, telemetry, env mapping, rate limiting setup
-│       ├── Endpoints/         # Chat and index Minimal API endpoint modules
-│       ├── Middleware/        # SecurityHeadersMiddleware
-│       ├── Services/          # Web-only helpers such as document folder resolution
-│       └── Pages/            # Chat, Architecture, Decisions, Operations
-├── tests/                    # xUnit tests (chunking, prompt assembly, integration)
-├── infra/                    # Terraform IaC (Azure OpenAI + AI Search + App Service)
-│   ├── modules/              # openai, search, app-service modules
-│   └── environments/         # Per-environment tfvars (dev, staging, prod)
-├── sample-data/              # Engineering documents (ADRs, runbooks, postmortems)
-├── docs/architecture/        # 27 architecture documents (also indexed as corpus)
-└── RAGNavigator.slnx
-```
+A separate 20-reader load test recorded 16 completions across 238 attempts with
+p95 first-token and full-answer latency of 82.21 s on the tested host. These
+results missed the local benchmark thresholds. [Load test](evals/results/local-capacity-m7.json).
 
-## Architecture Documentation
+Use `make eval` with the local Aspire and Langfuse profile to reproduce the
+comparison. [Evaluation instructions](evals/README.md).
 
-The `docs/architecture/` folder contains a complete solution architecture package:
+<details>
+<summary>Local evaluation dashboard and trace</summary>
 
-| Document | Description |
-|----------|-------------|
-| [00 Solution Overview](docs/architecture/00-solution-overview.md) | Business context, goals, scope, trade-offs |
-| [01 Functional Requirements](docs/architecture/01-functional-requirements.md) | Use cases, user journeys, data flows |
-| [02 Non-Functional Requirements](docs/architecture/02-non-functional-requirements.md) | Availability, latency, security, scalability, cost |
-| [03 Context Diagram](docs/architecture/03-context-diagram.md) | System context with actors and boundaries |
-| [04 Container Diagram](docs/architecture/04-container-diagram.md) | Container-level architecture |
-| [05 Component Diagram](docs/architecture/05-component-diagram.md) | Internal components and dependencies |
-| [06 Query Sequence](docs/architecture/06-query-sequence.md) | End-to-end question answering flow |
-| [07 Ingestion Sequence](docs/architecture/07-ingestion-sequence.md) | Document ingestion pipeline |
-| [08 Deployment Topology](docs/architecture/08-deployment-topology.md) | Local dev, Azure target, network hardening |
-| [09 Data Model](docs/architecture/09-data-model.md) | All domain models and their relationships |
-| [10 Search Index Schema](docs/architecture/10-search-index-schema.md) | Azure AI Search field definitions and rationale |
-| [11 Security & Threat Model](docs/architecture/11-security-and-threat-model.md) | Trust boundaries, threats, mitigations |
-| [12 Identity & Access](docs/architecture/12-identity-and-access.md) | Auth strategy, RBAC, managed identity |
-| [13 Reliability & Resilience](docs/architecture/13-reliability-and-resilience.md) | Retries, timeouts, failure handling |
-| [14 Observability](docs/architecture/14-observability.md) | Logging, metrics, tracing, alerting |
-| [15 Performance & Scale](docs/architecture/15-performance-and-scale.md) | Bottlenecks, latency breakdown, scaling path |
-| [16 Cost Considerations](docs/architecture/16-cost-considerations.md) | Cost drivers, estimates, optimization |
-| [17 CI/CD & Release](docs/architecture/17-ci-cd-and-release-strategy.md) | Pipeline design, environments, rollback |
-| [18 Operations Runbook](docs/architecture/18-operations-runbook.md) | Reindexing, troubleshooting, validation |
-| [19 Architecture Decisions](docs/architecture/19-architecture-decisions.md) | Decision summary and principles |
-| [20-23 ADRs](docs/architecture/20-adr-001-modular-monolith.md) | Four detailed architecture decision records |
-| [24 Well-Architected Review](docs/architecture/24-well-architected-review.md) | Azure WAF assessment across 5 pillars |
-| [25 Demo Walkthrough](docs/architecture/25-demo-walkthrough.md) | 5-minute interview demo script |
-| [26 RAG Evaluation](docs/architecture/26-rag-evaluation.md) | Golden questions and retrieval quality evaluation strategy |
+The screenshots show a separate one-example run in each variant and a
+local Agent trace. The table above comes from the held-out comparison.
 
-All architecture documents are indexed as part of the RAG corpus — the assistant can answer questions about its own design.
+![Blazor evaluation dashboard populated by two local Langfuse experiments](docs/assets/evaluations-light.png)
 
-## Azure Resource Requirements
+![Langfuse tree of agent and LangGraph observations](docs/assets/langfuse-trace.png)
 
-| Resource | SKU | Purpose |
-|----------|-----|---------|
-| Azure OpenAI | Standard S0 | Chat completion + embeddings |
-| Azure AI Search | Basic or Standard | Hybrid search index |
+</details>
 
-### Required Model Deployments
+## Tech stack
 
-| Deployment | Model | Purpose |
-|------------|-------|---------|
-| Chat | `gpt-4o` (or `gpt-4o-mini`) | Answer generation |
-| Embeddings | `text-embedding-ada-002` (or `text-embedding-3-small`) | Document + query embeddings |
+| Layer | Technology | Purpose |
+|---|---|---|
+| Web and Knowledge | .NET 11, ASP.NET Core, Blazor | Browser experience, typed APIs, ingestion and retrieval |
+| Agent | Python 3.13, LangGraph, LangChain | Stateful workflows and model tiers |
+| Local infrastructure | Aspire, PostgreSQL, pgvector, Ollama | Reproducible service orchestration, hybrid retrieval and models |
+| Identity and telemetry | Keycloak, OpenTelemetry, Aspire dashboard, Langfuse | Optional local identity, tracing, prompt control and experiments |
+| Azure target | Container Apps, Entra ID, Azure OpenAI, Azure AI Search, PostgreSQL Flexible Server | Terraform design with private data access and managed identities |
 
-## Run locally
+## Quickstart
 
-### Prerequisites
-
-- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (see `global.json`)
-- [Aspire CLI](https://learn.microsoft.com/dotnet/aspire/cli/install)
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Python agent (installs Python 3.13 when needed)
+Install [.NET 11](https://dotnet.microsoft.com/download/dotnet/11.0), the
+[Aspire CLI](https://learn.microsoft.com/dotnet/aspire/cli/install), and
+[uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
 git clone https://github.com/artemsemdev/Azure-RAG-Navigator.git
 cd Azure-RAG-Navigator
-dotnet build
-dotnet test --solution RAGNavigator.slnx
-ASPIRE_CLI_TELEMETRY_OPTOUT=1 aspire run
+RAGNAV_MODE=offline Features__Demo=true aspire run
 ```
 
-Open the dashboard URL printed by Aspire and follow the Web resource's endpoint.
-The dashboard collects OpenTelemetry logs, traces and metrics. The Web resource
-reports readiness at `/health` and liveness at `/alive`. Aspire generates the
-local indexing key in the AppHost user secrets on first run. The Agent resource
-reports readiness at `/health`. See [agent development](agent/README.md).
+Open the **Web** resource in Aspire and choose a demo conversation. Offline
+mode uses deterministic fixtures and runs without Docker, Ollama, or cloud
+credentials.
 
-For a run without Docker, Ollama or credentials, start
-`RAGNAV_MODE=offline aspire run`. Knowledge indexes sample and architecture
-documents in memory, and Agent streams deterministic answers. Open the Web
-resource for Blazor chat, the live timeline, citations, and Source Explorer.
-The chat labels the offline profile.
+<details>
+<summary>Run with local models and Langfuse</summary>
 
-The local profile uses Ollama for chat and embeddings. On macOS, start Ollama
-and pull `qwen3:8b`, `qwen3:4b`, and `qwen3-embedding:0.6b`. Set
-`OLLAMA_ENDPOINT` if Ollama listens outside `http://127.0.0.1:11434`.
-On Linux, Aspire starts Ollama and caches the models in a Docker volume.
-
-`MODEL_CHAT_REASONING` defaults to `qwen3:8b`, `MODEL_CHAT_FAST` to `qwen3:4b`,
-and `MODEL_EMBEDDINGS` to `qwen3-embedding:0.6b`. Aspire runs PostgreSQL 17
-with pgvector and stores generated credentials in AppHost user secrets.
-Knowledge applies the index schema migrations at startup. For a standalone
-runtime, configure Knowledge's `ConnectionStrings__knowledge` and Web's
-`Knowledge__Endpoint` and `Agent__Endpoint`.
-
-For local ingestion, call the Knowledge resource directly with its Aspire admin
-key in `X-Admin-Key`. `POST /admin/ingestions` returns the job ID.
-`GET /admin/ingestions/{id}` returns progress and results. The same key
-protects `GET /documents` and `GET /documents/{id}/chunks`. Jobs run one at a
-time and their status is kept in memory.
-Run the model smoke in isolation with `RAG_NAVIGATOR_RUN_OLLAMA_SMOKE=1 dotnet test --project tests/RAGNavigator.IntegrationTests -- --filter-trait Category=LocalModel`.
-The `azure` runtime profile is the documented target and is exercised only
-with mocks, per [ADR-010](docs/architecture/36-adr-010-local-first-runtime.md).
-
-The Web resource serves its OpenAPI 3.1 document at `/openapi/v1.json` and
-the Scalar reference at `/scalar/v1` in Development. CI compares the built
-document with `openapi/v1.json`. To refresh the checked-in document, run
-`dotnet build -c Release` and copy `src/Web/bin/Release/net11.0/openapi/v1.json`
-to `openapi/v1.json`.
-
-### Test and coverage
-
-The unit and integration suites use Microsoft.Testing.Platform. The integration
-suite starts Aspire with test-only model and retrieval fixtures. To reproduce
-the CI coverage run:
+Start Docker. On macOS, start Ollama and pull the models.
 
 ```bash
-dotnet test --solution RAGNavigator.slnx -c Release \
-  --results-directory TestResults --results-directory-layout per-module -- \
-  --filter-not-trait Category=LiveAzure --filter-not-trait Category=LocalModel --filter-not-trait Category=BrowserE2E \
-  --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
-dotnet tool restore
-dotnet tool run reportgenerator '-reports:TestResults/**/coverage.cobertura.xml' \
-  '-targetdir:coverage' '-reporttypes:Cobertura;MarkdownSummaryGithub' \
-  '-assemblyfilters:+RAGNavigator.*;-RAGNavigator.SmokeFixtures;-RAGNavigator.*Tests' \
-  '-filefilters:-**/obj/**'
+ollama pull qwen3:8b
+ollama pull qwen3:4b
+ollama pull qwen3-embedding:0.6b
+Features__Inspect=true Features__LlmOps=true aspire run
 ```
 
-CI attaches `Cobertura.xml` and shows coverage in the check summary.
+On Linux the default Aspire profile starts Ollama. The local defaults are
+`qwen3:8b` for reasoning, `qwen3:4b` for fast steps and
+`qwen3-embedding:0.6b` for embeddings. Open **Web** and index the corpus using
+the [local setup and ingestion instructions](docs/architecture/18-operations-runbook.md).
+Use [ADR-010](docs/architecture/36-adr-010-local-first-runtime.md) for profile
+details.
 
-### Run the Web container
+</details>
 
-The .NET SDK publishes the Web image to the local Docker daemon. The image
-uses the .NET 11 Azure Linux 3.0 distroless base and runs as UID 1654.
+## Repository and documentation
 
-```bash
-dotnet publish src/Web -c Release --os linux /t:PublishContainer
-docker run --rm --publish 127.0.0.1:5183:8080 ragnavigator-web:latest
-```
+| Path | Contents |
+|---|---|
+| [src/](src/) | .NET apps, Knowledge library, infrastructure adapters and shared records |
+| [agent/](agent/) | Python agent and its tests |
+| [contracts/](contracts/) | Cross-service OpenAPI and JSON Schema |
+| [evals/](evals/) | Datasets, evaluators and reproducible reports |
+| [infra/](infra/) | Azure target Terraform and offline validation |
+| [docs/](docs/README.md) | Architecture, security, operations, and the documentation map by audience |
 
-From another terminal, run `curl --fail http://127.0.0.1:5183/health`. The image
-binds to port 8080 in the container. Docker exposes it only on local loopback.
+[Roadmap and milestones](https://github.com/artemsemdev/Azure-RAG-Navigator/issues/107) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
-## Authentication
-
-| Mode | When | How |
-|------|------|-----|
-| **API Key** | Legacy Azure adapter configuration | `AZURE_OPENAI_API_KEY` and `AZURE_SEARCH_API_KEY` |
-| **DefaultAzureCredential** | Azure / `az login` | Leave API key vars empty |
-| **Managed Identity** | Production | Assign RBAC roles, no keys needed |
-
-Local Web requests use a protected browser session bound to each chat thread.
-Set `AUTH_MODE=Bearer`, `JWT_AUTHORITY`, and `JWT_AUDIENCE` to require
-Entra-compatible tokens instead. Aspire configures the separate internal
-Agent token. Knowledge ingestion requires its own `Security__AdminApiKey`.
-
-**Required RBAC roles (production):**
-- **Cognitive Services OpenAI User** on the Azure OpenAI resource
-- **Search Index Data Contributor** on the Azure AI Search resource
-
-## Security
-
-- **Chat access.** The Web gateway checks request origin, applies rate limits, and isolates threads by caller.
-- **Retrieval and tools.** The Agent checks the MCP catalog against a pinned digest and limits tool calls per run.
-- **Generated output.** Private prompt markers are withheld, recognizable credentials are redacted, and Markdown cannot load external images.
-- **Runtime boundaries.** The local stack binds services to loopback. Azure target controls are recorded separately.
-- **Build checks.** CI runs secret scanning, dependency audits, and security regressions.
-
-See the [security controls and evidence matrix](docs/security/controls-matrix.md)
-for test evidence and remaining gaps. See the [security policy](SECURITY.md)
-for private reporting.
-
-## Non-Functional Thinking
-
-| Aspect | Current (Demo) | Production Path |
-|--------|---------------|-----------------|
-| **Availability** | Single instance | Container Apps with 2+ replicas |
-| **Latency** | 2-5s (LLM-dominated) | SSE streaming for perceived latency |
-| **Observability** | Structured logging + debug mode | Application Insights + Grafana dashboards |
-| **Reliability** | SDK retries, cancellation tokens | Circuit breakers, health checks, blue-green indexing |
-| **Cost** | ~$76/month (Basic Search + pay-as-you-go) | Cost alerts, caching, incremental indexing |
-| **Scalability** | Stateless (ready for horizontal scaling) | Search replicas, OpenAI PTU, background ingestion |
-
-See [Well-Architected Review](docs/architecture/24-well-architected-review.md) for the full WAF assessment.
-
-## How It Works
-
-### Chunking
-Heading-aware markdown splitting: split on `##`/`###` boundaries, sub-split large sections on paragraphs, apply 200-char overlap. Each chunk retains source file, section heading, and sequence index.
-
-### Hybrid Search + Semantic Ranking
-BM25 keyword search + HNSW vector search, merged by Azure AI Search's Reciprocal Rank Fusion, then re-ranked by Azure AI Search's semantic ranker (L2). Keyword catches exact terms and acronyms; vector catches semantic similarity and paraphrasing; semantic ranking uses deep language understanding to promote the most relevant results. Extractive captions and reranker scores are available in the debug panel.
-
-### Grounding
-The system prompt restricts answers to provided context only. Temperature is set to 0.1. Each retrieved chunk is assigned a local source id such as `[S1]`, and the LLM is instructed to cite those source ids. If retrieval produces no relevant context, the orchestrator returns a deterministic "not enough information" response without calling the LLM.
-
-### Citations
-`PromptBuilder.ExtractCitations` parses source-id references such as `[S1]` from the LLM response and maps them back to retrieved chunks for source file, section, and evidence snippets. Unknown source ids are ignored.
-
-## Sample Data
-
-| File | Type |
-|------|------|
-| `adr-001-event-driven-architecture.md` | Architecture Decision Record |
-| `adr-002-aks-multitenancy.md` | Architecture Decision Record |
-| `runbook-database-failover.md` | Operations Runbook |
-| `postmortem-2024-02-api-outage.md` | Incident Postmortem |
-| `onboarding-platform-team.md` | Onboarding Guide |
-| `standard-api-design-guidelines.md` | Platform Standard |
-| `standard-observability.md` | Platform Standard |
-
-Plus 27 architecture documents in `docs/architecture/` covering solution design, security, reliability, cost, operations, and RAG evaluation.
-
-## Limitations & Honest Trade-offs
-
-| Simplification | Why | Production Alternative |
-|---------------|-----|----------------------|
-| No individual user identity | Focus on RAG pipeline | Azure AD / Entra ID |
-| Synchronous reindexing | Acceptable for ~33 docs | Background worker with progress |
-| No streaming | Avoids async endpoint complexity | SSE token-by-token delivery |
-| Environment variable secrets | Simpler local dev | Azure Key Vault |
-| Full reindex only | Deterministic, idempotent | Incremental with change detection |
-| No conversation memory | Keeps query pipeline simple | Sliding window of prior Q&A |
-
-## Future Evolution
-
-| Enhancement | Complexity | Value |
-|-------------|-----------|-------|
-| ~~Semantic ranker~~ | ~~Low~~ | ~~L2 re-ranking for better relevance~~ ✅ Done |
-| Application Insights | Low | Automatic telemetry |
-| Health check endpoints | Low | Orchestrator probes |
-| SSE streaming | Medium | Better perceived latency |
-| Azure AD authentication | Medium | User identity |
-| Document upload | Medium | Self-service corpus management |
-| Conversation memory | Medium | Multi-turn context |
-| ~~Terraform IaC~~ | ~~Medium~~ | ~~Reproducible infrastructure~~ ✅ Done — see `infra/` |
-| Agentic retrieval | High | Multi-step query decomposition |
-
-## Tech Stack
-
-- **.NET 11** / ASP.NET Core Blazor
-- **Azure.AI.OpenAI** SDK (chat + embeddings)
-- **Azure.Search.Documents** SDK (index management + hybrid search)
-- **Azure.Identity** (DefaultAzureCredential)
-- **xUnit** (unit tests)
-- Vanilla CSS + JavaScript (no frontend framework)
-
-### Local Baseline and Agentic comparison
-
-On 19 held-out questions, the Agentic path returned valid citations on every scored run and refused all four unsupported or injection cases. The Baseline covered more expected sources. Both used the same local Qwen3 4B model and PostgreSQL index. [Results and reproduction](docs/architecture/26-rag-evaluation.md#baseline-vs-agentic-on-the-local-held-out-split)
-
-### RAG techniques scorecard
-
-The ablation compared each technique with the current configuration on 119 reviewed dev questions, then ran the best one on 62 held-out test questions. Both runs used local Qwen3 4B. Intervals are paired bootstrap 95% intervals.
-
-| Technique | Δ correctness [95% CI] | Δ P50 latency | Δ cost per 1k questions | Adopted? |
-|---|---:|---:|---:|---|
-| Structure-aware chunking | dev +1.7 pts [−4.2, +7.6] (nDCG@10 +0.035, significant) | −1.8 s | −1% | No |
-| Eight evidence chunks | test +3.2 pts [−3.2, +9.7] | +5.8 s | +26% | No |
-| Multi-query paraphrases | dev +0.0 pts [−2.5, +2.5] | +0.9 s | +2% | No |
-| No context engineering | dev +0.8 pts [−5.0, +6.7] | −4.5 s | +1% | No, kept on |
-| Contextual retrieval, smaller or binary embeddings, cross-encoder | no retrieval gain | — | — | No |
-
-No technique showed a significant end-to-end gain, so the production configuration is unchanged. The local generator refuses about 45% of answerable questions, and that limits every variant. [Scorecard and method](docs/architecture/26-rag-evaluation.md#rag-techniques-scorecard)
+Maintained by [Artem Semenov](https://github.com/artemsemdev).
