@@ -55,6 +55,27 @@ jobs:
           uv export --quiet --frozen --all-groups --no-emit-project --output-file "$RUNNER_TEMP/agent-requirements.txt"
           uv run --frozen pip-audit --disable-pip --require-hashes --requirement "$RUNNER_TEMP/agent-requirements.txt"
 
+      - name: Verify quota accounting on PostgreSQL
+        if: steps.paths.outputs.changed == 'true'
+        working-directory: agent
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          container="$(docker run --rm --detach --publish 127.0.0.1::5432 \
+            --env POSTGRES_PASSWORD="$password" \
+            pgvector/pgvector:0.8.7-pg17-trixie@sha256:89947206f52eac3a9df9b663df7e76987cbdc623be6576b3a524953d568700d7)"
+          trap 'docker stop "$container" >/dev/null' EXIT
+          for attempt in {1..30}; do
+            if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec "$container" pg_isready -h 127.0.0.1 -U postgres
+          address="$(docker port "$container" 5432/tcp)"
+          RAGNAV_TEST_CHECKPOINTS_DSN="postgresql://postgres:$password@$address/postgres" \
+            uv run --frozen pytest -q tests/test_usage_budget.py
+
       - name: Build agent image
         if: steps.paths.outputs.changed == 'true'
         run: docker build --tag ragnavigator-agent:ci agent

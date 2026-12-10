@@ -12,6 +12,14 @@ The Agent enforces a per-run time, token, tool-call, and cost envelope. It also 
 
 The retry policy allows two attempts for retryable model and upstream errors with a bounded delay. Retrieval rewriting has its own budget. Claim verification can request one regeneration. Expired deadlines, exhausted budgets, cancellations, and unavailable upstreams surface as typed run outcomes. See [the agent graph](05-component-diagram.md) and [the query sequence](06-query-sequence.md). [Retry policy](../../agent/src/rag_agent/graph/reliability.py).
 
+The Agent records token counts reported by the model even when a run ends in
+failure or cancellation. If a call does not report usage, the charge for that
+dimension is the greater of the observed total and the original reservation.
+When both configured Agentic model prices are zero, the cost charge is zero.
+An interrupted process leaves its reservation in place for the rest of the
+daily UTC token window and hourly UTC cost window. Old records are removed on
+the next admission after two days. [Usage ledger](../../agent/src/rag_agent/api/threads.py).
+
 | Failure | Local behavior |
 |---|---|
 | Insufficient evidence | Finalize with a refusal and no unsupported citations. |
